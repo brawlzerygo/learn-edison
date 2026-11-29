@@ -205,7 +205,7 @@ T('Skull Archfiend of Lightning pays 500 each Standby Phase', () => {
 });
 T('Skull Archfiend rolls against a targeting effect', () => {
   const g = duel({ seed: 3, board: [{ hand: ['Brain Control'] }, { m: ['Skull Archfiend of Lightning'] }] });
-  act(g, 0, 'Brain Control'); choose(g, 'Roll a die', 1); auto(g);
+  act(g, 0, 'Brain Control'); auto(g);   // rolled as Brain Control resolves
   ok(g.log.some(l => /rolled a/.test(l)), 'a die was rolled');
 });
 T('Skull Conductor summons Zombies with 2000 ATK and dies at the end of the Battle Phase', () => {

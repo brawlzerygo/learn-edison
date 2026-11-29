@@ -9,7 +9,7 @@ const { pick, tgt, choose, move, destroy, ss, draw, damage, gain, pay, search, t
   baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, live, opp,
   stOnField, emit, forbid, stat, coin, dice, num } = L;
 
-const named = (c, ...ns) => ns.includes(D(c).n);
+const named = (c, ...ns) => ns.includes(name(c));
 const baseDef = c => num(D(c).def);
 // An Equip Spell: target a face-up monster that passes filter (side: 'own' for your side only), equip it at resolution.
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?', o = {}) => {
@@ -86,7 +86,7 @@ E.addScripts({
   // ENGINE: Jinzo (goat-2.js) forbids every Trap activation through its own cont.forbid, and nothing can exempt one player, so
   // "does not negate the effects of its controller's Trap Cards" isn't applied. PARTIAL: "cannot be negated" isn't enforced either.
   'Amplifier': { effs: [equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'),
-    { type: 'trig', loc: 'any', mand: true, label: 'Destroy the equipped monster', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.flags && ev.snap.flags.eqU != null,
+    { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Destroy the equipped monster', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.flags && ev.snap.flags.eqU != null,
       res: function* (g, c, p, L2) { const m = fieldMons(g).find(x => x.u === L2.ev.snap.flags.eqU); if (m) destroy(g, [m], { by: p, src: c }); } }] },
   'Cestus of Dagla': { cont: eqBonus(500, 0), effs: [equipAct(isRace('Fairy'), 'Equip to which face-up Fairy?'),
     { type: 'trig', loc: 'st', mand: true, label: 'Gain the damage as LP', on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.src && c.equipTo && ev.src.u === c.equipTo && ev.p === opp(c.ctrl),
@@ -186,7 +186,7 @@ E.addScripts({
     cond: (g, c, p) => !g.summoned[p] && freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Dark Magician')),
     cost: function* (g, c, p) { pay(g, p, Math.floor(g.p[p].lp / 2)); },
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => named(x, 'Dark Magician')); if (cs.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, 'Special Summon Dark Magician from your Deck', cs, 1, 1, 'good'); if (x) ss(g, p, x); } shuffleDeck(g, p);
-      addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'ss') && a.p === p, { end: g.turnNo }); } }] },
+      addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'flip' || a.type === 'ss') && a.p === p, { end: g.turnNo }); } }] },
   'Exchange': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && g.p[opp(p)].hand.length > 0,
     // PARTIAL: the engine keeps every hand card in its owner's hand, so a card taken this way changes owner.
     res: function* (g, c, p) { const o = opp(p), mine = g.p[p].hand.slice(), theirs = g.p[o].hand.slice(); if (!mine.length || !theirs.length) return;
@@ -198,9 +198,9 @@ E.addScripts({
       log(g, `${PN(g, p)} took ${a ? name(a) : 'nothing'} and ${PN(g, o)} took ${b ? name(b) : 'nothing'}.`); } }] },
   'Exile of the Wicked': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(m => race(m) === 'Fiend'),
     res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => race(m) === 'Fiend'), { by: p, src: c }); } }] },
-  'Hinotama': { effs: [{ type: 'act', res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
+  'Hinotama': { effs: [{ type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
   'Meteor of Destruction': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].lp > 3000,
-    res: function* (g, c, p) { if (g.p[opp(p)].lp > 3000) damage(g, opp(p), 1000, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { if (g.p[opp(p)].lp > 3000) damage(g, opp(p), 1000, { src: c, srcP: p }); } }] },
 
   /* ----- Quick-Play Spells ----- */
   'Eye of Illusion': { effs: [{ type: 'act',
@@ -242,13 +242,13 @@ E.addScripts({
       if (!(yield* L.yn(g, p, `Special Summon ${mats.map(name).join(' and ')} from your GY?`))) return;
       for (const m of mats) ss(g, p, m); } }] },
   'Graceful Dice': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).length > 0,
-    res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100; for (const m of monsOf(g, p)) addMod(g, m, { atk: n, def: n, end: true }); if (monsOf(g, p).length) log(g, `${PN(g, p)}'s monsters gained ${n} ATK and DEF.`); } }] },
+    dice: true, res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100; for (const m of monsOf(g, p)) addMod(g, m, { atk: n, def: n, end: true }); if (monsOf(g, p).length) log(g, `${PN(g, p)}'s monsters gained ${n} ATK and DEF.`); } }] },
 
   /* ----- Continuous Spells ----- */
   'Burning Land': { effs: [{ type: 'act',
       res: function* (g, c, p) { const fz = allField(g).filter(x => x.zone === 'fz'); if (fz.length) destroy(g, fz, { by: p, src: c }); } },
     { type: 'trig', loc: 'st', mand: true, label: 'The turn player takes 500 damage', on: (g, ev) => ev.type === 'phase' && ev.ph === 'standby',
-      res: function* (g, c, p, L2) { damage(g, L2.ev.tp, 500, { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p, L2) { damage(g, L2.ev.tp, 500, { src: c, srcP: p }); } }] },
   'Card of Safe Return': { effs: [noop,
     { type: 'trig', loc: 'st', when: true, label: 'Draw 1 card',
       on: (g, ev, c) => ev.type === 'summon' && ev.how !== 'normal' && ev.how !== 'tribute' && ev.how !== 'flip' && ev.cs.some(x => x.owner === c.ctrl && fromGY(g, x)),
@@ -256,7 +256,7 @@ E.addScripts({
   'Ectoplasmer': { effs: [noop,
     { type: 'trig', loc: 'st', mand: true, opt: true, label: 'Tribute a monster for damage',
       on: (g, ev) => ev.type === 'phase' && ev.ph === 'end', cond: g => monsOf(g, g.tp).some(faceUp),
-      res: function* (g, c, p, L2) { const tp = L2.ev.tp; const cs = monsOf(g, tp).filter(faceUp); if (!cs.length) return;
+      burn: true, res: function* (g, c, p, L2) { const tp = L2.ev.tp; const cs = monsOf(g, tp).filter(faceUp); if (!cs.length) return;
         const [m] = yield* pick(g, tp, 'Tribute which face-up monster (Ectoplasmer)?', cs, 1, 1, 'cost'); if (!m) return;
         const n = Math.floor(baseAtk(m) / 2); move(g, m, 'gy', { reason: 'effect', by: p, tribute: true }); log(g, `${PN(g, tp)} Tributed ${D(m).n}.`);
         if (n > 0) damage(g, opp(tp), n, { src: c, srcP: tp }); } }] },
@@ -265,7 +265,7 @@ E.addScripts({
   // PARTIAL: Flip Summons aren't stopped (forbid has no Flip Summon action).
   'Insect Barrier': { cont: { forbid: (g, src, a) => a.type === 'attack' && a.c && a.c.ctrl !== src.ctrl && faceUp(a.c) && race(a.c) === 'Insect' }, effs: [noop] },
   // PARTIAL: Flip Summons aren't stopped (forbid has no Flip Summon action).
-  'Jam Breeding Machine': { cont: { forbid: (g, src, a) => (a.type === 'ns' || a.type === 'ss') && a.p === src.ctrl && a.c && D(a.c) && D(a.c).n !== 'Slime Token' },
+  'Jam Breeding Machine': { cont: { forbid: (g, src, a) => (a.type === 'ns' || a.type === 'flip' || a.type === 'ss') && a.p === src.ctrl && a.c && D(a.c) && D(a.c).n !== 'Slime Token' },
     effs: [noop, { type: 'trig', loc: 'st', mand: true, tags: { ss: 1 }, label: 'Summon a Slime Token', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
       cond: (g, c, p) => freeM(g, p) >= 0,
       res: function* (g, c, p) { if (freeM(g, p) >= 0) tokens(g, p, { n: 'Slime Token', a: 'WATER', r: 'Aqua', lv: 1, atk: 500, def: 500 }, 1, 'atk'); } }] },
@@ -276,7 +276,7 @@ E.addScripts({
   'Dark Sanctuary': { effs: [noop,
     { type: 'trig', loc: 'fz', mand: true, label: 'Toss a coin', on: (g, ev, c) => ev.type === 'attack' && ev.a && ev.a.ctrl !== c.ctrl,
       res: function* (g, c, p, L2) { const a = L2.ev.a; if (!g.aw || g.aw.a !== a || !onField(a)) return;
-        if (coin(g, p)) { const n = Math.floor(stat(g, a, 'atk') / 2); negateAttack(g); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } } }] },
+        if ((yield* E.lib.flips(g, p))[0]) { const n = Math.floor(stat(g, a, 'atk') / 2); negateAttack(g); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } } }] },
 }, 'goat');
 const oppFaceUp = L.oppFaceUp;
 })();

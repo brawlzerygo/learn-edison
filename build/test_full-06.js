@@ -289,7 +289,7 @@ T('Dimension Fortress Weapon stops Foolish Burial', () => {
   ok(!hasOpt(g, 'a:' + g.p[0].hand[0].u + ':'), 'Foolish Burial cannot be activated');
 });
 T('Dimension Fusion summons both sides, but not face-down or unproper ones', () => {
-  const g = duel({ board: [{ hand: ['Dimension Fusion'], ban: ['Cyber Dragon', 'Destiny End Dragoon'] }, { ban: ['Des Koala'] }] });
+  const g = duel({ board: [{ hand: ['Dimension Fusion'], ban: ['Cyber Dragon', { n: 'Destiny End Dragoon', proper: false }] }, { ban: ['Des Koala'] }] });
   act(g, 0, 'Dimension Fusion'); passAll(g);
   ok(on(g, 0, 'Cyber Dragon') && on(g, 1, 'Des Koala') && !on(g, 0, 'Destiny End Dragoon') && lp(g, 0) === 6000, 'Cyber Dragon and Koala back, Dragoon stays');
 });

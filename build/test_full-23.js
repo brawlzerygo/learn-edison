@@ -97,7 +97,7 @@ T('Impenetrable Formation: +700 DEF while all in Defense', () => {
 });
 T('Imperial Order negates a Spell', () => {
   const g = duel({ board: [{ hand: ['Hinotama'] }, { st: [{ n: 'Imperial Order', pos: 'up' }] }] });
-  act(g, 0, 'Hinotama'); auto(g); ok(g.p[1].lp === 7300 && logHas(g, 'Imperial Order negates'), `B only paid the 700 in the Standby Phase (B ${g.p[1].lp})`);
+  act(g, 0, 'Hinotama'); auto(g); ok(g.p[1].lp === 7300 && logHas(g, 'by Imperial Order'), `B only paid the 700 in the Standby Phase (B ${g.p[1].lp})`);
   const g2 = duel({ board: [{ hand: ['Hinotama'] }, { st: ['Imperial Order'] }] });
   act(g2, 0, 'Hinotama'); choose(g2, 'Imperial Order', 1); auto(g2); ok(g2.p[1].lp === 8000, `chained Imperial Order negates it too (B ${g2.p[1].lp})`);
 });

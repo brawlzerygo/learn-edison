@@ -9,10 +9,10 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, searc
   stOnField, spellTrapAct, evSummoned, fromFieldToGY, battleKill, forbid, stat, negd, num, isGemini, synCombos } = L;
 
 /* ----- helpers ----- */
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const actNoop = { type: 'act', res: noop };
-const canSS = (g, p, x) => isMon(x) && !forbid(g, { type: 'ss', c: x, p, how: 'special' });
+const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const ATTRS = ['DARK', 'LIGHT', 'EARTH', 'WATER', 'FIRE', 'WIND'];
 const origDef = x => x.flags && x.flags.tokAtk != null ? num(D(x).def) : num(D(x).def);
 // a hidden observer: on() does its work and never triggers
@@ -34,7 +34,7 @@ const byOpp = (g, ev, c) => ev.by != null && ev.by !== c.owner;   // the move's 
 // Monsters that can be Normal Summoned (Valhalla can't Special Summon a "Special Summon Monster")
 const nsMonster = x => isMon(x) && !['ritual', 'fusion', 'synchro', 'token'].includes(D(x).k) && !/Cannot be Normal Summoned|must (?:first )?be Special Summoned|can only be Special Summoned/i.test(D(x).tx || '');
 const isSix = x => isMon(x) && /Six Samurai/.test(D(x).n);
-const isGB = x => isMon(x) && /^Gladiator Beast/.test(D(x).n);
+const isGB = x => isMon(x) && /^Gladiator Beast/.test(name(x));
 const isKoaki = x => isMon(x) && /Koa'ki Meiru/.test(D(x).n);
 
 /* A Trap that answers a moment with no response window in the engine (same as full-26.js): a trigger that only fires while
@@ -99,7 +99,7 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Normal Monster from your GY?', g.p[p].gy.filter(x => D(x).k === 'normal' && canSS(g, p, x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk')) { t.flags.f45swing = g.turnNo; t.flags.f45swingBy = c.u; } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the monster it summoned',
-      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(m => m.flags.f45swing === g.turnNo && m.flags.f45swingBy === c.u),
+      noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(m => m.flags.f45swing === g.turnNo && m.flags.f45swingBy === c.u),
       res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => m.flags.f45swing === g.turnNo && m.flags.f45swingBy === c.u), { by: p }); } }] },
   // Targets 1 of 3 (or more) same-named monsters in your GY; when this card is destroyed, the monster is destroyed (a bounce doesn't).
   'Symbol of Heritage': { effs: [
@@ -108,12 +108,12 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which monster?', g.p[p].gy.filter(x => isMon(x) && canSS(g, p, x) && g.p[p].gy.filter(y => isMon(y) && D(y).n === D(x).n).length >= 3), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && onField(c) && ss(g, p, t, 'atk')) { equip(g, c, t); c.flags.f45soh = t.u; } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the equipped monster',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.snap && ev.snap.flags && ev.snap.flags.f45soh,
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.snap && ev.snap.flags && ev.snap.flags.f45soh,
       res: function* (g, c, p, L2) { const t = fieldMons(g).find(x => x.u === L2.ev.snap.flags.f45soh); if (t) destroy(g, [t], { by: p }); } }] },
   'Synchronized Realm': { effs: [actNoop,
     { type: 'trig', loc: 'st', mand: true, label: 'Inflict 500 damage',
       on: (g, ev, c) => ev.type === 'summon' && ev.how === 'synchro' && ev.p === c.ctrl,
-      res: function* (g, c, p) { if (onField(c)) damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p) { if (onField(c)) damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
   'Synthesis Spell': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, 'Lycanthrope') }),
     res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, 'Lycanthrope') }); } }] },
@@ -174,7 +174,6 @@ E.addScripts({
   // Monsters that came from the GY are marked on the card object (kept through a face-down flip, cleared when they leave).
   'Temple of the Sun': { cont: { atk: (g, src, m) => m.ctrl === src.ctrl && m.f45gy ? 300 : 0 },
     effs: [actNoop, watch((g, ev) => { if (ev.type !== 'move' || !ev.c) return; if (ev.from === 'gy' && ev.to === 'm') ev.c.f45gy = true; else if (ev.wasField && ev.to !== 'm') ev.c.f45gy = false; })] },
-  // ENGINE: "unaffected by Traps" covers destruction only.
   'Tenkabito Shien': { self: { unaffectedTraps: true } },
   // ENGINE: no forced attacks and no per-target attack limits. PARTIAL: their Level 4 or lower monsters aren't made to attack;
   // when one declares an attack on anything but your face-up Terra Firma, the attack is negated (once per monster the
@@ -192,7 +191,7 @@ E.addScripts({
   'Terrible Deal': { effs: [{ type: 'act',
     cond: (g, c, p, x) => !!x.top && g.chain.length === 1 && x.top.p !== p && spellTrapAct(x.top) && isSpell(x.top.c) && E.lib.canPay(g, p, 1000, c) && g.p[opp(p)].hand.length > 0,
     cost: function* (g, c, p) { pay(g, p, 1000); },
-    res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; const x = h[Math.floor(g.rnd() * h.length)];
+    discards: 'opp', res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; const x = h[Math.floor(g.rnd() * h.length)];
       move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${D(x).n} at random.`); } }] },
   'Test Ape': { effs: [{ type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Special Summon a Gladiator Beast from your Deck',
     on: (g, ev, c) => battleToGY(ev, c),
@@ -240,7 +239,7 @@ E.addScripts({
   'Total Defense Shogun': { effs: [watch((g, ev, c) => {
     if (evSummoned(ev, c, ['normal', 'tribute', 'flip']) && onField(c) && c.pos === 'atk') { c.pos = 'def'; g.seq++; log(g, 'Total Defense Shogun was changed to Defense Position.'); } })] },
   // PARTIAL: as 2 Tributes for a Dragon, any 1 monster can be Tributed while Totem Dragon is face-up (same hook as Kaiser Sea Horse).
-  'Totem Dragon': { cont: { tributes: (g, s, c, p, need) => need === 2 && s.ctrl === p && c !== s && isMon(c) && race(c) === 'Dragon' ? 1 : null },
+  'Totem Dragon': { self: { tribWorth: (g, t, c) => race(c) === 'Dragon' ? 2 : 1 },
     effs: [{ type: 'trig', loc: 'gy', tags: { ss: 1 }, label: 'Special Summon it from the GY',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner,
       cond: (g, c, p) => c.zone === 'gy' && freeM(g, p) >= 0 && monsOf(g, p).length === 0 && g.p[p].gy.filter(isMon).every(x => race(x) === 'Dragon') && canSS(g, p, c),
@@ -250,8 +249,8 @@ E.addScripts({
     { type: 'trig', loc: 'st', mand: true, label: 'Toss a coin',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp !== c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; const o = opp(p);
-        if (coin(g, p)) { const T = g.turnNo; addRule(g, (g2, a) => a.type === 'ns' && a.p === o && g2.turnNo === T, { end: T }); log(g, `${PN(g, o)} can't Normal Summon this turn.`); }
-        else { const T = g.turnNo + 1; addRule(g, (g2, a) => a.type === 'ns' && a.p === p && g2.turnNo === T, { end: T }); log(g, `${PN(g, p)} can't Normal Summon during their next turn.`); } } }] },
+        if ((yield* E.lib.flips(g, p))[0]) { const T = g.turnNo; addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'flip') && a.p === o && g2.turnNo === T, { end: T }); log(g, `${PN(g, o)} can't Normal or Flip Summon this turn.`); }
+        else { const T = g.turnNo + 1; addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'flip') && a.p === p && g2.turnNo === T, { end: T }); log(g, `${PN(g, p)} can't Normal or Flip Summon during their next turn.`); } } }] },
   // PARTIAL: Setting it in the Spell & Trap Zone is offered as an effect of the card in the hand (it opens a chain link).
   'Toy Magician': { effs: [
     { type: 'ign', loc: 'hand', label: 'Set it in the Spell & Trap Zone', cond: (g, c, p) => freeST(g, p) >= 0 && !forbid(g, { type: 'setST', c, p }),
@@ -286,7 +285,7 @@ E.addScripts({
   'Treasure Map': { effs: [{ type: 'act',
     cond: (g, c, p, x) => !!x.top && g.p[p].deck.length >= 2 && (() => { const tx = D(x.top.c).tx || '';
       return (x.top.t || []).includes(c) && /hand/i.test(tx) || /Spell (?:and|&) Trap Cards? on the field to (?:the|their owners'?) hands?|Giant Trunade/i.test(tx + D(x.top.c).n); })(),
-    res: function* (g, c, p) { draw(g, p, 2); if (!g.p[p].hand.length) return; const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost');
+    discards: 'self', res: function* (g, c, p) { draw(g, p, 2); if (!g.p[p].hand.length) return; const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost');
       if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${D(x).n}.`); } } }] },
   'Tree Otter': { effs: [{ type: 'ign', opt: true, label: '+1000 ATK',
     cond: (g, c, p) => monsOf(g, p).some(x => x !== c && faceUp(x) && race(x) === 'Beast'),
@@ -302,7 +301,7 @@ E.addScripts({
     { type: 'ign', loc: 'st', tags: { destroy: 1 }, label: 'Send a Pyro: destroy a monster',
       cond: (g, c, p) => g.p[p].hand.some(x => isMon(x) && race(x) === 'Pyro') && monsOf(g, opp(p)).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster?', monsOf(g, opp(p)), 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { const xs = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Pyro'); if (!xs.length) return;
+      burn: true, res: function* (g, c, p, L2) { const xs = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Pyro'); if (!xs.length) return;
         const [x] = yield* pick(g, p, 'Send which Pyro from your hand to the GY?', xs, 1, 1, 'cost'); if (!x) return;
         move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`);
         const T = g.turnNo; addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p && g2.turnNo === T, { end: T });
@@ -391,18 +390,21 @@ E.addScripts({
       const [t] = yield* pick(g, p, 'Protect which Tuner?', xs, 1, 1, 'good'); if (!t) return; const until = g.turnNo + 1;
       for (const f of ['noBattleDestroy', 'noEffectDestroy']) Object.defineProperty(t.flags, f, { get: () => g.turnNo <= until, enumerable: true, configurable: true });
       log(g, `${name(t)} can't be destroyed by battle or card effects until the end of the next turn.`); } }] },
-  // Takes control for good; a destroyed monster is banished, and this card is destroyed when the monster leaves the field.
-  "Tuner's Scheme": { effs: [
-    { type: 'act', cond: (g, c, p) => !!g.sw && g.sw.cs.some(x => onField(x) && x.ctrl === opp(p) && D(x).k === 'synchro') && freeM(g, p) >= 0,
+  // Control is its continuous effect: given back if it leaves or is negated; a monster turned face-down stays with you but is no longer
+  // linked (site rulings 2 and 4; pool wave 1, P1c). A destroyed monster is banished, and this card is destroyed when the monster leaves.
+  "Tuner's Scheme": { cont: { setCtrl: (g, src) => { const k = src.flags.f45sch; if (!k) return null; const t = fieldMons(g).find(x => x.u === k.u && x.moved === k.mv); if (!t) return null;
+      if (t.pos === 'set') { delete src.flags.f45sch; delete t.flags.ctrlBase; return null; } return { t, p: src.ctrl }; } }, effs: [
+    { type: 'act', cond: (g, c, p) => !!g.sw && g.sw.cs.some(x => onField(x) && x.ctrl === opp(p) && D(x).k === 'synchro' && !L.ctrlLocked(g, x)) && freeM(g, p) >= 0,
       target: function* (g, c, p, L2) { L2.t = g.sw.cs.filter(x => onField(x) && x.ctrl === opp(p) && D(x).k === 'synchro').slice(0, 1); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !onField(c) || t.ctrl === p) return; if (takeControl(g, p, t, false)) { g.seq++; c.f45sch = t.u; } } },
+      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !onField(c) || t.ctrl === p) return; const from = t.ctrl;
+        if (takeControl(g, p, t, false, { cont: true })) { t.flags.ctrlBase = from; c.flags.f45sch = { u: t.u, mv: t.moved }; g.seq++; } } },
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy this card',
-      on: (g, ev, c) => {
-        if (ev.type === 'move' && c.f45sch && ev.c.u === c.f45sch && ev.wasField) {
+      noChain: true, on: (g, ev, c) => {
+        if (ev.type === 'move' && c.flags.f45sch && ev.c.u === c.flags.f45sch.u && ev.wasField) {
           if (ev.destroyed && ev.to === 'gy' && ev.c.zone === 'gy') { move(g, ev.c, 'ban', { reason: 'effect', by: c.ctrl }); log(g, `${D(ev.c).n} was banished.`); }
           return true; }
         return false; },
-      res: function* (g, c, p) { c.f45sch = null; if (onField(c)) destroy(g, [c], { by: p }); } }] },
+      res: function* (g, c, p) { delete c.flags.f45sch; if (onField(c)) destroy(g, [c], { by: p }); } }] },
   // ENGINE: synCombos reads lv() only, so "treated as a Level 2 monster for a Synchro Summon" isn't there.
   'Tuningware': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Draw 1 card',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.reason === 'synchro' && ev.to === 'gy',
@@ -424,7 +426,7 @@ E.addScripts({
   'Tyler the Great Warrior': { effs: [watch(g => { tylerLock(g); }),
     { type: 'trig', mand: true, label: "Inflict the destroyed monster's ATK as damage",
       on: (g, ev, c) => battleKill(ev, c),
-      res: function* (g, c, p, L2) { const n = (L2.ev.snap && L2.ev.snap.atk) || 0; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p, L2) { const n = (L2.ev.snap && L2.ev.snap.atk) || 0; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Tyranno Infinity': { self: { atk: (g, c) => 1000 * g.p[c.ctrl].ban.filter(x => isMon(x) && race(x) === 'Dinosaur').length } },
 
   /* ----- U ----- */
@@ -473,7 +475,7 @@ E.addScripts({
     effs: [equipAct()] },
   'Updraft': { effs: [{ type: 'act',
     cond: g => allField(g).some(x => L.ctr(x, 'fog') > 0),
-    res: function* (g, c, p) { let n = 0; for (const x of allField(g)) { const k = L.ctr(x, 'fog'); if (k) { n += k; L.addCtr(g, x, 'fog', -k); } }
+    burn: true, res: function* (g, c, p) { let n = 0; for (const x of allField(g)) { const k = L.ctr(x, 'fog'); if (k) { n += k; L.addCtr(g, x, 'fog', -k); } }
       g.seq++; log(g, `${n} Fog Counter${n === 1 ? ' was' : 's were'} removed.`); if (n) damage(g, opp(p), 300 * n, { src: c, srcP: p }); } }] },
   // Returning Iron Core is the cost (so not while Transmigration Break is face-up, ruling); the summon doesn't target.
   'Urgent Synthesis': { effs: [{ type: 'act', tags: { ss: 1 },

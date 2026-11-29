@@ -69,6 +69,14 @@
 //   Wall per wall, Shrink with Limiter Removal/Megamorph/Mirror Wall, Black Rose Dragon ruling 5, Gishilnodon ruling 3, Curse of Anubis with
 //   Ojama Country); Phantom of Chaos / Prisma; Machina Fortress' procedure and ②; Last Turn's special Battle Phase; Big Bang Shot's piercing;
 //   Last Will with Toon Mermaid; Gilasaurus under Necrovalley; the shared Thousand-Eyes Restrict / Relinquished absorb (162-169).
+// 170- (Pool wave 1, Group P1a, 2026-11-28): lasting effects created at resolution live on the game (cont.lasting: Kuriboh, Hanewata, Reverse
+//   Trap); one "is an Effect Monster" helper; "unaffected by" covers every effect (unaffBy); one test for a Spell/Trap Card activation (isCardAct,
+//   trigger-modeled Traps); "negate the effects of monsters destroyed by battle" at the end of damage calculation (negKill) (170-174).
+// 175- (Pool wave 1, Group P1b, 2026-11-28): one "instead" order in move() and banish-on-leave; destroy sources; no-chain leave/self-destroys and
+//   upkeep costs; per-effect burn/discard/would-destroy/Tribute readers; direct attacks only by permission, rechecks and redirects (175-179).
+// 180- (Pool wave 1, Group P1c, 2026-11-28): summon plumbing (token sets, Flip Summon conditions and locks, effect Normal Summons, Sets, negated
+//   Synchros, the Wicked gods, contact Fusions); Ritual Tribute sets; control layers and the Charmers; shared Archfiend, Spell Counter, Union
+//   and "2 Tributes" helpers; negation applied as links resolve (Freed, the Archfiend dice, Chaos Command Magician) and coin redos (180-184).
 // AI1. The computer Sets low-ATK Flip monsters instead of Normal Summoning them face-up (a player), at every level.
 const { E, C } = require('./load')();
 const id = n => { const c = C.find(x => x.n === n); if (!c) throw new Error('no card ' + n); return c.id; };
@@ -1609,6 +1617,10 @@ T('AI4. A monster the computer saw face-up and then turned face-down (Book of Mo
   const mk = () => ({ name: 't', main: Array(40).fill(id(FILL)), extra: [] });
   const start = pos => Ex.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board: [{ m: [FILL], turn: 3 }, { m: [{ n: 'Labyrinth Wall', pos }] }] });
   const toBattle = g => { const o = g.prompt.opts.find(x => x.key === 'bp'); Ex.act(g, ['bp']); for (let i = 0; i < 10 && g.prompt && g.prompt.type === 'respond'; i++) Ex.act(g, ['pass']); return !!o; };
+  // no slips and no noise while this plays (2026-11-28, pool wave 1: Advanced's random 5% "slip" picks any action, so the check failed about 1 run
+  // in 8 on its own): Math.random held at 0.5 means no slip, no missed response and zero noise, so only what the computer knows decides
+  const random = Math.random; Math.random = () => 0.5;
+  try {
   for (const lv of ['intermediate', 'advanced', 'tournament']) {
     let into = 0, blind = 0;
     for (let i = 0; i < 3; i++) {
@@ -1621,6 +1633,7 @@ T('AI4. A monster the computer saw face-up and then turned face-down (Book of Mo
     else ok(!into, `${lv}: no attack of a 2000-ATK monster into the Labyrinth Wall it saw turned face-down (${into}/3)`);
     console.log(`     (${lv}: into a never-seen Set monster it attacked ${blind}/3 times: an unknown card stays unknown)`);
   }
+  } finally { Math.random = random; }
 });
 
 
@@ -1962,8 +1975,8 @@ T('143. Pass 2 queue, Edison: Rooklord\'s banish cost, Super Roboyarou, Hyper Ps
     atkOn(g, fld(g, 0, 'Sealmaster Meisei'), fld(g, 1, 'Cyber Dragon'));
     ok(whereIs(g, 'Sealmaster Meisei') === '0:gy' && whereIs(g, 'Talisman of Spell Sealing') === (cu ? '0:st' : '0:gy'), cu ? 'Imperial Custom keeps Talisman of Spell Sealing after Sealmaster Meisei leaves (its own destroy is an effect, ruling 4)' : 'without Imperial Custom it is destroyed'); }
   g = duel([{ turn: 3, hand: ['The Wicked Eraser'], m: ['Double Coston', 'Sangan'] }, {}]);
-  ok(!!opt(g, /Tribute Summon \(Tribute 3/), 'The Wicked Eraser\'s 3-Tribute summon with Double Coston (2 for a DARK) + Sangan');
-  act(g, /Tribute Summon \(Tribute 3/); drive(g); ok(!!fld(g, 0, 'The Wicked Eraser'), 'and it is summoned');
+  ok(!!opt(g, new RegExp('ns:' + hand(g, 'The Wicked Eraser').u + '$')), 'The Wicked Eraser\'s 3-Tribute summon with Double Coston (2 for a DARK) + Sangan');
+  act(g, new RegExp('ns:' + hand(g, 'The Wicked Eraser').u + '$')); driveP(g, pr => pr.opts.slice(0, pr.min || 1).map(o => o.key)); ok(!!fld(g, 0, 'The Wicked Eraser'), 'and it is summoned');
 });
 T('144. Pass 2 queue, Goat: Gearfried destroys an Equip as the equipping link finishes, Reflect Bounder\'s self-destruction is no chain link, TER can\'t target Blindly Loyal Goblin, Premature Burial negated by Spell Canceller, Cursed Seal\'s name lock (pass2 goat-08/09)', () => {
   const { G, mk } = goatEngine(); const resp = (g, p, n) => pr => { const c = pr.p === p && [...g.p[p].st, ...g.p[p].m, ...g.p[p].hand].find(x => x && G.name(x) === n); const o = c && pr.opts.find(x => x.key.startsWith('a:' + c.u + ':')); return o && o.key; };
@@ -2709,5 +2722,336 @@ T('169. Thousand-Eyes Restrict and Relinquished share one absorb script in both 
   atkOn(g, rq, be);
   ok(sg.zone === 'gy' && rq.zone === 'm' && g.p[0].lp === 6000 && g.p[1].lp === 6000, `Edison Relinquished (Sangan, 1000) attacks Blue-Eyes: Sangan destroyed instead, A takes 2000 and B takes 2000 (LP ${g.p[0].lp}/${g.p[1].lp}, Relinquished ${rq.zone})`);
 });
+T('170. Lasting effects created at resolution live on the game, not on the card in the GY (pool wave 1, P1a, edison-h13 R1): Kuriboh and Hanewata under Macro Cosmos, a banished Reverse Trap', () => {
+  // Kuriboh discarded under Macro Cosmos is banished, yet its "no battle damage from that battle" holds
+  let g = duel([{ turn: 3, m: ['Cyber Dragon'] }, { hand: ['Kuriboh'], st: [{ n: 'Macro Cosmos', pos: 'up' }] }]);
+  const cd = fld(g, 0, 'Cyber Dragon'), kb = g.p[1].hand.find(c => E.name(c) === 'Kuriboh');
+  atkOn(g, cd, null, { respond: pr => { const o = pr.p === 1 && pr.opts.find(x => x.key.startsWith('a:' + kb.u + ':')); return o && o.key; } });
+  ok(kb.zone === 'ban' && g.p[1].lp === 8000, `Kuriboh banished by Macro Cosmos still stops the battle damage (Kuriboh ${kb.zone}, B LP ${g.p[1].lp})`);
+  // Hanewata discarded under Macro Cosmos: no effect damage this turn
+  g = duel([{ turn: 3, hand: ['Hanewata'], st: [{ n: 'Macro Cosmos', pos: 'up' }] }, {}]);
+  const hw = hand(g, 'Hanewata'); actU(g, hw); drive(g);
+  E.lib.damage(g, 0, 500, { srcP: 1 });
+  ok(hw.zone === 'ban' && g.p[0].lp === 8000, `Hanewata banished by Macro Cosmos: A takes no effect damage this turn (Hanewata ${hw.zone}, A LP ${g.p[0].lp})`);
+  // Reverse Trap's reversal holds after Reverse Trap is banished from the GY
+  g = duel([{ turn: 3, st: [{ n: 'Reverse Trap', pos: 'set' }], m: ['Cyber Dragon'] }, {}]);
+  const cd2 = fld(g, 0, 'Cyber Dragon'); E.lib.addMod(g, cd2, { atk: 500, end: true });
+  const rt = fld(g, 0, 'Reverse Trap'); actU(g, rt); drive(g);
+  const before = E.lib.atk(g, cd2); E.lib.move(g, rt, 'ban', { reason: 'effect', by: 1 }); g.seq++;
+  ok(before === 1600 && E.lib.atk(g, cd2) === 1600, `Reverse Trap: Cyber Dragon +500 becomes -500 and stays so after Reverse Trap is banished (${before} then ${E.lib.atk(g, cd2)})`);
+});
+T('171. One "is an Effect Monster" helper (pool wave 1, P1a, edison-h02, goat-h06): a face-up Gemini that isn\'t Gemini Summoned isn\'t one (Ceasefire), Goat\'s "This monster can only be Ritual Summoned" Rituals aren\'t (Non-Spellcasting Area), Effect Synchros are (Armed Sea Hunter)', () => {
+  // Ceasefire: 500 for each Effect Monster; Neos Alius face-up and not Gemini Summoned is a Normal Monster
+  let g = duel([{ turn: 3, st: [{ n: 'Ceasefire', pos: 'set' }] }, { m: ['Elemental HERO Neos Alius', 'Cyber Dragon'] }]);
+  actU(g, fld(g, 0, 'Ceasefire')); drive(g);
+  ok(g.p[1].lp === 7500, `Ceasefire with Neos Alius (not Gemini Summoned) and Cyber Dragon: 500 damage (B LP ${g.p[1].lp})`);
+  // Goat Non-Spellcasting Area: Skull Guardian's text is only its Ritual Summon lines, so it is a non-Effect Monster
+  const { G, mk } = goatEngine();
+  g = mk([{ turn: 3, m: ['Skull Guardian', 'Sangan'], fz: { n: 'Non-Spellcasting Area', pos: 'up' } }, {}]);
+  const sg = G.fieldOf(g, 0).find(c => G.name(c) === 'Skull Guardian'), sa = G.fieldOf(g, 0).find(c => G.name(c) === 'Sangan');
+  ok(!!sg && G.lib.has(g, sg, 'unaffectedSpells') && !G.lib.has(g, sa, 'unaffectedSpells'), `Goat Non-Spellcasting Area: Skull Guardian is unaffected by Spells, Sangan isn't (${sg && G.lib.has(g, sg, 'unaffectedSpells')}, ${sa && G.lib.has(g, sa, 'unaffectedSpells')})`);
+  // Armed Sea Hunter negates an Effect Synchro it battled
+  g = duel([{ turn: 3, m: ['Armed Sea Hunter', 'Mother Grizzly'] }, { m: [{ n: 'Stardust Dragon', pos: 'def' }] }]);
+  const ash = fld(g, 0, 'Armed Sea Hunter'), sd = fld(g, 1, 'Stardust Dragon');
+  atkOn(g, ash, sd);
+  ok(sd.zone === 'm' && E.lib.negd(g, sd), `Armed Sea Hunter battles Stardust Dragon: Stardust's effects are negated (${sd.zone}, negated ${E.lib.negd(g, sd)})`);
+});
+T('172. "Unaffected by" covers every effect, not only destruction (pool wave 1, P1a, edison-h04): Cannonball Spear Shellfish under Umi vs Shrink, Book of Moon and Change of Heart; Silent Swordsman LV5 through the opponent\'s Swords; Guardian Kay\'est vs Creature Swap; Jade Knight still destruction only', () => {
+  let g = duel([{ turn: 3, hand: ['Shrink', 'Book of Moon', 'Change of Heart'] }, { m: ['Cannonball Spear Shellfish'], fz: { n: 'Umi', pos: 'up' } }]);
+  const cs = fld(g, 1, 'Cannonball Spear Shellfish'), a0 = E.lib.atk(g, cs);
+  actU(g, hand(g, 'Shrink')); drive(g);
+  ok(E.lib.atk(g, cs) === a0, `Shrink on Shellfish under Umi: ATK unchanged (${a0} -> ${E.lib.atk(g, cs)})`);
+  actU(g, hand(g, 'Book of Moon')); drive(g);
+  ok(cs.pos !== 'set', `Book of Moon on Shellfish under Umi: stays face-up (${cs.pos})`);
+  actU(g, hand(g, 'Change of Heart')); drive(g);
+  ok(cs.ctrl === 1, `Change of Heart on Shellfish under Umi: B keeps it (ctrl ${cs.ctrl})`);
+  // Silent Swordsman LV5 attacks through the opponent's Swords of Revealing Light; its owner's other monster can't
+  g = duel([{ turn: 3, m: ['Silent Swordsman LV5', 'Cyber Dragon'] }, { m: [FILL], st: [{ n: 'Swords of Revealing Light', pos: 'up' }] }]);
+  const ss5 = fld(g, 0, 'Silent Swordsman LV5'), cd = fld(g, 0, 'Cyber Dragon');
+  ok(!E.lib.forbid(g, { type: 'attack', c: ss5 }) && E.lib.forbid(g, { type: 'attack', c: cd }), `Swords of Revealing Light: Silent Swordsman LV5 can attack, Cyber Dragon can't (${E.lib.forbid(g, { type: 'attack', c: ss5 })}, ${E.lib.forbid(g, { type: 'attack', c: cd })})`);
+  // Guardian Kay'est and another monster picked for Creature Swap: the swap is negated (ruling 6)
+  g = duel([{ turn: 3, hand: ['Creature Swap'], m: ["Guardian Kay'est"] }, { m: ['Cyber Dragon'] }]);
+  const ky = fld(g, 0, "Guardian Kay'est"), cd2 = fld(g, 1, 'Cyber Dragon');
+  actU(g, hand(g, 'Creature Swap')); drive(g);
+  ok(ky.ctrl === 0 && cd2.ctrl === 1, `Creature Swap with Guardian Kay'est: nothing switches (Kay'est ${ky.ctrl}, Cyber Dragon ${cd2.ctrl})`);
+  // Jade Knight: its Machines can't be destroyed by Traps, but they aren't unaffected by them
+  g = duel([{ turn: 3, m: ['Jade Knight'] }, {}]);
+  const jk = fld(g, 0, 'Jade Knight'), tr = g.p[1].deck[0]; tr.id = id('Mirror Force'); E.lib.move(g, tr, 'st', { pos: 'up' });
+  const gone = E.lib.destroy(g, [jk], { by: 1, src: tr });
+  ok(!gone.length && jk.zone === 'm' && !E.lib.unaffBy(g, jk, tr, 1), `Jade Knight: not destroyed by a Trap, yet not unaffected by it (${jk.zone}, unaffected ${E.lib.unaffBy(g, jk, tr, 1)})`);
+});
+T('173. One engine test for "a Spell/Trap Card activation" (pool wave 1, P1a, edison-h01 R1): Traps scripted as triggers count for every lock (Ancient Gear Golem vs Damage Condenser)', () => {
+  // Ancient Gear Golem attacks directly: the opponent's Set Damage Condenser (a trigger-modeled Normal Trap) can't be activated before the end of the Damage Step
+  let g = duel([{ turn: 3, m: ['Ancient Gear Golem'] }, { hand: [FILL], st: [{ n: 'Damage Condenser', pos: 'set' }] }]);
+  const ag = fld(g, 0, 'Ancient Gear Golem'), dc = fld(g, 1, 'Damage Condenser');
+  let offered = false;
+  atkOn(g, ag, null, { respond: pr => { if (pr.p === 1 && pr.opts.some(o => o.key.startsWith('a:' + dc.u + ':'))) offered = true; return null; } });
+  ok(!offered && dc.pos === 'set' && g.p[1].lp === 5000, `Ancient Gear Golem's direct attack: Damage Condenser isn't activated (${dc.pos}, B LP ${g.p[1].lp})`);
+  // the engine's test: a Set Trap's trigger-modeled activation is a card activation, a face-up Continuous Trap's effect isn't
+  const tt = E.lib.SC(dc).effs[0];
+  ok(E.lib.isCardAct(dc, tt) && !E.lib.isCardAct(ag, tt), 'isCardAct: the Set Damage Condenser\'s trigger is its card activation, a monster\'s effect isn\'t');
+});
+T('174. "Negate the effects of monsters destroyed by battle" applies at the end of damage calculation (pool wave 1, P1a, edison-h06 A): Dark Ruler Ha Des vs Morphing Jar\'s Flip effect and D.D. Warrior Lady (no special case), Guardian Baou, Element Soldier; a GY effect stays negated', () => {
+  // Ha Des attacks a Set Morphing Jar: its Flip effect is negated (site ruling 2)
+  let g = duel([{ turn: 3, m: ['Dark Ruler Ha Des'], hand: [FILL] }, { m: [{ n: 'Morphing Jar', pos: 'set' }], hand: [FILL, FILL] }]);
+  const hd = fld(g, 0, 'Dark Ruler Ha Des'), mj = fld(g, 1, 'Morphing Jar'), ha = g.p[0].hand.length;
+  atkOn(g, hd, mj);
+  ok(mj.zone === 'gy' && g.p[0].hand.length === ha && g.p[1].hand.length === 2, `Ha Des destroys a Set Morphing Jar: no discard and draw 5 (Jar ${mj.zone}, hands ${g.p[0].hand.length}/${g.p[1].hand.length})`);
+  // Ha Des attacks D.D. Warrior Lady: her after-damage-calculation effect is negated (site ruling 3), Ha Des stays
+  g = duel([{ turn: 3, m: ['Dark Ruler Ha Des'] }, { m: ['D.D. Warrior Lady'] }]);
+  const hd2 = fld(g, 0, 'Dark Ruler Ha Des'), dd = fld(g, 1, 'D.D. Warrior Lady');
+  atkOn(g, hd2, dd);
+  ok(hd2.zone === 'm' && dd.zone === 'gy', `Ha Des destroys D.D. Warrior Lady: Ha Des isn't banished (Ha Des ${hd2.zone}, Lady ${dd.zone})`);
+  // Guardian Baou attacks a Set Morphing Jar: the Flip effect is negated (edison-h11)
+  g = duel([{ turn: 3, m: ['Guardian Baou'], hand: [FILL] }, { m: [{ n: 'Morphing Jar', pos: 'set' }], hand: [FILL, FILL] }]);
+  const gb = fld(g, 0, 'Guardian Baou'), mj2 = fld(g, 1, 'Morphing Jar');
+  atkOn(g, gb, mj2);
+  ok(mj2.zone === 'gy' && g.p[1].hand.length === 2, `Guardian Baou destroys a Set Morphing Jar: no discard and draw 5 (hands ${g.p[0].hand.length}/${g.p[1].hand.length})`);
+  // Element Soldier with no EARTH monster attacks a Set Man-Eater Bug: the flipped Bug is EARTH, so its Flip effect is negated (ruling 3)
+  g = duel([{ turn: 3, m: ['Element Soldier'] }, { m: [{ n: 'Man-Eater Bug', pos: 'set' }] }]);
+  const es = fld(g, 0, 'Element Soldier'), mb = fld(g, 1, 'Man-Eater Bug');
+  atkOn(g, es, mb);
+  ok(es.zone === 'm' && mb.zone === 'gy', `Element Soldier destroys a Set Man-Eater Bug: the Bug's Flip effect is negated (Soldier ${es.zone})`);
+  // a GY effect of a monster Ha Des' Fiend destroyed can't be used while it stays in the GY (ruling 7): Sangan's search
+  g = duel([{ turn: 3, m: ['Dark Ruler Ha Des'] }, { m: ['Sangan'], deck: ['Sangan'] }]);
+  const hd3 = fld(g, 0, 'Dark Ruler Ha Des'), sg = fld(g, 1, 'Sangan'); const h0 = g.p[1].hand.length;
+  atkOn(g, hd3, sg);
+  ok(sg.zone === 'gy' && g.p[1].hand.length === h0, `Ha Des destroys Sangan: no search (hand ${h0} -> ${g.p[1].hand.length})`);
+});
+T('175. One "instead" order in move() (pool wave 1, P1b, item 6): Samsara and Grave Protector redirect before the GY; banish-on-leave stays on through an equip; Interdimensional Matter Transporter doesn\'t return it', () => {
+  // Samsara with Banisher of the Light: a Ritual Tribute goes to the Deck, and Sangan doesn't search
+  let g = duel([{ turn: 3, st: [{ n: 'Samsara', pos: 'up' }], m: ['Sangan'], deck: ['Sangan'] }, { m: ['Banisher of the Light'] }]);
+  const sg = fld(g, 0, 'Sangan');
+  E.lib.move(g, sg, 'gy', { reason: 'ritual', by: 0 }); drive(g);
+  ok(sg.zone === 'deck' && !g.log.some(l => /activated Sangan/.test(l)), `Samsara: the Ritual Tribute is shuffled into the Deck, not banished, no search (${sg.zone})`);
+  // Grave Protector returns a Lesser Fiend's victim to the Deck instead of banishing it (ruling 3); Ritual of Destruction-style redirects never touch the GY
+  g = duel([{ turn: 3, m: ['Lesser Fiend (Archfiend)'] }, { m: ['Grave Protector', 'Kuriboh'] }]);
+  const lf = fld(g, 0, 'Lesser Fiend (Archfiend)'), kb = fld(g, 1, 'Kuriboh');
+  atkOn(g, lf, kb);
+  ok(kb.zone === 'deck', `Lesser Fiend vs Kuriboh under Grave Protector: Kuriboh goes to the Deck (${kb.zone})`);
+  // Exodius (banish when it leaves) equipped to a monster stays equipped, and is still banished when it leaves the S/T Zone
+  g = duel([{ turn: 3, m: ['Cyber Dragon'] }, { m: ['Sangan'] }]);
+  const ex = fld(g, 1, 'Sangan'); ex.flags.banishOnLeave = true;
+  E.lib.move(g, ex, 'st', { ctrl: 0, pos: 'up', reason: 'effect' });
+  const onEquip = ex.zone;
+  E.lib.move(g, ex, 'gy', { reason: 'effect', by: 0 });
+  ok(onEquip === 'st' && ex.zone === 'ban', `banish-on-leave: equipping isn't leaving the field (${onEquip}), leaving later banishes (${ex.zone})`);
+  // Interdimensional Matter Transporter on a monster that is banished when it leaves: it doesn't come back
+  g = duel([{ turn: 3, st: [{ n: 'Interdimensional Matter Transporter', pos: 'set' }], m: ['Cyber Dragon'] }, {}]);
+  const cd = fld(g, 0, 'Cyber Dragon'); cd.flags.banishOnLeave = true;
+  actU(g, fld(g, 0, 'Interdimensional Matter Transporter')); drive(g);
+  toTurnOf(g, 0);
+  ok(cd.zone === 'ban', `Transporter: a banish-on-leave monster doesn't return in the End Phase (${cd.zone})`);
+});
+T('176. destroy() names its source before replacements and on the event; link destroys carry the linking card (pool wave 1, P1b, item 7)', () => {
+  // Wildheart revived by Call of the Haunted: MST on Call doesn't destroy it (Wildheart ruling 4: the link destroy is a Trap's)
+  let g = duel([{ turn: 3, st: [{ n: 'Call of the Haunted', pos: 'set' }], gy: ['Elemental HERO Wildheart'], hand: ['Mystical Space Typhoon'] }, {}]);
+  const call = fld(g, 0, 'Call of the Haunted');
+  actU(g, call); drive(g);
+  const wh = fld(g, 0, 'Elemental HERO Wildheart'); const mst = hand(g, 'Mystical Space Typhoon');
+  actU(g, mst); driveP(g, pr => { const o = pr.opts.find(x => x.u === call.u); return o ? [o.key] : null; });
+  ok(!!wh && wh.zone === 'm' && call.zone === 'gy', `MST on Call of the Haunted: Wildheart stays (${wh && wh.zone}, Call ${call.zone})`);
+  // a destroy event carries the card that destroyed (no script passed src: the resolving card)
+  g = duel([{ turn: 3, hand: ['Dark Hole'] }, { m: ['Different Dimension Dragon', 'Sangan'] }]);
+  const dd = fld(g, 1, 'Different Dimension Dragon'), sg = fld(g, 1, 'Sangan'), dh = hand(g, 'Dark Hole');
+  actU(g, dh); drive(g);
+  const ev = g.events.find(e => e.type === 'move' && e.c === sg && e.destroyed);
+  ok(dd.zone === 'm' && !!ev && ev.src === dh, `Dark Hole: Different Dimension Dragon survives the non-targeting destroy and the event names Dark Hole (${dd.zone}, src ${ev && ev.src && E.name(ev.src)})`);
+});
+T('177. "Does not start a Chain" leave/self-destroy effects and upkeep costs (pool wave 1, P1b, item 8): Swing of Memories, Premature Burial, Archfiend upkeep under Skill Drain, Pandemonium', () => {
+  // Swing of Memories' End Phase destroy makes no chain link
+  let g = duel([{ turn: 3, hand: ['Swing of Memories'], gy: ['Mystical Elf'] }, {}]);
+  actU(g, hand(g, 'Swing of Memories')); drive(g);
+  const links = g.log.filter(l => /activated Swing of Memories/.test(l)).length;
+  toTurnOf(g, 1);
+  ok(g.p[0].gy.some(c => E.name(c) === 'Mystical Elf') && g.log.filter(l => /activated Swing of Memories/.test(l)).length === links, `Swing of Memories destroys in the End Phase without activating again (${g.log.filter(l => /activated Swing/.test(l)).length} activations)`);
+  // Premature Burial destroyed: the monster goes with it, no chain
+  g = duel([{ turn: 3, hand: ['Premature Burial', 'Mystical Space Typhoon'], gy: ['Cyber Dragon'] }, {}]);
+  actU(g, hand(g, 'Premature Burial')); drive(g);
+  const pb = fld(g, 0, 'Premature Burial'), cd = fld(g, 0, 'Cyber Dragon');
+  actU(g, hand(g, 'Mystical Space Typhoon')); driveP(g, pr => { const o = pr.opts.find(x => x.u === pb.u); return o ? [o.key] : null; });
+  ok(cd.zone === 'gy' && !g.log.some(l => /activated Premature Burial.*Destroy/.test(l)) && g.log.filter(l => /activated Premature Burial/.test(l)).length === 1, `Premature Burial destroyed: Cyber Dragon destroyed with no new activation (${cd.zone})`);
+  // Darkbishop Archfiend's 500 is paid under Skill Drain (maintenance costs are not negated); Pandemonium waives it
+  for (const [extra, lp] of [[{ st: [{ n: 'Skill Drain', pos: 'up' }] }, 7000], [{ fz: { n: 'Pandemonium', pos: 'up' } }, 8000]]) {   // two of A's Standby Phases
+    g = duel([{ turn: 3, m: ['Darkbishop Archfiend'] }, extra]);
+    toTurnOf(g, 1); toTurnOf(g, 0);
+    ok(g.p[0].lp === lp, `Darkbishop upkeep with ${Object.values(extra)[0].n || Object.values(extra)[0][0].n}: A has ${g.p[0].lp} LP (want ${lp})`);
+  }
+});
+T('178. Per-effect readers (pool wave 1, P1b, item 9): Lifeforce Harmonizer, Curse of Royal vs Solemn, Judgment of Anubis vs MST, Goblin of Greed vs Delinquent Duo, Pollinosis under Mask of Restrict', () => {
+  // a Continuous Spell's activation doesn't inflict damage, though its other effect does (Burning Land)
+  let g = duel([{ turn: 3, hand: ['Burning Land'] }, { hand: ['Lifeforce Harmonizer'] }]);
+  const lh = g.p[1].hand.find(c => E.name(c) === 'Lifeforce Harmonizer'); let offered = false;
+  actU(g, hand(g, 'Burning Land')); drive(g, { respond: pr => { if (pr.opts.some(o => o.key.startsWith('a:' + lh.u + ':'))) offered = true; return null; } });
+  ok(!offered, `Lifeforce Harmonizer: not against Burning Land's activation (${offered})`);
+  // Curse of Royal answers Solemn Judgment (rulings 1 and 2)
+  g = duel([{ turn: 3, hand: ['Pot of Greed'], st: [{ n: 'Curse of Royal', pos: 'set' }] }, { st: [{ n: 'Solemn Judgment', pos: 'set' }] }]);
+  const cr = fld(g, 0, 'Curse of Royal'), sj = fld(g, 1, 'Solemn Judgment'); let curse = false;
+  actU(g, hand(g, 'Pot of Greed'));
+  drive(g, { respond: pr => { if (pr.p === 1) { const o = pr.opts.find(x => x.key.startsWith('a:' + sj.u + ':')); return o && o.key; } if (pr.opts.some(x => x.key.startsWith('a:' + cr.u + ':'))) curse = true; return null; } });
+  ok(curse, 'Curse of Royal is offered against Solemn Judgment');
+  // Judgment of Anubis answers Mystical Space Typhoon (ruling 3)
+  g = duel([{ turn: 3, hand: ['Mystical Space Typhoon'] }, { hand: [FILL], st: [{ n: 'Judgment of Anubis', pos: 'set' }] }]);
+  const ja = fld(g, 1, 'Judgment of Anubis'); let anubis = false;
+  actU(g, hand(g, 'Mystical Space Typhoon'));
+  driveP(g, null, pr => { if (pr.p === 1 && pr.opts.some(x => x.key.startsWith('a:' + ja.u + ':'))) anubis = true; return null; });
+  ok(anubis, 'Judgment of Anubis is offered against Mystical Space Typhoon');
+  // Goblin of Greed stops discard costs, not Delinquent Duo (its cost is LP)
+  g = duel([{ turn: 3, hand: ['Delinquent Duo'] }, { m: ['Goblin of Greed'], hand: [FILL, FILL] }]);
+  ok(!!keyOf(g, hand(g, 'Delinquent Duo')), 'Delinquent Duo can be activated under Goblin of Greed');
+  // Pollinosis under Mask of Restrict can't be activated (its cost Tributes)
+  g = duel([{ turn: 3, hand: ['Pot of Greed'] }, { m: ['Lonefire Blossom'], st: [{ n: 'Pollinosis', pos: 'set' }, { n: 'Mask of Restrict', pos: 'up' }] }]);
+  const po = fld(g, 1, 'Pollinosis'); let pol = false;
+  actU(g, hand(g, 'Pot of Greed')); drive(g, { respond: pr => { if (pr.opts.some(x => x.key.startsWith('a:' + po.u + ':'))) pol = true; return null; } });
+  ok(!pol, 'Pollinosis isn\'t offered under Mask of Restrict');
+});
+T('179. Direct attacks only by permission (pool wave 1, P1b, item 10): two Marauding Captains, The Legendary Fisherman under Umi, Yariza\'s replay, Ultimate Tyranno under Gravity Bind, Decoy Dragon', () => {
+  let g = duel([{ turn: 3, m: ['Cyber Dragon'] }, { m: ['Marauding Captain', 'Marauding Captain'] }]);
+  const cd = fld(g, 0, 'Cyber Dragon');
+  ok(E.battleOpts(g).every(o => !(o.u === cd.u && o.kind === 'atk')), 'two Marauding Captains: no attack at all');
+  g = duel([{ turn: 3, m: ['Cyber Dragon'] }, { m: ['The Legendary Fisherman'], fz: { n: 'Umi', pos: 'up' } }]);
+  ok(E.battleOpts(g).some(o => o.u === fld(g, 0, 'Cyber Dragon').u && o.kind === 'atk' && o.t === null), 'only The Legendary Fisherman under Umi: a direct attack is open');
+  // Yariza's direct attack stops (replay) when the other Six Samurai leaves before the Damage Step
+  g = duel([{ turn: 3, m: ['The Six Samurai - Yariza', 'The Six Samurai - Yaichi'] }, { m: [{ n: 'Sangan', pos: 'def' }], st: [{ n: 'Raigeki Break', pos: 'set' }], hand: [FILL] }]);
+  const yz = fld(g, 0, 'The Six Samurai - Yariza'), yc = fld(g, 0, 'The Six Samurai - Yaichi'), rb = fld(g, 1, 'Raigeki Break');
+  act(g, /^Battle Phase/); drive(g); act(g, new RegExp('atk:' + yz.u + ':d'));
+  for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt;
+    const k = pr.type === 'respond' && pr.p === 1 && pr.opts.find(o => o.key.startsWith('a:' + rb.u + ':'));
+    if (k) E.act(g, [k.key]); else if (pr.type === 'respond') E.act(g, ['pass']); else if (pr.type === 'yesno') E.act(g, ['n']); else if (/replay|new target/i.test(pr.text || '')) E.act(g, ['stop']);
+    else { const o = pr.opts.find(x => x.u === yc.u); E.act(g, o ? [o.key] : pr.opts.slice(0, pr.min || 1).map(x => x.key)); } }
+  ok(yc.zone === 'gy' && g.p[1].lp === 8000, `Yariza after Yaichi is destroyed: no direct damage (Yaichi ${yc.zone}, B LP ${g.p[1].lp})`);
+  // Ultimate Tyranno under Gravity Bind can't attack, so it doesn't stop the others
+  g = duel([{ turn: 3, m: ['Ultimate Tyranno', 'Mystical Shine Ball'] }, { st: [{ n: 'Gravity Bind', pos: 'up' }] }]);
+  g.phase = 'battle'; g.seq++;
+  ok(!E.lib.forbid(g, { type: 'attack', c: fld(g, 0, 'Mystical Shine Ball') }), 'Gravity Bind: Ultimate Tyranno (Level 8) doesn\'t stop the Shine Ball');
+  // Decoy Dragon: the summoned Dragon is the new target and is battled in the normal Damage Step, the attack isn't "negated"
+  g = duel([{ turn: 3, m: ['Cyber Dragon'] }, { m: ['Decoy Dragon'], gy: ['Tyrant Dragon'] }]);
+  atkOn(g, fld(g, 0, 'Cyber Dragon'), fld(g, 1, 'Decoy Dragon'));
+  ok(!g.log.some(l => /attack was negated/i.test(l)) && g.p[0].gy.some(c => E.name(c) === 'Cyber Dragon') && g.p[1].lp === 8000, 'Decoy Dragon: Cyber Dragon battles Tyrant Dragon and loses; nothing is negated');
+});
+T('180. Summon plumbing (pool wave 1, P1c, item 11): Scapegoat needs room for all 4, Terrorking\'s Flip Summon condition, "can\'t Summon" covers Flip Summons, effect Normal Summons can be negated, a Set isn\'t a Summon, a negated Synchro drops material triggers, the Wicked gods aren\'t Special Summoned, contact Fusions aren\'t Fusion Summons', () => {
+  let g = duel([{ turn: 3, st: [{ n: 'Scapegoat', pos: 'set' }] }, { m: [FILL, FILL], st: [{ n: 'Kaiser Colosseum', pos: 'up' }] }]);
+  ok(!keyOf(g, fld(g, 0, 'Scapegoat')) && !opt(g, new RegExp('a:' + fld(g, 0, 'Scapegoat').u + ':')), 'Scapegoat isn\'t offered when Kaiser Colosseum allows only 2 of its 4 Tokens');
+  g = duel([{ turn: 3, m: [{ n: 'Terrorking Archfiend', pos: 'set' }] }, {}]);
+  ok(!g.prompt.opts.some(o => o.key === 'flip:' + fld(g, 0, 'Terrorking Archfiend').u), 'a Set Terrorking Archfiend can\'t be Flip Summoned without an Archfiend');
+  g = duel([{ turn: 3, hand: ['Gateway to Dark World'], m: [{ n: 'Sangan', pos: 'set' }], gy: ['Gren, Tactician of Dark World'] }, {}]);
+  actU(g, hand(g, 'Gateway to Dark World')); drive(g);
+  ok(!g.prompt.opts.some(o => o.key.startsWith('flip:')), 'Gateway to Dark World: no Flip Summon that turn');
+  g = duel([{ turn: 3, hand: ['Sangan'], st: [{ n: 'Ultimate Offering', pos: 'up' }] }, { st: [{ n: 'Solemn Judgment', pos: 'set' }] }]);
+  const uo = fld(g, 0, 'Ultimate Offering'), s = hand(g, 'Sangan'), sj = fld(g, 1, 'Solemn Judgment');
+  g.ns[0] = 1; g.prompt = { ...g.prompt, opts: E.idleOpts(g) };
+  actU(g, uo); driveP(g, pr => { const o = pr.opts.find(x => x.u === s.u); return o ? [o.key] : null; }, pr => { if (pr.p !== 1 || !/summoning/i.test(pr.text || '')) return null; const o = pr.opts.find(x => x.key.startsWith('a:' + sj.u + ':')); return o && o.key; });
+  ok(s.zone === 'gy' && sj.zone === 'gy', `Ultimate Offering\'s Normal Summon can be negated by Solemn Judgment (Sangan ${s.zone}, Solemn ${sj.zone})`);
+  g = duel([{ turn: 3, hand: ['Book of Moon'], m: [FILL] }, {}]);
+  const w = fld(g, 0, FILL); E.lib.move(g, w, 'hand', { reason: 'effect' }); g.prompt = { ...g.prompt, opts: E.idleOpts(g) };
+  act(g, new RegExp('set:' + w.u)); drive(g);
+  ok(!w.summonType, `a Set monster has no summon type (${w.summonType})`);
+  g = duelEx([{ turn: 3, m: ['Junk Synchron', 'Tuningware'] }, { st: [{ n: 'Black Horn of Heaven', pos: 'set' }] }], ['Armory Arm']);
+  const bh = fld(g, 1, 'Black Horn of Heaven'), tw = fld(g, 0, 'Tuningware'); const deck0 = g.p[0].deck.length;
+  act(g, /Synchro Summon/); driveP(g, null, respondWith(g, 1, 'Black Horn of Heaven'));
+  ok(tw.zone === 'gy' && bh.zone === 'gy' && g.p[0].deck.length === deck0, `Black Horn of Heaven negates the Synchro Summon: Tuningware doesn't draw (deck ${deck0} -> ${g.p[0].deck.length})`);
+  g = duel([{ turn: 3, hand: ['The Wicked Eraser'], m: [FILL, FILL, FILL] }, { m: ['Vanity\'s Fiend'] }]);
+  const we = hand(g, 'The Wicked Eraser');
+  ok(g.prompt.opts.some(o => o.key === 'ns:' + we.u) && g.prompt.opts.some(o => o.key === 'set:' + we.u), 'under Vanity\'s Fiend the Wicked Eraser can still be Tribute Summoned or Set (not a Special Summon)');
+  g = duelEx([{ turn: 3, m: ['Cyber Dragon', 'Proto-Cyber Dragon'] }, { m: [FILL], st: [{ n: 'Chthonian Polymer', pos: 'set' }] }], ['Chimeratech Fortress Dragon']);
+  const cp = fld(g, 1, 'Chthonian Polymer'); let poly = false;
+  act(g, /^Special Summon/); driveP(g, null, pr => { if (pr.opts.some(o => o.key.startsWith('a:' + cp.u + ':'))) poly = true; return null; });
+  ok(!poly && !!fld(g, 0, 'Chimeratech Fortress Dragon'), 'Chimeratech Fortress Dragon isn\'t Fusion Summoned: Chthonian Polymer can\'t answer it');
+});
+T('181. Ritual Summons (pool wave 1, P1c, item 12): only minimal Tribute sets, the printed Level, and a field Tribute on a full field', () => {
+  const W = 'Gene-Warped Warwolf';
+  let g = duel([{ turn: 3, hand: ['Emblem of the Awakening', 'Cu Chulainn the Awakened', W], m: [W, W, W, W, W] }, {}]);
+  actU(g, hand(g, 'Emblem of the Awakening')); let seen = [];
+  for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; if (pr.type === 'choose' && /Tribute/.test(pr.text)) seen = pr.opts.map(o => o.label); E.act(g, pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['y'] : pr.opts.slice(0, pr.min || 1).map(x => x.key)); }
+  ok(!!fld(g, 0, 'Cu Chulainn the Awakened') && seen.every(l => !/^[^+]*\(Lv 4\) \+ [^+]*\(Lv 4\) \+/.test(l)), `full field: Cu Chulainn is Ritual Summoned, no 3-Tribute (non-minimal) set offered (${seen.length} choices)`);
+  g = duel([{ turn: 3, hand: ['Final Ritual of the Ancients', 'Reshef the Dark Being'], m: ['Blue-Eyes White Dragon', FILL, FILL, FILL, FILL] }, {}]);
+  ok(!!keyOf(g, hand(g, 'Final Ritual of the Ancients')) || !!opt(g, new RegExp('a:' + hand(g, 'Final Ritual of the Ancients').u)), 'Final Ritual of the Ancients is offered with a full field');
+  // Cost Down doesn't lower the Level a Ritual Summon needs (Contract with the Abyss ruling 2)
+  g = duel([{ turn: 3, hand: ['Contract with the Abyss', 'Dark Master - Zorc'], m: ['Mystical Elf', 'Kuriboh', 'Kuriboh'], deckTop: ['Kuriboh'] }, {}]);
+  hand(g, 'Dark Master - Zorc').flags.lv = 6; g.seq++; g.prompt = { ...g.prompt, opts: E.idleOpts(g) };
+  ok(!opt(g, new RegExp('a:' + hand(g, 'Contract with the Abyss').u)), 'Cost Down-ed Zorc still needs 8 Levels (6 on the field: not offered)');
+});
+T('182. Control layers and Charmers (pool wave 1, P1c, item 13): a Charmer takes back from Snatch Steal and keeps it, nothing if Enemy Controller took the Charmer, Element Soldier vs Creature Swap, Tuner\'s Scheme gives back when destroyed', () => {
+  let g = duel([{ turn: 3, m: [{ n: 'Eria the Water Charmer', pos: 'set' }] }, { m: ['Mother Grizzly'], st: [{ n: 'Snatch Steal', pos: 'up' }] }]);
+  const mg = fld(g, 1, 'Mother Grizzly'); E.lib.takeControl(g, 0, mg, false); delete mg.flags.ctrlClk; mg.owner = 0; mg.flags.ctrlBase = 0; fld(g, 1, 'Snatch Steal').equipTo = mg.u; E.lib.takeControl(g, 1, mg, false, { cont: true }); fld(g, 1, 'Snatch Steal').actClk = 0; g.seq++; g.prompt = { ...g.prompt, opts: E.idleOpts(g) };
+  const er = fld(g, 0, 'Eria the Water Charmer'); er.turnIn = 0; act(g, new RegExp('flip:' + er.u)); driveP(g);
+  ok(mg.ctrl === 0, `Eria takes back the Snatch Stolen Mother Grizzly (${mg.ctrl === 0 ? 'A' : 'B'})`);
+  toTurnOf(g, 1); toTurnOf(g, 0); ok(mg.ctrl === 0, 'and keeps it while Eria is face-up');
+  g = duel([{ turn: 3, m: [{ n: 'Aussa the Earth Charmer', pos: 'set' }] }, { m: ['Giant Soldier of Stone', 'Sangan'], st: [{ n: 'Enemy Controller', pos: 'set' }], hand: [] }]);
+  const au = fld(g, 0, 'Aussa the Earth Charmer'), ec = fld(g, 1, 'Enemy Controller'), gs = fld(g, 1, 'Giant Soldier of Stone'); au.turnIn = 0; g.prompt = { ...g.prompt, opts: E.idleOpts(g) };
+  act(g, new RegExp('flip:' + au.u)); let used = false;
+  for (let i = 0; i < 30 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt;
+    if (pr.type === 'respond') { const o = !used && pr.p === 1 && g.chain.length && pr.opts.find(x => x.key.startsWith('a:' + ec.u + ':')); if (o) used = true; E.act(g, [o ? o.key : 'pass']); continue; }
+    if (pr.type === 'yesno') { E.act(g, ['y']); continue; }
+    const o = pr.type === 'choose' && pr.p === 1 ? pr.opts.find(x => /Tribute|control/i.test(x.label)) : pr.p === 1 ? pr.opts.find(x => x.u === au.u) || pr.opts.find(x => /Sangan/.test(x.label)) : pr.opts.find(x => x.u === gs.u);
+    E.act(g, o ? [o.key] : pr.opts.slice(0, pr.min || 1).map(x => x.key)); }
+  ok(used && au.ctrl === 1 && gs.ctrl === 1, `Enemy Controller takes Aussa first: her effect does nothing (Aussa ${au.ctrl}, Giant Soldier ${gs.ctrl})`);
+  g = duel([{ turn: 3, hand: ['Creature Swap'], m: ['Sangan'] }, { m: ['Element Soldier', { n: 'Unifrog', pos: 'atk' }] }]);
+  actU(g, hand(g, 'Creature Swap')); driveP(g, pr => { const o = pr.opts.find(x => /Element Soldier/.test(x.label)); return o ? [o.key] : null; });
+  ok(!!fld(g, 0, 'Sangan') && !!fld(g, 1, 'Element Soldier'), 'Element Soldier with a WATER monster: Creature Swap switches nothing');
+  g = duelEx([{ turn: 3, m: ['Junk Synchron', 'Mystical Shine Ball'] }, { st: [{ n: "Tuner's Scheme", pos: 'set' }], hand: [] }], ['Ally of Justice Catastor']);
+  const sch = fld(g, 1, "Tuner's Scheme"); sch.turnIn = 0; act(g, /Synchro Summon/); driveP(g, null, respondWith(g, 1, "Tuner's Scheme"));
+  const cat = E.fieldOf(g, 1).find(c => E.name(c) === 'Ally of Justice Catastor');
+  if (cat) { E.lib.destroy(g, [sch], { by: 0 }); E.lib.emit(g, { type: 'phase', ph: 'x' }); }
+  ok(!!cat && cat.ctrl === 0, `Tuner's Scheme destroyed: Catastor goes back (${cat ? cat.ctrl : 'not taken'})`);
+});
+T('183. Shared lists (pool wave 1, P1c, item 14): one Archfiend list (Goat names without the word), Magical Citadel of Endymion pays a counter cost, older Unions stand in for battle only, "treated as 2 Tributes" is the card itself', () => {
+  const { G, mk } = goatEngine();
+  let g = mk([{ turn: 3, st: [{ n: "Archfiend's Roar", pos: 'set' }], gy: ['Summoned Skull'] }, {}]);
+  const ar = g.p[0].st.find(c => c && G.name(c) === "Archfiend's Roar");
+  ok(g.prompt.opts.some(o => o.key.startsWith('a:' + ar.u + ':')), 'Goat: Archfiend\'s Roar can revive Summoned Skull');
+  g = duel([{ turn: 3, m: ['Breaker the Magical Warrior'], fz: { n: 'Magical Citadel of Endymion', pos: 'up' } }, { st: [{ n: 'Mirror Force', pos: 'set' }] }]);
+  const br = fld(g, 0, 'Breaker the Magical Warrior'), fz = g.p[0].fz; E.lib.addCtr(g, fz, 'spell', 1); g.seq++; g.prompt = { ...g.prompt, opts: E.idleOpts(g) };
+  const bk = g.prompt.opts.find(o => o.key.startsWith('a:' + br.u + ':'));
+  if (bk) { E.act(g, [bk.key]); driveP(g, pr => { const o = pr.opts.find(x => x.u === fld(g, 1, 'Mirror Force').u); return o ? [o.key] : null; }); }
+  ok(!!bk && E.lib.ctr(fz, 'spell') === 0 && whereIs(g, 'Mirror Force') === '1:gy', 'Breaker with no counter uses Endymion\'s to destroy Mirror Force');
+  for (const n of ['Y-Dragon Head', 'W-Wing Catapult']) {
+    const host = n === 'W-Wing Catapult' ? 'V-Tiger Jet' : 'X-Head Cannon';
+    g = duel([{ turn: 3, hand: ['Smashing Ground'] }, { m: [host], st: [{ n, pos: 'up' }] }]);
+    const u = fld(g, 1, n), h = fld(g, 1, host); u.equipTo = h.u; u.flags.union = true; g.seq++; g.prompt = { ...g.prompt, opts: E.idleOpts(g) };
+    actU(g, hand(g, 'Smashing Ground')); driveP(g);
+    ok(h.zone === 'gy', `${n} doesn't stand in against Smashing Ground (${host} ${h.zone})`);
+  }
+  g = duel([{ turn: 3, hand: ['Red-Eyes Black Dragon'], m: ['Totem Dragon', FILL] }, {}]);
+  const re = hand(g, 'Red-Eyes Black Dragon'), td = fld(g, 0, 'Totem Dragon'), ww = fld(g, 0, FILL); act(g, new RegExp('ns:' + re.u));
+  for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt;   // ask for 1 Tribute, Warwolf, and don't treat anything as 2
+    const o = pr.type === 'choose' ? pr.opts.find(x => /^1 Tribute/.test(x.label)) : pr.type === 'pick' && pr.max === 1 && pr.opts.find(x => x.u === ww.u);
+    E.act(g, o ? [o.key] : pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['n'] : pr.opts.slice(0, pr.min || 1).map(x => x.key)); }
+  ok(re.zone === 'm' && !(ww.zone === 'gy' && td.zone === 'm'), `Totem Dragon counts only itself as 2: Warwolf alone can't be the Tribute (Totem ${td.zone}, Warwolf ${ww.zone})`);
+});
+T('184. Negation at resolution (pool wave 1, P1c, item 15): Freed vs Premature Burial, Desrook\'s die with no chain link, Chaos Command Magician turned face-down, Second Coin Toss redo', () => {
+  let g = duel([{ turn: 3, hand: ['Premature Burial'], gy: ['Freed the Matchless General'] }, {}]);
+  actU(g, hand(g, 'Premature Burial')); driveP(g);
+  const fr = E.fieldOf(g, 0).find(c => E.name(c) === 'Freed the Matchless General');
+  ok(!!fr && whereIs(g, 'Premature Burial') === '0:gy', `Freed negates and destroys Premature Burial and stays (Freed ${fr ? 'on field' : 'gone'}, Burial ${whereIs(g, 'Premature Burial')})`);
+  g = duel([{ turn: 3, hand: ['Book of Moon'] }, { m: ['Desrook Archfiend'] }]);
+  let resp = false; actU(g, hand(g, 'Book of Moon')); driveP(g, null, pr => { if (pr.p === 1) resp = true; return null; });
+  ok(g.log.some(l => /B rolled a/.test(l)) && !g.log.some(l => /B activated Desrook/.test(l)) && !resp, 'Desrook\'s die is rolled as Book of Moon resolves, not as a chain link');
+  g = duel([{ turn: 3, m: ['Exiled Force'] }, { m: ['Chaos Command Magician'], st: [{ n: 'Book of Moon', pos: 'set' }] }]);
+  const ef = fld(g, 0, 'Exiled Force'), ccm = fld(g, 1, 'Chaos Command Magician'), bm = fld(g, 1, 'Book of Moon'); bm.turnIn = 0; g.prompt = { ...g.prompt, opts: E.idleOpts(g) };
+  act(g, new RegExp('a:' + ef.u + ':')); driveP(g, pr => { const o = pr.opts.find(x => x.u === ccm.u); return o ? [o.key] : null; }, pr => { if (pr.p === 1) { const o = pr.opts.find(x => x.key.startsWith('a:' + bm.u + ':')); return o && o.key; } return null; });
+  ok(ccm.zone === 'gy', `Chaos Command Magician turned face-down by Book of Moon doesn't negate Exiled Force (${ccm.zone})`);
+  g = duel([{ turn: 3, m: ['Time Wizard'], st: [{ n: 'Second Coin Toss', pos: 'up' }] }, {}]);
+  const tw = fld(g, 0, 'Time Wizard'); let redo = false;
+  act(g, new RegExp('a:' + tw.u + ':'));
+  for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; if (pr.type === 'yesno' && /Second Coin Toss/.test(pr.text)) redo = true; E.act(g, pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['y'] : pr.opts.slice(0, pr.min || 1).map(x => x.key)); }
+  ok(redo, 'Second Coin Toss is offered on Time Wizard\'s toss');
+});
+T('MAT1. A copied name counts for named materials and Gladiator Beast checks (a player: Prisma as Bestiari couldn\'t contact-fuse)', () => {
+  for (const [fus, mat, others] of [['Gladiator Beast Gyzarus', 'Gladiator Beast Bestiari', ['Gladiator Beast Murmillo']],
+    ['Gladiator Beast Heraklinos', 'Gladiator Beast Laquari', ['Gladiator Beast Murmillo', 'Gladiator Beast Darius']]]) {
+    const g = duel([{ hand: [], m: ['Elemental HERO Prisma', ...others], extra: [fus], deckTop: [mat, mat], turn: 3 }, {}]);
+    const fx = g.p[0].extra.find(c => E.name(c) === fus);
+    ok(!opt(g, new RegExp('sp:' + fx.u + '\\b')), `${fus}: not offered before Prisma copies the name`);
+    const pr = fld(g, 0, 'Elemental HERO Prisma');
+    actU(g, pr); drive(g);
+    ok(E.name(pr) === mat, `Prisma's name is ${mat}`);
+    ok(!!opt(g, new RegExp('sp:' + fx.u + '\\b')), `${fus} can be contact Fusion Summoned with Prisma as ${mat.replace('Gladiator Beast ', '')}`);
+  }
+  const fs = require('fs'), dir = require('path').join(__dirname, '../js/cards/');
+  const bad = fs.readdirSync(dir).filter(f => f.endsWith('.js')).filter(f => /const named = [^\n]*D\(c\)\.n|const isGB = [^\n]*(D\([cx]\)\.n|nm\(x\))|contactProc\(\[x => nm\(x\)|const is = n => x => nm\(x\)/.test(fs.readFileSync(dir + f, 'utf8')));
+  ok(!bad.length, 'name checks read the current name, not the printed one' + (bad.length ? ': ' + bad.join(', ') : ''));
+});
+
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');
 process.exit(fails ? 1 : 0);

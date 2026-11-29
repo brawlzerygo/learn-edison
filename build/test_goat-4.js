@@ -99,7 +99,7 @@ T('Nimble Momonga: 1000 LP and face-down Momongas from the Deck', () => {
 T('Solar Flare Dragon: not attackable with another Pyro, 500 in the End Phase', () => {
   const g = duel({ board: [{ turn: 3, m: [BIG] }, { m: ['Solar Flare Dragon', 'Solar Flare Dragon'] }] });
   choose(g, 'bp'); passAll(g);
-  ok(!hasOpt(g, 'Attack Solar') && hasOpt(g, 'Attack directly'), 'neither can be attacked');
+  ok(!hasOpt(g, 'Attack Solar') && !hasOpt(g, 'Attack directly'), 'neither can be attacked, and no direct attack (archive ruling 1)');
   const g2 = duel({ board: [{ m: ['Solar Flare Dragon'] }, {}] });
   choose(g2, 'end'); passAll(g2);
   ok(g2.p[1].lp === 7500, 'B took 500 in A’s End Phase');

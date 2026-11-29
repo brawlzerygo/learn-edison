@@ -328,7 +328,8 @@ T('Metallizing Parasite - Lunatite: equip and protect', () => {
   const g = duel({ board: [{ m: ['Metallizing Parasite - Lunatite', FILL] }, { hand: [] }] });
   eff(g, on(g, 0, 'Metallizing Parasite - Lunatite'), 0); auto(g);
   const w = on(g, 0, FILL); const lu = st(g, 0, 'Metallizing Parasite - Lunatite'); ok(lu && lu.equipTo === w.u, 'equipped');
-  ok(E.lib.has(g, w, 'unaffectedSpells'), 'the Warwolf is unaffected by Spells');
+  const sp = g.p[1].deck[0], own = g.p[0].deck[0]; sp.id = own.id = E.cards().find(x => x.n === 'Dark Hole').id;   // pool wave 1, P1a: the opponent's Spells only
+  ok(E.lib.unaffBy(g, w, sp, 1) && !E.lib.unaffBy(g, w, own, 0), 'the Warwolf is unaffected by the opponent\'s Spells, not by its own');
 });
 T('Mind Master summons a Psychic', () => {
   const g = duel({ board: [{ m: ['Mind Master', 'Master Gig'], deckTop: [FILL, 'Mind Master'] }, {}] });

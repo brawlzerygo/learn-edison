@@ -123,9 +123,8 @@ T('Freed: search instead of the draw, negate a targeting Spell', () => {
   const g = duel({ board: [{ hand: ['Book of Moon'], m: ['Freed the Matchless General'], deckTop: ['Exiled Force'], turn: 2 }, {}] });
   passAll(g); choose(g, 'Add a Level 4'); if (g.prompt.type === 'pick') choose(g, 'Exiled Force');
   ok(inZ(g, 0, 'hand', 'Exiled Force') && g.p[0].hand.length === 2, 'Exiled Force added, no draw');
-  act(g, 0, 'Book of Moon'); if (g.prompt.type === 'pick') choose(g, 'Freed'); let offered = false;
-  for (let i = 0; i < 6 && g.prompt && g.prompt.type === 'respond'; i++) { if (hasOpt(g, 'Negate the Spell')) { offered = true; choose(g, 'Negate the Spell'); } else E.act(g, ['pass']); }
-  ok(offered, 'negation offered');
+  act(g, 0, 'Book of Moon'); if (g.prompt.type === 'pick') choose(g, 'Freed');
+  for (let i = 0; i < 6 && g.prompt && g.prompt.type === 'respond'; i++) E.act(g, ['pass']);   // continuous: no prompt
   const f = on(g, 0, 'Freed the Matchless General'); ok(f && f.pos === 'atk' && inZ(g, 0, 'gy', 'Book of Moon'), 'Freed stays face-up, Book of Moon destroyed');
 });
 T("Fairy's Hand Mirror redirects Book of Moon", () => {

@@ -110,7 +110,7 @@ E.addScripts({
     } }] },
   'Elemental HERO Terra Firma': { mats: [x => D(x).n === 'Elemental HERO Ocean', x => D(x).n === 'Elemental HERO Woodsman'],
     effs: [{ type: 'ign', label: 'Tribute a HERO: gain its ATK',
-      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => x !== c && faceUp(x) && /^Elemental HERO/.test(name(x))),
+      tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => x !== c && faceUp(x) && /^Elemental HERO/.test(name(x))),
       cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute which Elemental HERO?', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && faceUp(x) && /^Elemental HERO/.test(name(x))), 1, 1, 'cost'); L2.data.a = atk(g, x); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
       res: function* (g, c, p, L2) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: L2.data.a, end: true, own: true }); log(g, `${name(c)} gained ${L2.data.a} ATK.`); } } }] },
   // PARTIAL: original ATK is set by Dark Calling only, and stays while its effects are negated.
@@ -148,7 +148,7 @@ E.addScripts({
   'Earthbound Immortal Aslla piscu': { self: eiSelf, cont: eiCont, effs: [eiSelfDestroy,
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy their face-up monsters',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.faceUp && !(ev.snap.flags && ev.snap.flags.selfDestroy) && !['deck', 'deckTop', 'extra'].includes(ev.to),   // not when returned to the Deck (site ruling 8)
-      res: function* (g, c, p) { const out = destroy(g, oppFaceUp(g, p), { by: p, src: c }); if (out.length) damage(g, opp(p), 800 * out.length, { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p) { const out = destroy(g, oppFaceUp(g, p), { by: p, src: c }); if (out.length) damage(g, opp(p), 800 * out.length, { src: c, srcP: p }); } }] },
   // PARTIAL: it doesn't trigger when destroyed in the hand or Deck.
   'Earthbound Immortal Ccarayhua': { self: eiSelf, cont: eiCont, effs: [eiSelfDestroy,
     { type: 'trig', loc: 'any', mand: true, ds: true, tags: { destroy: 1 }, label: 'Destroy all cards on the field',
@@ -159,7 +159,7 @@ E.addScripts({
   'Double Coston': { self: { tribWorth: (g, t, c) => E.lib.isAttr(c, 'DARK') ? 2 : 1 }, effs: [] },
   'Marionette Mite': { effs: [{ type: 'ign', loc: 'hand', label: 'Discard: take a Fiend or Zombie',
     cond: (g, c, p) => freeM(g, p) >= 0 && oppFaceUp(g, p).some(x => ['Fiend', 'Zombie'].includes(race(x))),
-    cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Marionette Mite.`); },
+    discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Marionette Mite.`); },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Take control of which Fiend or Zombie?', oppFaceUp(g, p).filter(x => ['Fiend', 'Zombie'].includes(race(x))), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl !== p && ['Fiend', 'Zombie'].includes(race(t))) takeControl(g, p, t, true); } }] },
   'Revival of the Immortals': { effs: [{ type: 'act', tags: { ss: 1 },
@@ -220,7 +220,7 @@ E.addScripts({
     { type: 'trig', loc: 'fz', mand: true, label: 'Banish the Normal Summoned monster',
       on: (g, ev, c) => faceUp(c) && ev.type === 'summon' && ['normal', 'tribute'].includes(ev.how),
       target: function* (g, c, p, L2) { L2.t = L2.ev.cs.filter(m => onField(m) && L.canTarget(g, m, L2)); },
-      res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; for (const m of live(L2)) { const q = m.ctrl; if (!move(g, m, 'ban', { reason: 'effect', by: p })) continue; m.flags.fvReturn = { p: q, from: g.turnNo, by: c.u + ':' + c.moved }; log(g, `${D(m).n} was banished until ${PN(g, q)}'s next Standby Phase.`); } } },
+      res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; for (const m of live(L2)) { const q = m.ctrl; if (!E.lib.banishTemp(g, m, { reason: 'effect', by: p })) continue; m.flags.fvReturn = { p: q, from: g.turnNo, by: c.u + ':' + c.moved }; log(g, `${D(m).n} was banished until ${PN(g, q)}'s next Standby Phase.`); } } },
     { type: 'trig', loc: 'fz', mand: true, label: 'Return the banished monster',
       on: (g, ev, c) => faceUp(c) && ev.type === 'phase' && ev.ph === 'standby' && allCards(g, 'ban').some(m => fvMine(g, c, m, ev.tp)),
       res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; for (const m of allCards(g, 'ban').filter(m => fvMine(g, c, m, L2.ev.tp))) { const q = m.flags.fvReturn.p; m.flags.fvReturn = null;
@@ -248,7 +248,7 @@ E.addScripts({
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && E.lib.isAttr(x, 'WIND') && rawAtk(x) <= 1500),
     res: function* (g, c, p) { const [x] = yield* pick(g, p, 'Special Summon a WIND monster with 1500 or less ATK', g.p[p].deck.filter(x => isMon(x) && E.lib.isAttr(x, 'WIND') && rawAtk(x) <= 1500), 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
   'Bee List Soldier': { effs: [{ type: 'ign', label: 'Tribute 2 Insects: draw 2',
-    cond: (g, c, p) => g.p[p].deck.length >= 2 && E.lib.tribPool(g, p, { known: true }).some(x => x !== c && faceUp(x) && race(x) === 'Insect' && D(x).n !== 'Bee List Soldier'),
+    tribPool: true, cond: (g, c, p) => g.p[p].deck.length >= 2 && E.lib.tribPool(g, p, { known: true }).some(x => x !== c && faceUp(x) && race(x) === 'Insect' && D(x).n !== 'Bee List Soldier'),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute which other Insect?', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && faceUp(x) && race(x) === 'Insect' && D(x).n !== 'Bee List Soldier'), 1, 1, 'cost'); move(g, c, 'gy', { reason: 'cost' }); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed Bee List Soldier and ${D(x).n}.`); },
     res: function* (g, c, p) { draw(g, p, 2); } }] },
   'Arsenal Bug': { effs: [], self: { atk: (g, c) => monsOf(g, c.ctrl).some(x => x !== c && faceUp(x) && race(x) === 'Insect') ? 0 : -1000,
@@ -282,7 +282,7 @@ E.addScripts({
   // ③ "If this card would be destroyed by battle, you can destroy the equipped monster instead": an optional replacement (engine replaceAsk,
   // asked in the Damage Step before the destruction, no chain link; pass2 edison-17)
   'Underground Arachnid': {
-    cont: { forbid: (g, src, a) => a.type === 'activate' && a.p !== src.ctrl && a.eff && a.eff.type === 'act' && isST(a.c) && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) },
+    cont: { forbid: (g, src, a) => a.type === 'activate' && a.p !== src.ctrl && a.cardAct && isST(a.c) && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) },
     self: { replaceAsk: L.replaceOther((g, c) => [eqMon(g, c)], 'Destroy the equipped monster instead of %s?', 'Destroy which?', 'destroy', (g, c, o) => !!o.battle) },
     effs: [
       { type: 'ign', opt: true, label: 'Equip one of their monsters',
@@ -344,7 +344,7 @@ E.addScripts({
   'Core Transport Unit': { effs: [{ type: 'act', res: function* () {} },
     { type: 'ign', loc: 'st', opt: true, label: 'Discard: add an Iron Core',
       cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[p].deck.some(isIC),
-      cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); },
+      discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); },
       res: function* (g, c, p) { yield* search(g, p, isIC, "Add Iron Core of Koa'ki Meiru"); } }] },
   // PARTIAL: the card is drawn first; choosing "instead of drawing" puts that card back on top of the Deck.
   "Iron Core of Koa'ki Meiru": { effs: [{ type: 'trig', loc: 'gy', label: 'Add Iron Core to the hand',
@@ -380,7 +380,7 @@ E.addScripts({
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && onField(c) && ss(g, p, t, 'atk')) { link(g, c, t); g.coreRein = g.coreRein || {}; g.coreRein[c.u] = t.u; } else if (onField(c)) move(g, c, 'gy', { reason: 'rule' }); } },
     { type: 'trig', loc: 'any', mand: true, label: 'Take damage',
       on: (g, ev, c) => ev.type === 'move' && ev.destroyed && ev.wasField && g.coreRein && g.coreRein[c.u] === ev.c.u && ev.phase === 'end' && g.tp === c.ctrl && !ev.linkDestroy && (onField(c) || g.events.some(e => e.type === 'move' && e.c === c && e.wasField && e.group === ev.group)),   // destroyed together (Icarus Attack): still applies (site ruling 5); not when the monster went because Core Reinforcement left (ruling 3, pass2 edison-18)
-      res: function* (g, c, p, L2) { const n = L2.ev.snap ? L2.ev.snap.atk : 0; if (n) damage(g, p, n, { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p, L2) { const n = L2.ev.snap ? L2.ev.snap.atk : 0; if (n) damage(g, p, n, { src: c, srcP: p }); } }] },
   'Iron Core Luster': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p, x) => spellTrapAct(x.top) && x.top.p !== p && !x.top.negated && g.p[p].hand.some(isIC) && !allField(g).some(y => faceUp(y) && (D(y).n === 'Ceremonial Bell' || (D(y).n === 'Respect Play' && g.tp === p))),   // not while your hand is revealed (site ruling 2)
     cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Reveal an Iron Core from your hand', g.p[p].hand.filter(isIC), 1, 1, 'cost'); log(g, `${PN(g, p)} revealed ${name(x)}.`); L2.data.L = g.chain[g.chain.length - 1]; },
@@ -408,8 +408,8 @@ E.addScripts({
       res: function* (g, c, p) { yield* search(g, p, isNS, 'Add a Neo-Spacian monster'); } }] },
   'Neo-Spacian Aqua Dolphin': { effs: [{ type: 'ign', opt: true, label: 'Discard: look at their hand',
     cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,
-    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); },
-    res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`); const mons = h.filter(isMon); if (!mons.length) return;
+    discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); },
+    burn: true, res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`); const mons = h.filter(isMon); if (!mons.length) return;
       const [x] = yield* pick(g, p, 'Choose a monster in their hand', mons, 1, 1, 'bad'); if (!x) return;
       const a = rawAtk(x), best = Math.max(-1, ...monsOf(g, p).filter(faceUp).map(m => atk(g, m)));
       if (best >= a) { move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, `${name(x)} was destroyed.`); damage(g, o, 500, { src: c, srcP: p }); }
@@ -423,7 +423,7 @@ E.addScripts({
   // PARTIAL: the Spell result turns the attack into direct battle damage at once (no new Damage Step).
   'Neo-Spacian Glow Moss': { effs: [{ type: 'trig', mand: true, label: 'Opponent draws and shows a card',
     on: (g, ev, c) => ev.type === 'attack' && (ev.a === c || ev.t === c),
-    res: function* (g, c, p, L2) { const o = opp(p); draw(g, o, 1); const x = g.p[o].hand[g.p[o].hand.length - 1]; if (!x) return; log(g, `${PN(g, o)} showed ${name(x)}.`);
+    burn: true, res: function* (g, c, p, L2) { const o = opp(p); draw(g, o, 1); const x = g.p[o].hand[g.p[o].hand.length - 1]; if (!x) return; log(g, `${PN(g, o)} showed ${name(x)}.`);
       if (isMon(x)) endBattle(g);
       else if (isSpell(x)) { if (L2.ev.a === c && L2.ev.t && onField(c) && c.pos === 'atk' && g.aw && (yield* yn(g, p, 'Change it to a direct attack?'))) { negateAttack(g); g.aw = null; damage(g, o, atk(g, c), { battle: true, src: c, srcP: p, direct: true }); } }
       else if (onField(c)) { c.pos = 'def'; log(g, `${name(c)} was changed to Defense Position.`); } } }] },

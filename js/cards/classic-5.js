@@ -10,7 +10,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, searc
   spellTrapAct, coin, dice, winDuel } = L;
 const atk = L.atk, def = L.def;
 
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const tx = c => D(c).ps || D(c).tx || '';
 const UMIS = ['Umi', 'A Legendary Ocean'];
 const umiUp = g => allField(g).some(x => faceUp(x) && L.isUmi(x));
@@ -18,7 +18,6 @@ const toDef = (g, c) => { if (!onField(c) || c.zone !== 'm' || c.pos !== 'atk') 
 const toAtk = (g, c) => { if (!onField(c) || c.zone !== 'm' || c.pos === 'atk') return; c.pos = 'atk'; g.seq++; log(g, `${name(c)} was changed to Attack Position.`); };
 const mainPhase = g => g.phase === 'main1' || g.phase === 'main2';
 const spellImmune = (g, c) => { const sc = E.lib.SC(c); const f = sc && sc.self && sc.self.unaffectedSpells; try { return !!(typeof f === 'function' ? f(g, c) : f); } catch (e) { return false; } };
-const burnText = c => { const t = tx(c).replace(/[^.]*battle damage[^.]*\.?/gi, ''); return /inflict[^.]*damage|damage to (both|each|your)|takes? [^.]*damage/i.test(t); };
 
 /* A Trap that answers a moment with no response window in the engine (a battle destruction, a Set):
  a trigger that only fires while the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a
@@ -67,8 +66,8 @@ const holdLock = { forbid: (g, src, a) => (a.type === 'attack' || a.type === 'po
 const holdAct = (filter, text) => ({ type: 'act', cond: (g, c, p) => monsOf(g, opp(p)).some(filter),
   target: function* (g, c, p, L2) { yield* tgt(g, p, L2, text, monsOf(g, opp(p)).filter(filter), 1, 1, 'bad'); },
   res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !onField(c) || !filter(t)) return; c.flags.hold = t.u; log(g, `${name(c)} holds ${t.pos === 'set' ? 'a face-down monster' : name(t)}.`); if (g.aw && g.aw.a === t) stopAttack(g); } });
-const holdGone = destroyedOnly => ({ type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 },
-  on: (g, ev, c) => faceUp(c) && c.flags.hold && ev.type === 'move' && ev.c.u === c.flags.hold && ev.wasField && ev.to !== 'm' && (!destroyedOnly || ev.destroyed),
+const holdGone = destroyedOnly => ({ type: 'trig', loc: 'st', mand: true, noChain: true, tags: { destroy: 1 },
+  noChain: true, on: (g, ev, c) => faceUp(c) && c.flags.hold && ev.type === 'move' && ev.c.u === c.flags.hold && ev.wasField && ev.to !== 'm' && (!destroyedOnly || ev.destroyed),
   res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } });
 
 E.addScripts({
@@ -79,8 +78,8 @@ E.addScripts({
     effs: [{ type: 'act', res: function* (g) { for (const m of fieldMons(g)) if (faceUp(m) && race(m) === 'Dragon') toDef(g, m); } },
       { type: 'trig', loc: 'st', on: (g, ev, c) => { if (faceUp(c)) for (const m of fieldMons(g)) if (m.pos === 'atk' && race(m) === 'Dragon') toDef(g, m); return false; }, res: function* () {} }] },
   'Gift of The Mystical Elf': { effs: [{ type: 'act', res: function* (g, c, p) { gain(g, p, 300 * fieldMons(g).length); } }] },
-  // The negation lasts the turn (kept on the game; the GY copy carries it). PARTIAL: it ends early if this card leaves the GY.
-  "Gorgon's Eye": { cont: { loc: 'gy', negates: (g, src, c) => g.gorgonEye === g.turnNo && c.zone === 'm' && (c.pos === 'def' || c.pos === 'set') },
+  // The negation lasts the turn (kept on the game; a lasting effect, wherever this card is).
+  "Gorgon's Eye": { cont: { loc: 'gy', lasting: true, negates: (g, src, c) => g.gorgonEye === g.turnNo && c.zone === 'm' && (c.pos === 'def' || c.pos === 'set') },
     effs: [{ type: 'act', res: function* (g) { g.gorgonEye = g.turnNo; g.seq++; log(g, 'Effects of Defense Position monsters are negated this turn.'); } }] },
   // PARTIAL: the Spell is Set in your Spell/Trap Zone (you can activate it this turn like a card in your hand, but a
   // Quick-Play can't be activated the turn it is Set); if it is still Set at the End Phase it goes back to its owner's GY.
@@ -94,7 +93,7 @@ E.addScripts({
     // the taken Spell was used (turned face-up to activate): its user takes 2000 damage once
     { type: 'trig', loc: 'any', mand: true, label: 'Take 2000 damage',
       on: (g, ev, c) => { let due = false; for (const x of allField(g)) if (x.zone === 'st' && faceUp(x) && x.flags.robbedBy === c.u && !x.flags.robbedPaid) { x.flags.robbedPaid = true; due = true; } return due; },
-      res: function* (g, c) { damage(g, c.owner, 2000, { src: c, srcP: c.owner }); } },
+      burn: true, res: function* (g, c) { damage(g, c.owner, 2000, { src: c, srcP: c.owner }); } },
     { type: 'trig', loc: 'any', mand: true,
       on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end') for (const x of allField(g)) if (x.zone === 'st' && x.pos === 'set' && x.flags.robbedBy === c.u && x.flags.robbedTurn === g.turnNo) { move(g, x, 'gy', { reason: 'rule' }); log(g, `${D(x).n} went back to the GY.`); } return false; },
       res: function* () {} }] },
@@ -132,7 +131,7 @@ E.addScripts({
         cards.forEach((x, i) => { g.p[p].m[zs[i]] = x; }); g.seq++;
         log(g, `${PN(g, p)} shuffled the face-down cards.`); } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the Hats',
-      on: (g, ev, c) => (ev.type === 'phase' && ev.ph === 'bpEnd' || ev.type === 'phase' && ev.ph === 'end') && fieldMons(g).some(x => x.flags.hatsBy === c.u),
+      noChain: true, on: (g, ev, c) => (ev.type === 'phase' && ev.ph === 'bpEnd' || ev.type === 'phase' && ev.ph === 'end') && fieldMons(g).some(x => x.flags.hatsBy === c.u),
       res: function* (g, c, p) { destroy(g, fieldMons(g).filter(x => x.flags.hatsBy === c.u), { by: p }); } }] },
   'Negate Attack': { effs: [{ type: 'act', cond: (g, c, p) => (!!(g.aw && g.aw.a.ctrl !== p)) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }), res: function* (g) { endBattle(g); } }] },
   'Shadow Spell': { cont: { ...holdLock, atk: (g, src, m) => m.u === src.flags.hold ? -700 : 0 },
@@ -228,9 +227,9 @@ E.addScripts({
       cond: (g, c, p) => !!(g.aw && g.aw.a.ctrl !== p && g.aw.fairy !== c.u),
       target: function* (g, c, p, L2) { g.aw.fairy = c.u; L2.t = [g.aw.a]; },
       res: function* (g, c, p, L2) { const a = live(L2)[0]; if (!a || !faceUp(a)) return; const call = g.rnd() < 0.5; log(g, `${PN(g, p)} called ${call ? 'Heads' : 'Tails'}.`);
-        if (coin(g, p) === call) { addMod(g, a, { set: 0, which: 'atk', end: true, fairy: c.u }); log(g, `${name(a)}'s ATK became 0.`); } else log(g, 'The call was wrong.'); } },
+        if ((yield* E.lib.flips(g, p))[0] === call) { addMod(g, a, { set: 0, which: 'atk', end: true, fairy: c.u }); log(g, `${name(a)}'s ATK became 0.`); } else log(g, 'The call was wrong.'); } },
     { type: 'trig', loc: 'st', on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd') for (const m of fieldMons(g)) m.mods = m.mods.filter(x => x.fairy !== c.u); return false; }, res: function* () {} },
-    { type: 'trig', loc: 'st', mand: true, label: 'Pay 500 LP or destroy this card', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
+    { type: 'trig', loc: 'st', mand: true, noChain: true, rule: true, label: 'Pay 500 LP or destroy this card', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; if (E.lib.canPay(g, p, 500) && (yield* yn(g, p, 'Pay 500 LP to keep Fairy Box?'))) pay(g, p, 500); else destroy(g, [c], { by: p, rule: true }); } }] },
   // PARTIAL: the switched attack is worked out by the card (miniBattle).
   'Jam Defender': { effs: [
@@ -240,8 +239,8 @@ E.addScripts({
       target: function* (g, c, p, L2) { L2.data.a = g.aw.a; yield* tgt(g, p, L2, 'Switch the attack to which Revival Jam?', monsOf(g, p).filter(m => faceUp(m) && named(m, 'Revival Jam') && m !== g.aw.t), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const j = live(L2)[0], a = L2.data.a; if (!j || !onField(a)) return; if (g.aw && g.aw.a === a) stopAttack(g); log(g, `The attack was switched to ${name(j)}.`); miniBattle(g, a, j); } }] },
   'Judgment of Anubis': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && isSpell(x.top.c) && /destroy[^.]*(Spell|Trap)/i.test(tx(x.top.c)) && g.p[p].hand.length > 0,
-    cost: function* (g, c, p) { const [d] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (d) { move(g, d, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${D(d).n}.`); } },
+    cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && isSpell(x.top.c) && window.EdisonEngine.lib.destroysSome(g, x.top, isST) && g.p[p].hand.length > 0,
+    discardCost: true, cost: function* (g, c, p) { const [d] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (d) { move(g, d, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${D(d).n}.`); } },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true);
       const ms = oppFaceUp(g, p); if (!ms.length || !(yield* yn(g, p, 'Destroy a face-up monster and inflict damage equal to its ATK?'))) return;
@@ -314,7 +313,7 @@ E.addScripts({
       if (L2.data.L) { const T = L2.data.L; if (g.chain.includes(T)) { T.t = [n]; log(g, `${name(T.c)} now targets ${n.pos === 'set' ? 'a face-down monster' : name(n)}.`); } return; }
       const a = L2.data.a; if (!onField(a)) return; if (g.aw && g.aw.a === a) stopAttack(g); log(g, 'The attack target was switched.'); miniBattle(g, a, n); } }] },
   'Skull Dice': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
-    res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100; for (const m of monsOf(g, opp(p)).filter(faceUp)) addMod(g, m, { atk: -n, def: -n, end: true }); log(g, `${PN(g, opp(p))}'s monsters lost ${n} ATK and DEF.`); } }] },
+    dice: true, res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100; for (const m of monsOf(g, opp(p)).filter(faceUp)) addMod(g, m, { atk: -n, def: -n, end: true }); log(g, `${PN(g, opp(p))}'s monsters lost ${n} ATK and DEF.`); } }] },
   // The cards sent since the last time it applied are counted on the card, then the damage is dealt per owner.
   'Skull Invitation': { effs: [
     { type: 'act', res: function* () {} },
@@ -322,7 +321,7 @@ E.addScripts({
       // counted per event group, each group its own application (Graceful Charity ruling 2: 600 for the 2 discards; the resolved Spell
       // leaving at the end of the chain is a second application after them (ruling: "then you lose 600"); 2026-11-28 audit, pass2 goat-01)
       on: (g, ev, c) => { if (!faceUp(c) || ev.type !== 'move' || ev.to !== 'gy' || ev.c === c) return false; const m = c.flags.skull && !Array.isArray(c.flags.skull) ? c.flags.skull : (c.flags.skull = {}); const k = ev.group + (ev.chainEnd ? ':end' : ''); const s = m[k] || (m[k] = [0, 0]); s[ev.c.owner]++; return true; },
-      res: function* (g, c, p, L2) { const m = c.flags.skull || {}, k = L2 && L2.ev ? L2.ev.group : null; if (k == null) return;
+      burn: true, res: function* (g, c, p, L2) { const m = c.flags.skull || {}, k = L2 && L2.ev ? L2.ev.group : null; if (k == null) return;
         for (const key of [k, k + ':end']) { const s = m[key]; delete m[key]; if (s) for (const q of [g.tp, opp(g.tp)]) if (s[q]) damage(g, q, 300 * s[q], { src: c, srcP: c.ctrl }); } } }] },
   'Time Seal': { effs: [{ type: 'act', res: function* (g, c, p) { const o = opp(p), when = g.tp === o ? g.turnNo + 2 : g.turnNo + 1;
     addRule(g, (g2, a) => a.type === 'draw' && a.p === o && g2.phase === 'draw' && g2.turnNo === when, { end: when });
@@ -330,7 +329,7 @@ E.addScripts({
   'Tornado Wall': {
     cont: { dmg: (g, src, p, n, o) => (o && o.battle && p === src.ctrl && umiUp(g) && g.battle && g.battle.a && g.battle.a.ctrl !== p) ? 0 : n },
     effs: [{ type: 'act', cond: g => umiUp(g), res: function* () {} },
-      { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, on: (g, ev, c) => faceUp(c) && ev.type === 'move' && ev.wasField && UMIS.includes(D(ev.c).n) && !umiUp(g),
+      { type: 'trig', loc: 'st', mand: true, noChain: true, tags: { destroy: 1 }, on: (g, ev, c) => faceUp(c) && ev.type === 'move' && ev.wasField && UMIS.includes(D(ev.c).n) && !umiUp(g),
         res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
 
   /* ----- Spells ----- */
@@ -383,12 +382,12 @@ E.addScripts({
       const [t] = yield* pick(g, p, n === 3 ? 'Switch the attack to which of your monsters?' : 'Switch the attack to which of their monsters?', cs, 1, 1, n === 3 ? 'good' : 'bad');
       if (!t) return; if (g.aw && g.aw.a === a) stopAttack(g); log(g, 'The attack target was switched.'); miniBattle(g, a, t); } }] },
   // The effect damage of that Trap's resolution (the next one after this card) becomes 0.
-  'Ring of Defense': { cont: { loc: 'gy', dmg: (g, src, p, n, o) => (!o || !o.battle) && g.ringDef && g.ringDef.turn === g.turnNo && g.ringDef.group === g.group ? 0 : n },
-    effs: [{ type: 'act', cond: (g, c, p, x) => !!(x.top && !x.top.negated && isTrap(x.top.c) && burnText(x.top.c)),
+  'Ring of Defense': { cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => (!o || !o.battle) && g.ringDef && g.ringDef.turn === g.turnNo && g.ringDef.group === g.group ? 0 : n },
+    effs: [{ type: 'act', cond: (g, c, p, x) => !!(x.top && !x.top.negated && isTrap(x.top.c) && window.EdisonEngine.lib.burns(x.top)),
       res: function* (g) { g.ringDef = { group: g.group + 1, turn: g.turnNo }; } }] },
   'Return of the Doomed': { effs: [
     { type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c && isMon(x)),
-      cost: function* (g, c, p) { const [d] = yield* pick(g, p, 'Discard 1 Monster Card', g.p[p].hand.filter(x => x !== c && isMon(x)), 1, 1, 'cost'); if (d) { move(g, d, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${D(d).n}.`); } },
+      discardCost: true, cost: function* (g, c, p) { const [d] = yield* pick(g, p, 'Discard 1 Monster Card', g.p[p].hand.filter(x => x !== c && isMon(x)), 1, 1, 'cost'); if (d) { move(g, d, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${D(d).n}.`); } },
       res: function* (g, c, p) { (g.rotd || (g.rotd = [])).push({ by: c.u, p, turn: g.turnNo }); log(g, `${PN(g, p)} will get back a monster destroyed by battle at the end of the turn.`); } },
     { type: 'trig', loc: 'any', mand: true, label: 'Return a monster to the hand',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!g.rotd && g.rotd.some(e => e.by === c.u && e.turn === g.turnNo),
@@ -402,7 +401,7 @@ E.addScripts({
   // A Normal Spell that stays on the field (L.keep) until the end of the opponent's second turn.
   "Nightmare's Steelcage": { cont: { forbid: (g, src, a) => a.type === 'attack' },
     effs: [{ type: 'act', res: function* (g, c, p, L2) { if (onField(c)) { L2.keep = true; c.flags.cage = 0; log(g, 'No monsters can attack.'); } } },
-      { type: 'trig', loc: 'st', mand: true, label: 'Count the turn', on: (g, ev, c) => faceUp(c) && c.flags.cage != null && ev.type === 'phase' && ev.ph === 'end' && ev.tp !== c.ctrl,
+      { type: 'trig', loc: 'st', mand: true, label: 'Count the turn', noChain: true, on: (g, ev, c) => faceUp(c) && c.flags.cage != null && ev.type === 'phase' && ev.ph === 'end' && ev.tp !== c.ctrl,
         res: function* (g, c) { if (!onField(c)) return; c.flags.cage++; if (c.flags.cage >= 2) { move(g, c, 'gy', { reason: 'rule' }); log(g, "Nightmare's Steelcage left the field."); } } }] },
 }, 'goat');
 

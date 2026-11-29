@@ -204,7 +204,7 @@ T('Cyclon Laser gives Gradius 300 and piercing', () => {
 });
 T('Darkbishop Archfiend pays 500 and rolls against a targeting effect', () => {
   const g = duel({ board: [{ hand: ['Book of Moon'], turn: 2 }, { m: ['Darkbishop Archfiend'] }] });
-  act(g, 0, 'Book of Moon'); ok(hasOpt(g, 'Roll a die'), 'roll offered'); choose(g, 'Roll a die', 1); auto(g);
+  act(g, 0, 'Book of Moon'); auto(g);
   const rolled = g.log.find(l => /B rolled a (\d)/.test(l)); const n = rolled && +rolled.match(/rolled a (\d)/)[1];
   const fd = !on(g, 1, 'Darkbishop Archfiend') || on(g, 1, 'Darkbishop Archfiend').pos === 'set';
   ok([1, 3, 6].includes(n) ? !fd && inZ(g, 0, 'gy', 'Book of Moon') : fd, `rolled ${n}: ${fd ? 'flipped face-down' : 'Book of Moon negated'}`);
@@ -351,7 +351,7 @@ T('Combination Attack frees the Union and gives another attack', () => {
 });
 T('Desrook Archfiend rolls when it is targeted', () => {
   const g = duel({ seed: 5, board: [{ hand: ['Book of Moon'], turn: 2 }, { m: ['Desrook Archfiend'] }] });
-  act(g, 0, 'Book of Moon'); ok(hasOpt(g, 'Roll a die'), 'roll offered'); choose(g, 'Roll a die', 1); auto(g);
+  act(g, 0, 'Book of Moon'); auto(g);
   ok(g.log.some(l => /B rolled a/.test(l)), 'B rolled');
 });
 console.log(fails ? `\n${fails} failed` : '\nAll full-20 checks passed.');

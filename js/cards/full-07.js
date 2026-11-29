@@ -12,8 +12,8 @@ const atk = L.atk, def = L.def, forbid = L.forbid, negd = L.negd, isEHERO = L.is
 
 /* ---------- shared helpers ---------- */
 const nm = x => D(x).n;
-const is = n => x => nm(x) === n;
-const named = (c, n) => D(c).n === n;
+const is = n => x => name(x) === n;
+const named = (c, n) => name(c) === n;
 const ATT4 = ['WIND', 'WATER', 'FIRE', 'EARTH'];
 // Doriado and Electrum are also WIND, WATER, FIRE and EARTH while face-up.
 // ENGINE: attr() has no override hook, so only the cards in this file see the extra Attributes.
@@ -27,7 +27,7 @@ const foeOf = (g, c) => (g.battle ? (g.battle.a === c ? g.battle.t : g.battle.t 
 const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, label, on: (g, ev, c) => ev.type === 'flip' && ev.c === c, ...more });
 function* discard1(g, p, text) { const [x] = yield* pick(g, p, text || 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } return x; }
 function randomHandKill(g, p) { const h = g.p[opp(p)].hand; if (!h.length) return; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, `${name(x)} in ${PN(g, opp(p))}'s hand was destroyed at random.`); }
-const canSS = (g, p, x) => !forbid(g, { type: 'ss', c: x, p, how: 'special' });
+const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 
 /* Contact Fusions (the Neos Fusions): shuffle the named face-up monsters you control into the Deck. */
 function contactSets(g, p, preds) {
@@ -59,7 +59,7 @@ const endShuffle = (more = {}) => ({ type: 'trig', mand: true, label: 'Shuffle i
 const wingDamage = (label, heal) => ({ type: 'trig', mand: true, label, on: (g, ev, c) => battleKill(ev, c) && ev.prevCtrl !== c.ctrl,
   // Edison: "the original ATK of the destroyed monster (even if it is no longer in the GY)", read in the GY (site rulings 1 and 4: a
   // Fusilier Summoned without Tribute deals 2800; pass2 goat-08 check, fixer E4d). Goat's own override in goat-3.js reads it on the field.
-  res: function* (g, c, p, L2) { const t = L2.ev.c; if (!isMon(t)) return; const n = baseAtk(t); if (heal) gain(g, p, n); else damage(g, opp(p), n, { src: c, srcP: p }); } });
+  burn: true, res: function* (g, c, p, L2) { const t = L2.ev.c; if (!isMon(t)) return; const n = baseAtk(t); if (heal) gain(g, p, n); else damage(g, opp(p), n, { src: c, srcP: p }); } });
 
 /* ---------- summon rules and bookkeeping (one rule per duel, kept up by the HOOK effect on every card here) ---------- */
 // Must be Fusion Summoned and Cannot be Special Summoned by other ways.
@@ -72,15 +72,14 @@ const FIRST = new Set(['Dragon Master Knight', 'Elemental HERO Aqua Neos', 'Elem
   'Elemental HERO Glow Neos', 'Elemental HERO Magma Neos', 'Elemental HERO Marine Neos', 'Elemental HERO Storm Neos', 'Elemental Mistress Doriado']);
 const ELEM_WIND = new Set(['Element Doom', 'Element Dragon', 'Element Magician']);
 const ELEM_EARTH = new Set(['Element Doom', 'Element Saurus', 'Element Soldier']);
-const ELEM_WATER = new Set(['Element Magician', 'Element Soldier', 'Element Valkyrie']);
 function f07Rule(g, a) {
   if (a.type === 'ss') {
     const n = nm(a.c), z = a.c.zone, st = g.f07;
     if (FUS_ONLY.has(n)) return !(a.how === 'fusion' && z === 'extra');
-    if (n === 'Elemental HERO Air Neos') return !(z === 'extra' && a.how === 'fusion'); // only by its own rule (the menu check passes how 'fusion')
-    if (n === 'Dragon Master Knight') return z === 'extra' ? a.how !== 'fusion' : !st.proper[a.c.u];
+    if (n === 'Elemental HERO Air Neos') return !(z === 'extra' && (a.proc || a.how === 'fusion')); // only by its own rule (contact Fusion)
+    if (n === 'Dragon Master Knight') return z === 'extra' ? a.how !== 'fusion' && !a.proc : !st.proper[a.c.u];
     if (n === 'Elemental Mistress Doriado') return z === 'hand' || z === 'deck' ? a.how !== 'ritual' : !st.proper[a.c.u]; // PARTIAL: any Ritual Spell can summon her, not only Doriado's Blessing
-    if (FIRST.has(n)) return z === 'extra' ? a.how !== 'fusion' : !st.proper[a.c.u];
+    if (FIRST.has(n)) return z === 'extra' ? a.how !== 'fusion' && !a.proc : !st.proper[a.c.u];
     if (n === 'Emissary from Pandemonium' || n === 'Elemental HERO Neo Bubbleman') return true;
     if (n === 'Elemental HERO Poison Rose') return st.roseBud !== g.group; // PARTIAL: allowed only in the same action that sent a Rose Bud from the field
     if (n === 'Dragon Ice' && fieldMons(g).some(x => x !== a.c && faceUp(x) && nm(x) === 'Dragon Ice')) return true;
@@ -89,8 +88,6 @@ function f07Rule(g, a) {
     const n = nm(a.c);
     if (n === 'Dragon Ice' && fieldMons(g).some(x => faceUp(x) && nm(x) === 'Dragon Ice')) return true;
   }
-  // Element Doom / Saurus / Soldier with an EARTH monster on the field: the destroyed monster's effects are negated
-  if (a.type === 'activate' && a.c && a.c.zone === 'gy' && a.c.flags && a.c.flags.f07neg) return true;
   return false;
 }
 function hub(g, ev) {
@@ -108,32 +105,28 @@ function hub(g, ev) {
     if (c && isEHERO(c) && lv(c) >= 5 && !(c.tributes || []).length) { const ns = g.p[ev.p].gy.find(x => nm(x) === 'Elemental HERO Necroshade' && !x.flags.f07used); if (ns) ns.flags.f07used = true; } }
   if (ev.type === 'move') {
     if (['extra', 'deck', 'hand'].includes(ev.to)) delete st.proper[ev.c.u];
-    if (ev.from === 'gy' && ev.c.flags) delete ev.c.flags.f07neg;
     if (ev.wasField && nm(ev.c) === 'Rose Bud') st.roseBud = g.group;
     const k = ev.killer;
     if (ev.battle && ev.destroyed && k && isMon(ev.c)) {
       // WIND: it can attack once more after destroying an opponent's monster
       if (ELEM_WIND.has(nm(k)) && ev.prevCtrl !== k.ctrl) k.flags.f07kill = g.turnNo;
-      if (ELEM_EARTH.has(nm(k)) && onField(k) && faceUp(k) && !negd(g, k) && attrOn(g, 'EARTH') && !['normal', 'token'].includes(D(ev.c).k) && ev.c.zone === 'gy') ev.c.flags.f07neg = true;
     }
   }
   // Elemental HERO Wildedge: the monsters it attacked this turn
   if (ev.type === 'attack' && ev.a && nm(ev.a) === 'Elemental HERO Wildedge' && ev.t) { const w = ev.a; if (!w.flags.f07wild || w.flags.f07wild.turn !== g.turnNo) w.flags.f07wild = { turn: g.turnNo, us: [] }; w.flags.f07wild.us.push(ev.t.u); }
   // Elemental HERO Chaos Neos (2 Heads): the negation lasts for the rest of the turn
   if (ev.type === 'phase' && ev.ph === 'end') for (const x of fieldMons(g)) if (x.flags.f07chaos != null) { x.flags.f07chaos = null; x.flags.negated = false; g.seq++; }
-  // WATER: control of Element Magician / Soldier / Valkyrie can't switch.
-  // PARTIAL / ENGINE: takeControl() has no forbid check, so a monster that changed control while a WATER monster was on the field goes straight back.
-  for (const x of fieldMons(g)) if (ELEM_WATER.has(nm(x)) && faceUp(x)) {
-    const lock = !negd(g, x) && attrOn(g, 'WATER');
-    if (lock && x.flags.f07ctrl != null && x.ctrl !== x.flags.f07ctrl && freeM(g, x.flags.f07ctrl) >= 0) { const back = x.flags.f07ctrl; x.flags.ctrlUntil = null; x.flags.ctrlFrom = null; takeControl(g, back, x, false); log(g, `Control of ${name(x)} can't switch.`); }
-    x.flags.f07ctrl = x.ctrl;
-  }
 }
 const HOOK = { type: 'trig', loc: 'any', on: (g, ev) => { hub(g, ev); return false; }, res: function* () {} };
 
 /* Element monsters: each Attribute on the field turns on one effect. */
 function element(o) {
   return { self: {
+    // WATER: "Control of this card can't switch" (pool wave 1, P1c: edison-h08, Creature Swap)
+    noCtrlSwitch: o.water ? (g, c) => attrOn(g, 'WATER') : undefined,
+    // EARTH: the Effect Monster it destroys by battle is negated at the end of damage calculation (the engine's negKill; Element Soldier ruling 3:
+    // a face-down Man-Eater Bug it attacks is EARTH once flipped, so its Flip effect is negated; pool wave 1, P1a)
+    negKill: o.earth ? (g, c, v) => attrOn(g, 'EARTH') && L.isEffectMon(v) : undefined,
     atk: o.fire ? (g, c) => attrOn(g, 'FIRE') ? 500 : 0 : undefined,
     maxAttacks: o.wind ? (g, c) => (c.flags.f07kill === g.turnNo && attrOn(g, 'WIND')) || c.flags.extraAttack === g.turnNo ? 2 : 1 : undefined,
   }, effs: [] };
@@ -150,7 +143,7 @@ const S = {
   'Dragon Ice': { effs: ['hand', 'gy'].map(z => ({ type: 'trig', loc: z, when: true, tags: { ss: 1 }, label: 'Discard: Special Summon Dragon Ice',
     on: (g, ev, c) => ev.type === 'summon' && ev.p !== c.owner && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how) && !g.inDS,
     cond: (g, c, p) => g.p[p].hand.length > 0 && (freeM(g, p) >= 0) && canSS(g, p, c),
-    cost: function* (g, c, p) { yield* discard1(g, p, 'Discard 1 card'); },
+    discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, 'Discard 1 card'); },
     res: function* (g, c, p) { if ((c.zone === 'hand' || c.zone === 'gy') && freeM(g, p) >= 0) ss(g, p, c); } })) },
   'Dragon Manipulator': { effs: [flip('Take control of a Dragon', {
     cond: (g, c, p) => oppFaceUp(g, p).some(x => isDragon(g, x)),
@@ -181,7 +174,7 @@ const S = {
       const ts = fieldMons(g).filter(x => faceUp(x) && def(g, x) <= 800);
       const m = ts.length ? yield* choose(g, p, "Dragon's Gunfire: choose an effect", ['Inflict 800 damage', 'Destroy a monster with 800 or less DEF']) : 0;
       L2.data.mode = m; if (m === 1) { L2.tags = { destroy: 1 }; yield* tgt(g, p, L2, 'Destroy which monster with 800 or less DEF?', ts, 1, 1, 'bad'); } },
-    res: function* (g, c, p, L2) { if (!L2.data.mode) { damage(g, opp(p), 800, { src: c, srcP: p }); return; } const t = live(L2)[0]; if (t && faceUp(t) && def(g, t) <= 800) destroy(g, [t], { by: p, src: c }); } }] },
+    burn: true, res: function* (g, c, p, L2) { if (!L2.data.mode) { damage(g, opp(p), 800, { src: c, srcP: p }); return; } const t = live(L2)[0]; if (t && faceUp(t) && def(g, t) <= 800) destroy(g, [t], { by: p, src: c }); } }] },
   // Doesn't target; materials are picked and banished on resolution.
   "Dragon's Mirror": { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => (freeM(g, p) >= 0 || monsOf(g, p).length > 0) && canFusion(g, p, { from: ['m', 'gy'], banish: true, filter: fx => race(fx) === 'Dragon' }),
@@ -233,13 +226,13 @@ const S = {
     effs: [endShuffle()] },
   'Elemental HERO Aqua Neos': { mats: NO_POLY, proc: contactProc([NEOS, 'Neo-Spacian Aqua Dolphin']),
     effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Discard: destroy a random card in their hand', cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,
-      cost: function* (g, c, p) { yield* discard1(g, p); }, res: function* (g, c, p) { randomHandKill(g, p); } }, endShuffle()] },
+      discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p); }, res: function* (g, c, p) { randomHandKill(g, p); } }, endShuffle()] },
   'Elemental HERO Bladedge': { self: { piercing: true }, effs: [] },
   'Elemental HERO Chaos Neos': { mats: NO_POLY, proc: contactProc([NEOS, 'Neo-Spacian Dark Panther', 'Neo-Spacian Glow Moss']),
     effs: [endShuffle({ opt: true, label: 'Shuffle into the Extra Deck and Set every monster',
       res: function* (g, c) { if (!toExtra(g, c)) return; const ms = fieldMons(g).filter(faceUp); for (const x of ms) setFaceDown(g, x); } }),
     { type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Toss a coin 3 times', cond: g => g.phase === 'main1',
-      res: function* (g, c, p) { let h = 0; for (let i = 0; i < 3; i++) if (L.coin(g, p)) h++; log(g, `${h} Head${h === 1 ? '' : 's'}.`);
+      res: function* (g, c, p) { const h = (yield* E.lib.flips(g, p, 3)).filter(Boolean).length; log(g, `${h} Head${h === 1 ? '' : 's'}.`);
         if (h === 3) destroy(g, monsOf(g, opp(p)), { by: p });
         else if (h === 2) { for (const x of monsOf(g, opp(p)).filter(faceUp)) { x.flags.negated = true; x.flags.f07chaos = g.turnNo; } g.seq++; log(g, `The effects of ${PN(g, opp(p))}'s face-up monsters are negated this turn.`); }
         else if (h === 1) { const ms = monsOf(g, p); for (const x of ms) move(g, x, 'hand', { reason: 'effect', by: p }); if (ms.length) log(g, `${ms.map(nm).join(', ')} returned to the hand.`); } } }] },
@@ -288,7 +281,7 @@ const S = {
       res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 100, def: -100, own: true }); log(g, 'Elemental HERO Knospe gained 100 ATK and lost 100 DEF.'); } } }] },
   'Elemental HERO Lady Heat': { effs: [{ type: 'trig', mand: true, label: '200 damage per Elemental HERO',
     on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
-    res: function* (g, c, p) { const n = monsOf(g, p).filter(x => faceUp(x) && isEHERO(x)).length; if (n) damage(g, opp(p), 200 * n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { const n = monsOf(g, p).filter(x => faceUp(x) && isEHERO(x)).length; if (n) damage(g, opp(p), 200 * n, { src: c, srcP: p }); } }] },
   // PARTIAL: "If this card is shuffled into the Extra Deck this way" is resolved as part of the same effect, not a new trigger.
   'Elemental HERO Magma Neos': { mats: NO_POLY, proc: contactProc([NEOS, 'Neo-Spacian Flare Scarab', 'Neo-Spacian Grand Mole']), self: { atk: g => 400 * allField(g).length },
     effs: [endShuffle({ opt: true, label: 'Shuffle into the Extra Deck: return every card to the hand',
@@ -313,7 +306,7 @@ const S = {
   'Elemental HERO Phoenix Enforcer': { self: { noBattleDestroy: true }, effs: [] },
   'Elemental HERO Plasma Vice': { self: { piercing: true },
     effs: [{ type: 'ign', tags: { destroy: 1 }, label: 'Discard: destroy an Attack Position monster', cond: (g, c, p) => g.p[p].hand.length > 0 && monsOf(g, opp(p)).some(x => x.pos === 'atk'),
-      cost: function* (g, c, p) { yield* discard1(g, p); },
+      discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Attack Position monster?', monsOf(g, opp(p)).filter(x => x.pos === 'atk'), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && t.pos === 'atk') destroy(g, [t], { by: p }); } }] },
   // PARTIAL: "can only target Poison Rose for attacks" can't stop attacks on face-down monsters (noAttackTarget is checked on face-up ones).
@@ -325,7 +318,7 @@ const S = {
   'Elemental HERO Rampart Blaster': {
     effs: [{ type: 'quick', label: 'Attack from Defense Position',
       cond: (g, c, p, x) => !x.top && g.phase === 'battle' && g.tp === p && !g.inDS && !g.aw && c.pos === 'def' && faceUp(c) && c.attacks < 1 && !monsOf(g, opp(p)).length && !g.noBP[p] && !forbid(g, { type: 'attack', c }),
-      res: function* (g, c, p) { if (!onField(c) || !faceUp(c) || monsOf(g, opp(p)).length) return; c.attacks++; log(g, 'Elemental HERO Rampart Blaster attacked directly from Defense Position.');
+      burn: true, res: function* (g, c, p) { if (!onField(c) || !faceUp(c) || monsOf(g, opp(p)).length) return; c.attacks++; log(g, 'Elemental HERO Rampart Blaster attacked directly from Defense Position.');
         damage(g, opp(p), Math.floor(atk(g, c) / 2), { battle: true, src: c, srcP: p, direct: true }); } }] },
   'Elemental HERO Shining Flare Wingman': { mats: [is('Elemental HERO Flame Wingman'), is('Elemental HERO Sparkman')],
     self: { atk: (g, c) => 300 * g.p[c.ctrl].gy.filter(x => /^Elemental HERO/.test(nm(x))).length }, effs: [wingDamage('Damage equal to its ATK')] },
@@ -348,7 +341,7 @@ const S = {
   'Elemental HERO Thunder Giant': {
     effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Discard: destroy a weaker monster',
       cond: (g, c, p) => g.p[p].hand.length > 0 && fieldMons(g).some(x => faceUp(x) && baseAtk(x) < atk(g, c)),
-      cost: function* (g, c, p) { yield* discard1(g, p); },
+      discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', fieldMons(g).filter(x => faceUp(x) && baseAtk(x) < atk(g, c)), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && onField(c) && faceUp(c) && baseAtk(t) < atk(g, c)) destroy(g, [t], { by: p }); } }] },
   'Elemental HERO Voltic': { effs: [{ type: 'trig', when: true, tags: { ss: 1 }, label: 'Special Summon a banished Elemental HERO',
@@ -358,7 +351,7 @@ const S = {
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'ban') ss(g, p, t); } }] },
   'Elemental HERO Wild Wingman': {
     effs: [{ type: 'ign', tags: { destroy: 1 }, label: 'Discard: destroy a Spell/Trap', cond: (g, c, p) => g.p[p].hand.length > 0 && stOnField(g).length > 0,
-      cost: function* (g, c, p) { yield* discard1(g, p); },
+      discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Spell/Trap?', stOnField(g), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); } }] },
   // One attack on each of the opponent's monsters; no direct attack after attacking a monster.
@@ -367,7 +360,6 @@ const S = {
       maxAttacks: (g, c) => { const w = c.flags.f07wild && c.flags.f07wild.turn === g.turnNo ? c.flags.f07wild.us : []; const left = monsOf(g, opp(c.ctrl)).filter(x => !w.includes(x.u)).length; return Math.max(1, w.length + left); },
       attackOk: (g, c, t) => { const w = c.flags.f07wild && c.flags.f07wild.turn === g.turnNo ? c.flags.f07wild.us : []; return !w.includes(t.u); } },
     effs: [] },
-  // PARTIAL: "unaffected by Trap effects" only covers destruction by Traps (the engine's unaffectedTraps flag).
   // ENGINE: destroy() checks the flag only when the Trap passes { src: c }; most Trap scripts (Mirror Force, Torrential Tribute,
   // Trap Hole, Bottomless Trap Hole in engine.js) don't yet, so in play those still destroy Wildheart.
   'Elemental HERO Wildheart': { self: { unaffectedTraps: true }, effs: [] },

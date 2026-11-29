@@ -183,7 +183,7 @@ T('Rare Metalmorph gives +500 and negates a Spell targeting the Machine', () => 
   const g2 = duel({ board: [{ hand: ['Book of Moon'] }, { m: ['Machine King'], st: [{ n: 'Rare Metalmorph', pos: 'up' }] }] });
   st(g2, 1, 'Rare Metalmorph').flags.mm = on(g2, 1, 'Machine King').u; g2.seq++;
   ok(E.atk(g2, on(g2, 1, 'Machine King')) === 2800, `Machine King 2800 (2200 + its own 100 + 500) (${E.atk(g2, on(g2, 1, 'Machine King'))})`);
-  act(g2, 0, 'Book of Moon'); choose(g2, 'Negate the Spell', 1); auto(g2);
+  act(g2, 0, 'Book of Moon'); auto(g2);   // continuous: no prompt
   ok(faceUp2(on(g2, 1, 'Machine King')), 'Book of Moon negated, Machine King stays face-up');
 });
 function faceUp2(c) { return c && c.pos !== 'set'; }
@@ -199,7 +199,7 @@ T('Re-Fusion revives a properly summoned Fusion, banished when destroyed', () =>
   ok(on(g, 0, 'Rabid Horseman') && g.p[0].lp === 7200, 'revived for 800');
   act(g, 0, 'Mystical Space Typhoon'); auto(g);
   ok(inZ(g, 0, 'ban', 'Rabid Horseman'), 'banished');
-  const g2 = duel({ board: [{ hand: ['Re-Fusion'], gy: ['Rabid Horseman'] }, {}] });
+  const g2 = duel({ board: [{ hand: ['Re-Fusion'], gy: [{ n: 'Rabid Horseman', proper: false }] }, {}] });
   ok(!hasOpt(g2, 'a:' + g2.p[0].hand[0].u + ':'), 'a Fusion never Fusion Summoned can\'t be revived');
 });
 T('Ready for Intercepting turns a Spellcaster face-down', () => {

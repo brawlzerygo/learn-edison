@@ -12,10 +12,10 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeC
 const atk = L.atk, def = L.def;
 
 /* ----- helpers ----- */
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const actNoop = { type: 'act', res: noop };
-const canSS = (g, p, x) => isMon(x) && !forbid(g, { type: 'ss', c: x, p, how: 'special' });
+const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, label, on: (g, ev, c) => ev.type === 'flip' && ev.c === c, ...more });
 const setPos = (g, c, pos) => { if (!onField(c) || c.zone !== 'm' || c.pos === pos) return; const from = c.pos; c.pos = pos; g.seq++; log(g, `${name(c)} was changed to ${pos === 'atk' ? 'Attack' : 'Defense'} Position.`); emit(g, { type: 'pos', c, p: c.ctrl, from }); };
 const fieldSpellUp = g => g.p.some(P => P.fz && faceUp(P.fz));
@@ -128,10 +128,13 @@ E.addScripts({
   'Marshmallon': { self: { noBattleDestroy: true },
     effs: [{ type: 'trig', mand: true, label: '1000 damage to the attacker',
       on: (g, ev, c) => ev.type === 'afterCalc' && ev.t === c && ev.flipped,
-      res: function* (g, c, p, L2) { const a = L2.ev && L2.ev.a; damage(g, a ? a.ctrl : opp(p), 1000, { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p, L2) { const a = L2.ev && L2.ev.a; damage(g, a ? a.ctrl : opp(p), 1000, { src: c, srcP: p }); } }] },
 
   // PARTIAL: a face-down monster can't be given "can't be attacked", so it stays a legal target
-  'Marshmallon Glasses': { cont: { grant: (g, src, c, flag) => flag === 'noAttackTarget' && c.zone === 'm' && c.ctrl === src.ctrl && !named(c, 'Marshmallon') && monsOf(g, src.ctrl).some(m => named(m, 'Marshmallon')) },
+  // "While Marshmallon is in your Monster Zone" means face-up, and a direct attacker must attack Marshmallon too (its rulings; pool wave 1, P1b)
+  'Marshmallon Glasses': { cont: { grant: (g, src, c, flag) => { const marsh = () => monsOf(g, src.ctrl).some(m => faceUp(m) && named(m, 'Marshmallon'));
+    if (flag === 'noDirect') return c.zone === 'm' && c.ctrl !== src.ctrl && marsh();
+    return flag === 'noAttackTarget' && c.zone === 'm' && c.ctrl === src.ctrl && !named(c, 'Marshmallon') && marsh(); } },
     effs: [actNoop] },
 
   'Mass Hypnosis': { effs: [{ type: 'act',
@@ -158,18 +161,18 @@ E.addScripts({
 
   'Maximum Six': { effs: [{ type: 'trig', mand: true, label: 'Roll a die: gain ATK',
     on: (g, ev, c) => evSummoned(ev, c, ['tribute']),
-    res: function* (g, c, p) { const n = yield* L.roll(g, p); if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 200 * n, own: true }); log(g, `Maximum Six gained ${200 * n} ATK.`); } } }] },
+    dice: true, res: function* (g, c, p) { const n = yield* L.roll(g, p); if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 200 * n, own: true }); log(g, `Maximum Six gained ${200 * n} ATK.`); } } }] },
 
   'Mecha Bunny': { effs: [flip('500 damage to a card\'s controller', {
     cond: g => allField(g).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select a card: its controller takes 500 damage', allField(g), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t) damage(g, t.ctrl, 500, { src: c, srcP: p }); } }),
+    burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t) damage(g, t.ctrl, 500, { src: c, srcP: p }); } }),
     { type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Special Summon a Mecha Bunny face-down',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.to === 'gy',
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Mecha Bunny')),
       res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => named(x, 'Mecha Bunny')); if (!cs.length || freeM(g, p) < 0) return; ss(g, p, cs[0], 'set'); shuffleDeck(g, p); } }] },
 
-  'Mechanical Hound': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.p !== src.ctrl && a.c && isSpell(a.c) && a.eff && a.eff.type === 'act' && g.p[src.ctrl].hand.length === 0 } },
+  'Mechanical Hound': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.p !== src.ctrl && a.c && isSpell(a.c) && a.cardAct && g.p[src.ctrl].hand.length === 0 } },
 
   'Medium Piece Golem': { effs: [{ type: 'trig', when: true, tags: { ss: 1 }, label: 'Special Summon Small Piece Golem',
     on: (g, ev, c) => evSummoned(ev, c),
@@ -195,7 +198,7 @@ E.addScripts({
 
   'Memory Crusher': { effs: [{ type: 'trig', mand: true, label: 'Damage for their Extra Deck',
     on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.direct && ev.src === c && ev.p !== c.ctrl,
-    res: function* (g, c, p) { const n = 100 * g.p[opp(p)].extra.length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { const n = 100 * g.p[opp(p)].extra.length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
 
   // The equipped monster's own effects stop while it is an Equip Card (flags.negated). The ③ replacement is always taken.
   'Mermaid Archer': { self: {
@@ -222,7 +225,7 @@ E.addScripts({
   'Meteor Flare': { effs: [{ type: 'act',
     cond: (g, c, p) => g.p[opp(p)].lp > 3000 && g.p[p].hand.filter(x => x !== c).length >= 2,
     cost: function* (g, c, p) { const xs = yield* pick(g, p, 'Send 2 cards from your hand to the GY', g.p[p].hand.filter(x => x !== c), 2, 2, 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${xs.map(name).join(' and ')} to the GY.`); },
-    res: function* (g, c, p) { damage(g, opp(p), 2000, { src: c, srcP: p }); } },
+    burn: true, res: function* (g, c, p) { damage(g, opp(p), 2000, { src: c, srcP: p }); } },
     { type: 'trig', loc: 'gy', label: 'Add Meteor Flare instead of drawing',
       on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && ev.phase === 'draw' && g.tp === c.owner && ev.c.owner === c.owner && ev.turn === g.turnNo,
       res: function* (g, c, p, L2) { if (c.zone !== 'gy') return; const x = L2.ev && L2.ev.c; if (x && x.zone === 'hand') move(g, x, 'deckTop', { reason: 'effect' });
@@ -244,7 +247,7 @@ E.addScripts({
       { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
         if (ev.type !== 'move' || !ev.wasField) return false;
         if (ev.c === c) { for (const m of fieldMons(g)) if (m.flags.f41minLv === c.u) { m.flags.f41minLv = null; m.flags.lv = null; } }
-        else if (onField(c) && c.flags.f41min === ev.c.u) { c.flags.f41min = null; g.laterDestroy.push(c); }
+        else if (onField(c) && c.flags.f41min === ev.c.u) { c.flags.f41min = null; E.lib.laterDestroy(g, c, ev.c); }
         return false; } }] },
 
   'Minoan Centaur': { effs: [lockInstall, { type: 'ign', tags: { ss: 1 }, label: 'Tribute: summon 2 Beast-Warrior Normal Monsters',
@@ -267,9 +270,9 @@ E.addScripts({
 
   'Misfortune': { effs: [{ type: 'act',
     cond: (g, c, p) => oppFaceUp(g, p).length > 0,
-    after: (g, c, p) => { addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p && !has(g2, a.c, 'unaffectedSpells'), { end: g.turnNo }); log(g, `${PN(g, p)}'s monsters can't attack this turn.`); },
+    after: (g, c, p) => { addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p && !E.lib.unaffBy(g2, a.c, c, p), { end: g.turnNo }); log(g, `${PN(g, p)}'s monsters can't attack this turn.`); },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which face-up monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl !== p) { const n = Math.floor(baseAtk(t) / 2); if (n) damage(g, opp(p), n, { src: c, srcP: p }); } } }] },
+    burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl !== p) { const n = Math.floor(baseAtk(t) / 2); if (n) damage(g, opp(p), n, { src: c, srcP: p }); } } }] },
 
   'Moja': { effs: [{ type: 'trig', loc: 'gy', when: true, label: 'Add a Level 4 Beast from the GY',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.to === 'gy',
@@ -307,7 +310,7 @@ E.addScripts({
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
 
   'Mormolith': { effs: [{ type: 'ign', tags: { destroy: 1 }, label: 'Tribute an EARTH monster: destroy monsters',
-    cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && E.lib.isAttr(m, 'EARTH')),
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && E.lib.isAttr(m, 'EARTH')),
     cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute which face-up EARTH monster?', E.lib.tribPool(g, p, { known: true }).filter(m => faceUp(m) && E.lib.isAttr(m, 'EARTH')), 1, 1, 'cost');
       L2.data.n = atk(g, x); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n} (${L2.data.n} ATK).`); },
     res: function* (g, c, p, L2) { const xs = fieldMons(g).filter(m => faceUp(m) && def(g, m) <= L2.data.n); if (xs.length) destroy(g, xs, { by: p }); } }] },
@@ -347,7 +350,7 @@ E.addScripts({
       for (const x of xs) move(g, x, 'gy', { reason: 'cost', by: p, group: grp }); log(g, `${PN(g, p)} sent ${xs.map(x => D(x).n).join(' and ')} to the GY.`); } } },
 
   // Port of classic-4.js
-  'Multiply': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && name(m) === 'Kuriboh'),
+  'Multiply': { effs: [{ type: 'act', tags: { ss: 1 }, tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && name(m) === 'Kuriboh'),
     cost: function* (g, c, p) { const [m] = yield* pick(g, p, 'Tribute which Kuriboh?', E.lib.tribPool(g, p, { known: true }).filter(m => faceUp(m) && name(m) === 'Kuriboh'), 1, 1, 'cost'); if (m) { move(g, m, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Kuriboh.`); } },
     res: function* (g, c, p) { const n = nFreeM(g, p); if (n) tokens(g, p, { n: 'Kuriboh Token', a: 'DARK', r: 'Fiend', lv: 1, atk: 300, def: 200 }, n, 'def', { noTribute: 'summon' }); } }] },
 
@@ -387,7 +390,7 @@ E.addScripts({
   'Natural Disaster': { effs: [actNoop,
     { type: 'trig', loc: 'st', mand: true, label: '500 damage',
       on: (g, ev, c) => ev.type === 'move' && ev.destroyed && !ev.battle && ev.wasField && ev.to === 'gy' && ev.prevCtrl === opp(c.ctrl) && !!g.resolvingL && isMon(g.resolvingL.c) && /^Cloudian/.test(D(g.resolvingL.c).n),
-      res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
 
   // ENGINE: Synchro Summons read Tuners from the card data; the engine's own Synchro check ignores Natural Tune (scripts that
   // check c.flags.f41tuner, like this file's, see it). PARTIAL until the engine has a "treated as a Tuner" flag.
@@ -396,10 +399,10 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Normal Monster becomes a Tuner?', monsOf(g, p).filter(m => faceUp(m) && D(m).k === 'normal' && lv(m) <= 4), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { t.flags.f41tuner = true; log(g, `${name(t)} is treated as a Tuner.`); } } }] },
 
-  // ENGINE: no hook to reflect effect damage. Closest version: while this card is in the GY on the turn it resolved, effect damage
-  // the opponent's effects would deal its activator is dealt to the opponent instead. PARTIAL: it stops if this card leaves the GY.
+  // ENGINE: no hook to reflect effect damage. Closest version: on the turn it resolved (a lasting effect, cont.lasting), effect damage
+  // the opponent's effects would deal its activator is dealt to the opponent instead.
   'Nature\'s Reflection': {
-    cont: { loc: 'gy', dmg: (g, src, p, n, o) => {
+    cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => {
       if (o.battle || n <= 0 || !(g.f41nr || []).some(e => e.p === p && e.turn === g.turnNo)) return undefined;
       const by = o.srcP != null ? o.srcP : o.src && onField(o.src) ? o.src.ctrl : o.src ? o.src.owner : g.resolvingL ? g.resolvingL.p : null;
       if (by !== opp(p)) return undefined;
@@ -433,7 +436,7 @@ E.addScripts({
     effs: [equipAct(m => named(m, 'Elemental HERO Neos'), 'Equip to which Elemental HERO Neos?'),
       { type: 'trig', loc: 'st', mand: true, label: 'Damage: the destroyed monster\'s original ATK',
         on: (g, ev, c) => { const m = equippedTo(g, c); return !!m && battleKill(ev, m); },
-        res: function* (g, c, p, L2) { const x = L2.ev.c; if (x && x.zone === 'gy') { const n = baseAtk(x); if (n) damage(g, opp(p), n, { src: c, srcP: p }); } } },
+        burn: true, res: function* (g, c, p, L2) { const x = L2.ev.c; if (x && x.zone === 'gy') { const n = baseAtk(x); if (n) damage(g, opp(p), n, { src: c, srcP: p }); } } },
       { type: 'trig', loc: 'st', mand: true, label: 'Shuffle into the Deck',
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end',
         res: function* (g, c, p) { if (onField(c)) { move(g, c, 'deck', { reason: 'effect', by: p }); log(g, 'Neos Force was shuffled into the Deck.'); } } }] },
@@ -448,7 +451,7 @@ E.addScripts({
     effs: [lockInstall,
       { type: 'trig', mand: true, label: 'Damage and LP from the monster it battled',
         on: (g, ev, c) => ev.type === 'dsEnd' && !!ev.t && (ev.a === c || ev.t === c),
-        res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (!o) return;
+        burn: true, res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (!o) return;
           let A, Dv;
           if (onField(o) && o.zone === 'm') { if (!faceUp(o) || o.ctrl === p) return; A = atk(g, o); Dv = def(g, o); }
           else if (o.zone === 'gy') { A = baseAtk(o); Dv = num(D(o).def); } else return;
@@ -487,14 +490,14 @@ E.addScripts({
   'Nightmare\'s Steelcage': { cont: { forbid: (g, src, a) => a.type === 'attack' && !!src.flags.f41cage },
     effs: [{ type: 'act', res: function* (g, c, p, L2) { if (!onField(c)) return; L2.keep = true; c.flags.f41cage = 1; log(g, 'No monsters can attack.'); } },
       { type: 'trig', loc: 'st', mand: true, label: 'Sent to the GY',
-        on: (g, ev, c) => { if (!(ev.type === 'phase' && ev.ph === 'end' && ev.tp !== c.ctrl && c.flags.f41cage)) return false; c.flags.f41n = (c.flags.f41n || 0) + 1; return c.flags.f41n >= 2; },
+        noChain: true, on: (g, ev, c) => { if (!(ev.type === 'phase' && ev.ph === 'end' && ev.tp !== c.ctrl && c.flags.f41cage)) return false; c.flags.f41n = (c.flags.f41n || 0) + 1; return c.flags.f41n >= 2; },
         res: function* (g, c) { if (onField(c)) { move(g, c, 'gy', { reason: 'rule' }); log(g, 'Nightmare\'s Steelcage was sent to the GY.'); } } }] },
 
   'Nimble Musasabi': { effs: [
     { type: 'trig', faceDownOk: true, res: noop, on: (g, ev, c) => { c.flags.noTribute = 'summon'; return false; } },   // "can't be Tributed for a Tribute Summon"
     { type: 'trig', loc: 'gy', mand: true, label: '500 damage',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.to === 'gy',
-      res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p });
+      burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p });
         const cs = g.p[p].deck.filter(x => named(x, 'Nimble Musasabi') && canSS(g, opp(p), x)); const n = Math.min(2, cs.length, nFreeM(g, opp(p)));
         if (!n || !(yield* yn(g, p, 'Special Summon Nimble Musasabi from your Deck to the opponent\'s field?'))) return;
         const xs = yield* pick(g, p, 'Special Summon how many Nimble Musasabi?', cs, 1, n, 'good'); for (const x of xs) ss(g, opp(p), x, 'atk'); shuffleDeck(g, p); } }] },

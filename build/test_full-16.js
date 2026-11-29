@@ -308,7 +308,7 @@ T('The Trojan Horse counts as 2 Tributes for an EARTH', () => {
 });
 T('The Trojan Horse Tributes alone for a Level 7 EARTH', () => {
   const g = duel({ board: [{ hand: ['Gaia The Fierce Knight'], m: ['The Trojan Horse'], turn: 2 }, {}] });
-  use(g, 0, 'The Trojan Horse'); passAll(g);
+  const gk = g.p[0].hand[0]; choose(g, 'ns:' + gk.u); for (let i = 0; i < 5 && g.prompt && g.prompt.type !== 'idle'; i++) { if (g.prompt.type === 'yesno') choose(g, 'yes'); else E.act(g, [g.prompt.type === 'respond' ? 'pass' : g.prompt.opts[0].key]); }
   ok(on(g, 0, 'Gaia The Fierce Knight') && inZ(g, 0, 'gy', 'The Trojan Horse') && g.ns[0] === 1, 'Gaia Tribute Summoned with the Horse alone');
 });
 T('The Unfriendly Amazon is destroyed without a Tribute', () => {
@@ -336,7 +336,7 @@ T('The Warrior Returning Alive', () => {
 T('The Wicked Avatar: 3 Tributes, Spell/Trap lock, ATK 100 over the best', () => {
   const g = duel({ board: [{ hand: ['The Wicked Avatar'], m: [FILL, FILL, FILL], turn: 2 }, { m: ['Blue-Eyes White Dragon'], st: ['Mirror Force'] }] });
   const wa = g.p[0].hand.find(x => E.data(x).n === 'The Wicked Avatar');
-  ok(!hasOpt(g, 'ns:' + wa.u), 'no plain Normal Summon'); choose(g, 'Tribute 3'); passAll(g);
+  ok(hasOpt(g, 'ns:' + wa.u), 'a Tribute Summon with 3'); choose(g, 'ns:' + wa.u); for (let i = 0; i < 6 && g.prompt && g.prompt.type !== 'idle'; i++) { if (g.prompt.type === 'respond') E.act(g, ['pass']); else if (g.prompt.type === 'yesno') choose(g, 'no'); else E.act(g, g.prompt.opts.slice(0, g.prompt.min || 1).map(o => o.key)); }
   const a = on(g, 0, 'The Wicked Avatar'); ok(a && E.atk(g, a) === 3100 && E.def(g, a) === 3100, `3100/3100 (${a && E.atk(g, a)})`);
   const mf = g.p[1].st[0]; ok(E.lib.forbid(g, { type: 'activate', c: mf, eff: { type: 'act' }, p: 1 }), 'B can’t activate Spells/Traps');
 });

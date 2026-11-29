@@ -306,7 +306,7 @@ T('Union Rider takes a Union Monster', () => {
 });
 T('Unshaven Angler counts as 2 Tributes for a WATER', () => {
   const g = duel({ board: [{ hand: ['Levia-Dragon - Daedalus'], m: ['Unshaven Angler'], turn: 2 }, {}] });
-  act(g, 0, 'Unshaven Angler'); settle(g);
+  const lv7 = g.p[0].hand[0]; choose(g, 'ns:' + lv7.u); for (let i = 0; i < 5 && g.prompt && g.prompt.type !== 'idle'; i++) { if (g.prompt.type === 'yesno') choose(g, 'yes'); else E.act(g, [g.prompt.type === 'respond' ? 'pass' : g.prompt.opts[0].key]); }
   ok(on(g, 0, 'Levia-Dragon - Daedalus') && inZ(g, 0, 'gy', 'Unshaven Angler'), 'Daedalus Tribute Summoned');
 });
 T('Valkyrion: summoned by Tributing the three, then splits back', () => {

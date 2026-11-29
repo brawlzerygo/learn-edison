@@ -109,7 +109,7 @@ T('Dark General Freed: search instead of the draw, negates a Spell on a DARK', (
   for (let i = 0; i < 3 && g.prompt && g.prompt.type === 'pick'; i++) choose(g, 'Jeroid');
   ok(inZ(g, 0, 'hand', 'Dark Jeroid') && g.p[0].hand.length === 1, `Sangan added, no draw (hand ${g.p[0].hand.length})`);
   const g2 = duel({ board: [{ hand: ['Book of Moon'], turn: 2 }, { m: ['Dark General Freed'] }] });
-  act(g2, 0, 'Book of Moon'); ok(hasOpt(g2, 'Negate the Spell'), 'negation offered'); choose(g2, 'Negate the Spell'); passAll(g2);
+  act(g2, 0, 'Book of Moon'); passAll(g2);   // continuous: no prompt
   ok(faceUp(on(g2, 1, 'Dark General Freed')) && inZ(g2, 0, 'gy', 'Book of Moon'), 'Freed stays face-up');
 });
 T('Dark Hunter: stat line and the 5+ DARK destruction', () => {

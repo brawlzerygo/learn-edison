@@ -42,7 +42,9 @@ E.addScripts({
   - The engine offers it as an idle action and handles the summon window (Solemn, Royal Oppression).
   - Use `extra: true` for an Extra Deck monster with its own summon rule. Example: a Fusion summoned by sending materials from the field.
 - **`self`**: facts about the card while face-up. Each is a value, or a function `(g, c)`.
-  - Flags: `piercing`, `directAttack`, `noBattleDestroy`, `noEffectDestroy`, `cantAttack`, `noAttackTarget` (it can't be attacked), `noBattleDamage` (its controller takes no battle damage from its battles), `unaffectedSpells`, `unaffectedTraps`.
+  - Flags: `piercing`, `directAttack`, `noBattleDestroy`, `noEffectDestroy`, `cantAttack`, `noAttackTarget` (it can't be attacked), `noBattleDamage` (its controller takes no battle damage from its battles), `unaffectedSpells`, `unaffectedTraps`, `noDirect`, `openDirect` ("can't be targeted for attacks, but does not prevent your opponent from attacking you directly"; any other untargetable monster still blocks a direct attack), `banishLeave` (its own "if it leaves the field, banish it instead").
+  - Effect tags read by other cards: `burn` (true, false or `(g, L)`: inflicts damage), `dice`, `discards` ('self', 'opp' or 'both': who discards on resolution, from the activator's side), `discardCost`, `tribPool` (its `cond` checks the Tribute pool), `noChain` ("does not start a Chain"), `rule` (maintenance: Skill Drain doesn't stop it; use `E.lib.upkeepLP(n)` for "pays N LP").
+  - "Instead" redirects are `move()`'s: `cont.ritualRedirect`, `cont.battleRedirect` (return 'deck'/'deckTop'), `cont.bounceRedirect`, `cont.gyBan`, `self.gyToDeckTop`; temporary banishes use `E.lib.banishTemp`. `E.lib.redirectAttack(g, target | 'd')` changes the attack.
   - `atk(g,c)` and `def(g,c)` return a number added to its ATK/DEF, for "gains X for each ...".
 - **`cont`**: effects on other cards while this card is face-up on the field.
   - `atk(g,src,c)` and `def(g,src,c)`: numbers added to any monster `c`.
@@ -139,6 +141,11 @@ E.addScripts({
   - `equip(g,eq,target)` and `equippedTo(g,eq)`.
   - `link(g,st,m)` (Call of the Haunted style). The engine reads the linked card's text: "when this card leaves the field, destroy that monster" (not while this card's effect is negated: Jinzo), and "when that monster is destroyed, destroy this card" only on a destroy (Tributed, bounced or sent, the card stays), "leaves the field" on any move.
   - `addCtr(g,c,'spell',n)` and `ctr(c,'spell')`.
+- **Normal Summons by effects:** `canEffectSummon(g,p,c,{setOk, noTrib, cands})` in the cond, `yield* E.lib.effectNS(g,p,c,o)` in res (the engine's routine, with a negation window, after the chain); a face-up Gemini: `canGeminiBy`. "Treated as 2 Tributes" is `self.tribWorth`, never `cont.tributes`.
+- **Tokens that must all come:** `canTokens(g,p,n,tokenFacts,{field, src, freed})` in the cond and res.
+- **Control:** `takeControl` (one-time), `swapControl(g,a,b,{untilEnd})` for switches, `cont.setCtrl` for continuous control (negation-aware), `holdControl(g,src,t,p,attr)` for "while this card is face-up"; the Charmers are `E.lib.charmer(attribute, keep)`. "Control of this card can't switch" is `self.noCtrlSwitch`.
+- **Shared helpers:** `isArchfiend`/`isArchfiendCard`; Spell Counter costs `canSpellCost`/`maxSpellCost`/`spellCost` (Magical Citadel of Endymion); Union replacements `unionStandIn` (any destruction) or `unionStandInBattle` (the older Unions); coin tosses `yield* E.lib.flips(g,p,k)` (Second Coin Toss).
+- **Negating at resolution:** `self.negTarget(g,c,L)` / `cont.negLink(g,src,L)` (true, or 'destroy'), `cont.dieNeg(g,src,L)` (the die numbers that negate: Archfiends). Never a Spell Speed 3 response for these.
 - **Battle:** `negateAttack(g)` (Necro Gardna, Sakuretsu-style negation) and `endBattle(g)`.
 - **Tokens:**
   - `tokens(g,p,{n:'Fluff Token',a:'WIND',r:'Plant',lv:1,atk:0,def:0},count,'def',{noTribute:true})` summons several at once.

@@ -125,7 +125,7 @@ T('Gravity Axe - Grarl: +500 and the position lock', () => {
 T('Great Dezard negates a Spell that targets it; summons Fushioh Richie', () => {
   const g = duel({ deck0: ['Fushioh Richie'], board: [{ hand: ['Book of Moon'], m: ['Great Dezard'] }, {}] });
   const dz = on(g, 0, 'Great Dezard'); dz.flags.dezard = 1;
-  act(g, 0, 'Book of Moon'); ok(hasOpt(g, 'Negate a Spell/Trap'), 'negation offered'); choose(g, 'Negate a Spell/Trap'); auto(g);
+  act(g, 0, 'Book of Moon'); auto(g);   // continuous: no prompt
   ok(dz.pos === 'atk' && inZ(g, 0, 'gy', 'Book of Moon'), 'Dezard stays face-up');
   dz.flags.dezard = 2; refresh(g); choose(g, 'Fushioh Richie'); auto(g);
   ok(on(g, 0, 'Fushioh Richie') && inZ(g, 0, 'gy', 'Great Dezard'), 'Fushioh Richie summoned');
