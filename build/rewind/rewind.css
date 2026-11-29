@@ -1,6 +1,7 @@
 /* The "Rewind" look (Zack, 2026-11-29), on trial on the preview only (build/assemble.mjs). A tape deck taken from the
    rewind logo: stripes under the header, cream labels with a two-color band, and buttons that are tape-player keys.
    Home pages are dark; reading pages are cream. The logo is LEARNRETRO in capitals (option A). */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap');
 
 /* ============ Edison and Goat ============ */
@@ -155,3 +156,103 @@ html[data-rw=hub] .fmt .go .btn span{display:none}
   html:is([data-rw=edison],[data-rw=goat])[data-theme] .lmain td .cref{text-underline-offset:3px}
 }
 html:is([data-rw=edison],[data-rw=goat]) td button.cref{text-align:left}
+/* "Everything on the site" tiles show the card's art alone, never the frame or text (Zack, 2026-11-29). The square art
+   window (51,112 to 371,432 of the 421x614 scan) is sized to cover the cover column, whatever its shape. */
+html:is([data-rw=edison],[data-rw=goat]) .hsec{grid-template-columns:190px minmax(0,1fr);padding-top:10px}
+html:is([data-rw=edison],[data-rw=goat]) .hcover{position:relative;overflow:hidden;container-type:size;min-height:190px;background-size:0 0}
+html:is([data-rw=edison],[data-rw=goat]) .hcover::before{content:"";position:absolute;left:50%;top:50%;width:100cqmax;height:100cqmax;transform:translate(-50%,-50%);
+  background-image:inherit;background-repeat:no-repeat;background-size:133% auto;background-position:50.5% 38.2%}
+@media (max-width:640px){html:is([data-rw=edison],[data-rw=goat]) .hsec{grid-template-columns:104px minmax(0,1fr)}
+  html:is([data-rw=edison],[data-rw=goat]) .hcover{align-self:center;width:92px;height:92px;min-height:0;margin-left:12px;border-radius:6px}}
+/* Reading pages (Zack, 2026-11-29: text was hard to read over the monsters): the page's content sits on a solid cream
+   sheet, so the monsters show around it, never behind the words. Home pages and the practice board keep the open view. */
+html:is([data-rw=edison],[data-rw=goat]):not([data-rw-home]) #app:not(:has(.arena)){background:#fdf9f1;border:1px solid var(--line);border-radius:12px;margin-top:18px;margin-bottom:18px;padding:24px 28px 56px;max-width:1220px;box-shadow:0 24px 48px -36px rgba(43,28,12,.5)}
+@media (max-width:1260px){html:is([data-rw=edison],[data-rw=goat]):not([data-rw-home]) #app:not(:has(.arena)){margin-left:10px;margin-right:10px}}
+@media (max-width:640px){html:is([data-rw=edison],[data-rw=goat]):not([data-rw-home]) #app:not(:has(.arena)){margin:8px 6px;padding:16px 12px 40px;background:rgba(253,249,241,.96)}
+  html:is([data-rw=edison],[data-rw=goat]) .lesson-foot{margin:0 -12px}}
+
+/* ============ Practice board: the duel simulator's Rewind table (Zack, 2026-11-29) ============
+   play.learnretro.com's Rewind board (play/js/boards.js paintRewind) with its broadcast HUD: a matte tape deck with
+   cream screen-printed zones and label tabs (orange for you, blue for the opponent), the tape window with its reels
+   across the middle, and slanted dark slabs with italic condensed type. */
+html[data-rw] .arena{--you:#ff6a1f;--opp:#5aa8ff;--cream:#efe3cf;--slab:#14151a;--hud:"Barlow Condensed","Space Grotesk",sans-serif;
+  --gold:#ff6a1f;--gold-soft:rgba(239,227,207,.22);--ink-a:#f6eee2;--panel:rgba(20,21,26,.94);
+  background:radial-gradient(ellipse at 50% 42%,rgba(226,120,60,.22),transparent 62%),repeating-linear-gradient(90deg,#3a2318 0 92px,#2f1c13 92px 94px,#36211a 94px 188px,#2a1911 188px 190px);color:var(--ink-a)}
+html[data-rw] .arena .astage{padding-top:0}
+/* the deck slab and the two rings round it */
+html[data-rw] .arena .amat{border-radius:16px;border:1px solid rgba(239,227,207,.35);
+  background:radial-gradient(ellipse at 50% 50%,rgba(255,236,214,.05),rgba(0,0,0,.35) 100%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .94  0 0 0 0 .86  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),#1a1411;
+  box-shadow:0 0 0 5px #1a1411,0 0 0 7px #3a2d26,0 0 0 12px rgba(26,18,14,.85),0 0 0 14px rgba(239,227,207,.45),0 0 0 18px rgba(122,52,26,.75),0 0 0 20px rgba(255,91,31,.5),0 26px 60px 20px rgba(0,0,0,.5);margin:4px 0 0}
+html[data-rw] .arena .ahalf.opp{filter:none}
+/* zones: cream outlines with a tape-label tab at one corner */
+html[data-rw] .arena .arow .zone{border:1.5px solid rgba(239,227,207,.55);border-radius:4px;background:rgba(0,0,0,.22);box-shadow:none}
+html[data-rw] .arena .arow .zone:hover{border-color:var(--cream);box-shadow:0 0 0 2px rgba(239,227,207,.25)}
+html[data-rw] .arena .arow .zone.pz{border-color:rgba(239,227,207,.3);background:rgba(0,0,0,.3)}
+html[data-rw] .arena .arow .zone::after{content:"";position:absolute;width:18%;height:5px;border-radius:1px;pointer-events:none;z-index:1}
+html[data-rw] .arena .ahalf.you .zone::after{left:6%;bottom:4px;background:var(--you)}
+html[data-rw] .arena .ahalf.opp .zone::after{right:6%;top:4px;background:var(--opp)}
+html[data-rw] .arena .arow .zone.pz::after{background:rgba(239,227,207,.35)}
+html[data-rw] .arena .arow .zone:has(.zimg,.facedown,.ctile)::after{display:none}
+html[data-rw] .arena .arow .zone:not(.pz):not(.st)::before{display:none}
+html[data-rw] .arena .arow .zone.st:not(.pz)::before{inset:auto 28%;top:50%;height:1.5px;border:0;border-radius:0;background:rgba(239,227,207,.18)}
+html[data-rw] .arena .pzicon{color:rgba(239,227,207,.28)}
+html[data-rw] .arena .pcount{font:italic 800 13px/1.5 var(--hud);text-transform:uppercase;letter-spacing:.04em;background:var(--you);color:#1a0d06;border:0;border-radius:2px;padding:0 9px;transform:translate(-50%,50%) skewX(-8deg)}
+html[data-rw] .arena .ahalf.opp .pcount{background:var(--opp);color:#06121f}
+/* the tape window across the middle: two reels, and the status on the tape between them */
+html[data-rw] .arena .astrip{min-height:36px;margin:5px 0;width:100%;border-radius:99px;background:#0d0a09;border:1.5px solid rgba(239,227,207,.5)}
+html[data-rw] .arena .astrip::before,html[data-rw] .arena .astrip::after{content:"";position:absolute;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;opacity:1;
+  background:radial-gradient(circle,#0d0a09 0 4px,var(--cream) 4px 6px,transparent 6px),repeating-conic-gradient(#2b221d 0 30deg,#6b5c4f 30deg 60deg);box-shadow:0 0 0 2px rgba(239,227,207,.55)}
+html[data-rw] .arena .astrip::before{left:7%;right:auto}
+html[data-rw] .arena .astrip::after{right:7%;left:auto;top:50%}
+html[data-rw] .arena .phase{font:italic 800 17px/1.15 var(--hud);text-transform:uppercase;letter-spacing:.05em;background:var(--slab);color:var(--ink-a);border:0;border-radius:3px;padding:3px 18px;transform:skewX(-8deg);box-shadow:inset 0 -3px 0 var(--you);max-width:68%;text-align:center}
+html[data-rw] .arena .phase::before{content:"◀◀";color:var(--you);margin-right:10px;font-size:.75em}
+html[data-rw] .arena .astrip .phase.hint{box-shadow:inset 0 -3px 0 #ffd77a;color:#ffe7a6}
+/* HUD: slanted dark slabs */
+html[data-rw] .arena .abar{background:linear-gradient(rgba(10,8,8,.72),rgba(10,8,8,0))}
+html[data-rw] .arena .atitle{font:italic 800 27px/1 var(--hud);text-transform:uppercase;letter-spacing:.02em}
+html[data-rw] .arena .asub{font-family:"Space Grotesk",sans-serif;color:rgba(246,238,226,.7)}
+html[data-rw] .arena :is(.abtn,.btn),html[data-rw] .apop .btn{font:italic 800 15px/1.1 var(--hud)!important;text-transform:uppercase;letter-spacing:.05em;background:var(--slab);color:var(--ink-a);border:0;border-radius:3px;box-shadow:inset 0 -3px 0 rgba(239,227,207,.22);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);padding:9px 16px}
+html[data-rw] .arena :is(.abtn,.btn):hover,html[data-rw] .apop .btn:hover{background:#24262e;box-shadow:inset 0 -3px 0 var(--you)}
+html[data-rw] .arena .btn.primary,html[data-rw] .apop .btn.primary{background:var(--you)!important;color:#1a0d06!important;box-shadow:inset 0 -3px 0 #a8441a}
+html[data-rw] #arena .atools select{font:italic 800 15px var(--hud)!important;text-transform:uppercase;letter-spacing:.04em;background-color:#14151a!important;border:0!important;border-radius:3px!important;color:#f6eee2!important;box-shadow:inset 0 -3px 0 rgba(239,227,207,.22)}
+html[data-rw] .arena .lpbox{background:var(--slab);border:0;border-radius:4px;width:176px;padding:8px 14px 12px;position:relative;box-shadow:inset 0 0 0 1px rgba(239,227,207,.14),0 12px 28px rgba(0,0,0,.5)}
+html[data-rw] .arena .lpbox::after{content:"";position:absolute;left:14px;right:14px;bottom:5px;height:4px;background:repeating-linear-gradient(90deg,var(--you) 0 16px,transparent 16px 19px)}
+html[data-rw] .arena .lp-opp .lpbox::after{background:repeating-linear-gradient(90deg,var(--opp) 0 16px,transparent 16px 19px)}
+html[data-rw] .arena .lpbox.turn{box-shadow:inset 0 0 0 2px var(--you),0 12px 28px rgba(0,0,0,.5)}
+html[data-rw] .arena .lpbox .who{font:italic 800 16px var(--hud);text-transform:uppercase;letter-spacing:.06em}
+html[data-rw] .arena .lpv span{color:rgba(246,238,226,.6);font:italic 800 15px var(--hud)}
+html[data-rw] .arena .lpbox :is(.lpv input,.lpnum){font:italic 800 38px/1 var(--hud);color:#fff;background:transparent}
+html[data-rw] .arena .lpbtns .abtn{font-size:12.5px!important;padding:5px 10px;background:#262830}
+html[data-rw] .arena :is(.alog,.aacts .synpanel,.ahint,.aacts .amsg),html[data-rw] .apop{background:var(--panel);border:0;border-top:3px solid var(--you);border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+html[data-rw] .apop .aptitle{font:italic 800 17px var(--hud);text-transform:uppercase;letter-spacing:.04em}
+html[data-rw] .arena .lvbadge{background:var(--you);color:#1a0d06;font-family:var(--hud);font-style:italic;font-weight:800}
+html[data-rw] .arena .zone[data-can],html[data-rw] .arena .zone.can{border-color:var(--you)!important;background:rgba(255,106,31,.16)!important;box-shadow:0 0 0 3px rgba(255,106,31,.5),0 0 20px rgba(255,106,31,.65)!important}
+html[data-rw] .arena .zone.sel,html[data-rw] .ahand>.armed{outline-color:var(--you)}
+html[data-rw] .arena .ahand .empty{font:italic 700 16px var(--hud);text-transform:uppercase;letter-spacing:.04em;border:0;background:var(--slab)}
+@media (max-width:819px){
+  html[data-rw] .arena .amat{box-shadow:0 0 0 4px #1a1411,0 0 0 6px rgba(239,227,207,.4),0 14px 30px rgba(0,0,0,.5);margin:8px 0}
+  html[data-rw] .arena .astrip{min-height:40px}
+  html[data-rw] .arena .astrip::before,html[data-rw] .arena .astrip::after{width:22px;height:22px;margin-top:-11px}
+  html[data-rw] .arena .astrip::before{left:3%} html[data-rw] .arena .astrip::after{right:3%}
+  html[data-rw] .arena .phase{font-size:13.5px;padding:5px 10px;max-width:74%}
+  html[data-rw] .arena .atitle{font-size:23px}
+  html[data-rw] .arena :is(.abtn,.btn){min-height:44px}
+  html[data-rw] .arena .pcount{font-size:10px;padding:0 4px}
+  html[data-rw] .arena .arow .zone::after{height:3px}
+}
+/* the card back: base.css names it relative to themes/, where it doesn't exist, so face-down cards showed blank */
+html[data-rw=edison] :is(.cback,.arena .zone .facedown){background:url(/edison/img/back.webp) center/cover,#3a2414}
+html[data-rw=goat] :is(.cback,.arena .zone .facedown){background:url(/goat/img/back.webp) center/cover,#3a2414}
+@media (max-width:819px){
+  html[data-rw] .arena .asub{display:none}
+  html[data-rw] .arena .abar{padding:6px 8px;gap:8px}
+  html[data-rw] .arena .atools{margin-left:0;gap:6px;width:100%}
+  html[data-rw] .arena :is(.abar .abtn,.abar .btn){font-size:13.5px!important;padding:6px 11px}
+  html[data-rw] #arena .atools select{font-size:13.5px!important;height:44px!important;line-height:42px!important}
+  html[data-rw] .arena .lpbox{width:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:6px 12px 12px}
+  html[data-rw] .arena .lpbox .sub{display:none}
+  html[data-rw] .arena .lpbox :is(.lpv input,.lpnum){font-size:28px;width:86px}
+  html[data-rw] .arena .lpbtns{margin:0 0 0 auto}
+}
+/* phones: start the zones at a size that fits, so the page never lays out wider than the screen before it is sized */
+@media (max-width:819px){html[data-rw] .arena{--cw:max(40px, calc((100vw - 56px) / 7))!important;overflow-x:clip}}
