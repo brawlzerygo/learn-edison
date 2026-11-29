@@ -161,9 +161,9 @@ function rallisBack(g, c) {
 // Ceremonial Tokens can only be Tributed for an Earthbound Immortal. PARTIAL: while their controller holds an Earthbound
 // Immortal monster in hand they can be Tributed for any Tribute Summon. ENGINE: no per-summon Tribute filter and no
 // "can't be Synchro Material" hook.
-const isEI = x => isMon(x) && /^Earthbound Immortal/.test(D(x).n);
+const isEI = x => isMon(x) && /^Earthbound Immortal/.test(name(x));
 
-const parryGB = h => isMon(h) && /Gladiator Beast/.test(D(h).n);
+const parryGB = h => isMon(h) && /Gladiator Beast/.test(name(h));
 E.addScripts({
   /* ----- O ----- */
   'Obelisk the Tormentor': { cont: godLock,
@@ -242,8 +242,8 @@ E.addScripts({
         on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.from === 'st' && ev.to === 'gy' && !ev.destroyed && c.f42orb != null && g.p[c.owner].hand.some(x => x.u === c.f42orb),
         res: function* (g, c, p) { c.f42orb = null; if (c.zone === 'gy') { move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} returned Orb of Yasaka to the hand.`); } } }] },
   'Orbital Bombardment': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => monsOf(g, p).some(m => /^Alien/.test(D(m).n)) && stOnField(g).some(x => x !== c),
-    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which Alien monster to the GY?', monsOf(g, p).filter(m => /^Alien/.test(D(m).n)), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); } },
+    cond: (g, c, p) => monsOf(g, p).some(m => /^Alien/.test(name(m))) && stOnField(g).some(x => x !== c),
+    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which Alien monster to the GY?', monsOf(g, p).filter(m => /^Alien/.test(name(m))), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); } },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Spell or Trap Card?', stOnField(g).filter(x => x !== c), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); } }] },
   'Orichalcos Shunoros': {

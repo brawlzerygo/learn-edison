@@ -327,7 +327,7 @@ E.addScripts({
 
   /* ----- Six Samurai ----- (Irou, Zanji, Yaichi, Kamon: "destroy another face-up Six Samurai instead" is samRepl, 2026-11-28 audit) */
   'Grandmaster of the Six Samurai': {
-    proc: { cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && sixSam(x)) && !monsOf(g, p).some(x => faceUp(x) && D(x).n === 'Grandmaster of the Six Samurai'), label: 'Special Summon (you control a Six Samurai)' },
+    proc: { cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && sixSam(x)) && !monsOf(g, p).some(x => faceUp(x) && name(x) === 'Grandmaster of the Six Samurai'), label: 'Special Summon (you control a Six Samurai)' },
     cont: { forbid: (g, src, a) => (a.type === 'ns' || a.type === 'ss') && a.p === src.ctrl && a.c !== src && a.c.id && D(a.c) && D(a.c).n === 'Grandmaster of the Six Samurai' },
     effs: [{ type: 'trig', loc: 'any', mand: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && !ev.battle && ev.by != null && ev.by !== c.owner,
       cond: (g, c, p) => g.p[p].gy.some(sixSam),
@@ -468,16 +468,16 @@ E.addScripts({
       res: function* (g, c, p) { trapMonster(g, c, p, { atk: 1800, def: 500, lv: 4 }); } },
     { type: 'trig', loc: 'any', mand: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.snap && ev.snap.flags && ev.snap.flags.trapMon && ev.killer,
       burn: true, res: function* (g, c, p, L) { const k = L.ev.killer; const n = onField(k) ? atk(g, k) : L.ev.killerAtk != null ? L.ev.killerAtk : baseAtk(k); damage(g, opp(c.owner), n, { src: c, srcP: c.owner }); } }] },   // its ATK at the battle once it left (edison-21); ruling 3: its owner's opponent
-  'Double Snare': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => allField(g).some(x => faceUp(x) && NEG_TRAP.includes(D(x).n)),
-    target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy which card?', allField(g).filter(x => faceUp(x) && NEG_TRAP.includes(D(x).n)), 1, 1, 'bad'); },
+  'Double Snare': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => allField(g).some(x => faceUp(x) && NEG_TRAP.includes(E.lib.effName(x))),
+    target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy which card?', allField(g).filter(x => faceUp(x) && NEG_TRAP.includes(E.lib.effName(x))), 1, 1, 'bad'); },
     res: function* (g, c, p, L) { destroy(g, live(L).filter(faceUp), { by: p }); } }] },
   'Cloak and Dagger': { effs: [{ type: 'act',
     // declared on activation (pool wave 1, P2c); any monster name in the pool (2026-11-28 audit)
     target: function* (g, c, p, L2) { const n = yield* L.declareName(g, p, 'Declare a monster card name', d => !['spell', 'trap'].includes(d.k)); if (!n) return; L2.data.n = n; log(g, `${PN(g, p)} declared ${n}.`); },
     res: function* (g, c, p, L2) { if (onField(c) && L2.data.n) c.flags.cad = L2.data.n; } },
-    { type: 'trig', loc: 'st', mand: true, on: (g, ev, c) => faceUp(c) && c.flags.cad && ((ev.type === 'summon' && ev.p !== c.ctrl && ev.cs.some(x => D(x).n === c.flags.cad)) || (ev.type === 'flip' && ev.c.ctrl !== c.ctrl && D(ev.c).n === c.flags.cad)),
-      res: function* (g, c, p, L) { const cs = (L.ev.cs || [L.ev.c]).filter(x => onField(x) && D(x).n === c.flags.cad);
-        for (const x of cs) move(g, x, 'ban', { reason: 'effect', by: p }); if (onField(c)) move(g, c, 'ban', { reason: 'effect' }); log(g, `${[...cs.map(x => D(x).n), 'Cloak and Dagger'].join(', ')} ${cs.length ? 'were' : 'was'} banished.`); } }] },
+    { type: 'trig', loc: 'st', mand: true, on: (g, ev, c) => faceUp(c) && c.flags.cad && ((ev.type === 'summon' && ev.p !== c.ctrl && ev.cs.some(x => E.lib.nameIs(x, c.flags.cad))) || (ev.type === 'flip' && ev.c.ctrl !== c.ctrl && E.lib.nameIs(ev.c, c.flags.cad))),
+      res: function* (g, c, p, L) { const cs = (L.ev.cs || [L.ev.c]).filter(x => onField(x) && E.lib.nameIs(x, c.flags.cad));
+        for (const x of cs) move(g, x, 'ban', { reason: 'effect', by: p }); if (onField(c)) move(g, c, 'ban', { reason: 'effect' }); log(g, `${[...cs.map(x => name(x)), 'Cloak and Dagger'].join(', ')} ${cs.length ? 'were' : 'was'} banished.`); } }] },
   'Fake Trap': { effs: [{ type: 'act',
     cond: (g, c, p, x) => { const top = x.top; if (!top || top.p === p || top.negated || !(top.tags && top.tags.destroy)) return false;
       const mine = stOf(g, p).filter(t => t !== c && isTrap(t)); if (!mine.length) return false;

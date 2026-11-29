@@ -17,8 +17,8 @@ const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const isSixSam = x => isMon(x) && /Six Samurai/.test(name(x));
 const otherSam = (g, c) => monsOf(g, c.ctrl).some(x => x !== c && faceUp(x) && isSixSam(x) && name(x) !== name(c));
 const isSynchro = x => isMon(x) && D(x).k === 'synchro';
-const isVolcanic = x => isMon(x) && /Volcanic/.test(D(x).n);
-const isWorm = x => isMon(x) && /^Worm /.test(D(x).n) && race(x) === 'Reptile';
+const isVolcanic = x => isMon(x) && /Volcanic/.test(name(x));
+const isWorm = x => isMon(x) && /^Worm /.test(name(x)) && race(x) === 'Reptile';
 const isVenomMon = x => /Venom/.test(name(x));
 const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, label, on: (g, ev, c) => ev.type === 'flip' && ev.c === c, ...more });
 const sentByBattle = (ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.to === 'gy';
@@ -93,7 +93,7 @@ function record(g, ev) {
   if (!g.f34sl || g.f34sl.turn !== g.turnNo) g.f34sl = { turn: g.turnNo, s: [[], []] };
   const addSum = (p, grp) => { const s = g.f34sl.s[p]; if (!s.includes(grp)) s.push(grp); };
   if (ev.type === 'move') {
-    if (ev.to === 'gy') ev.c.f34hc = !!(ev.battle && ev.destroyed && /^Elemental HERO/.test(D(ev.c).n));
+    if (ev.to === 'gy') ev.c.f34hc = !!(ev.battle && ev.destroyed && /^Elemental HERO/.test(ev.snap ? ev.snap.name : D(ev.c).n));
     if (ev.to === 'm' && ev.reason === 'summon') addSum(ev.ctrl != null ? ev.ctrl : ev.c.ctrl, ev.group);
     if (ev.reason === 'synchro') g.f34sm = g.f34sm && g.f34sm.group === ev.group ? { group: ev.group, n: g.f34sm.n + 1 } : { group: ev.group, n: 1 };
   }
@@ -231,7 +231,7 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip which face-up non-Machine monster?', fieldMons(g).filter(x => x !== c && faceUp(x) && race(x) !== 'Machine'), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || race(t) === 'Machine' || !onField(c) || !faceUp(c) || freeST(g, p) < 0) return;
         move(g, t, 'st', { ctrl: p, pos: 'up', reason: 'equip', by: p }); t.equipTo = c.u; t.f34su = c.u; log(g, `${D(t).n} was equipped to Super Vehicroid - Stealth Union.`); } }] },
-  'Turbo Cannon': { noSynchro: true, proc: synProc({ tuner: t => D(t).n === 'Turbo Rocket' }),
+  'Turbo Cannon': { noSynchro: true, proc: synProc({ tuner: t => name(t) === 'Turbo Rocket' }),
     effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Destroy a monster: half its ATK as damage',
       cond: g => fieldMons(g).some(faceUp),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', fieldMons(g).filter(faceUp), 1, 1, 'bad'); },
@@ -451,7 +451,7 @@ E.addScripts({
   'Swift Gaia the Fierce Knight': { self: { tributes: (g, c, p) => c.zone === 'hand' && g.p[p].hand.length === 1 ? [0] : [] }, effs: [] },
   // Mandatory: when Tribute Summoned with a WIND Tribute, every Spell and Trap Card on the field returns to the hand.
   'Swift Birdman Joe': { effs: [{ type: 'trig', mand: true, label: 'Return all Spell and Trap Cards to the hand',
-    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(t => E.lib.isAttr(t, 'WIND')),
+    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(t => E.lib.was(t).attrs.includes('WIND')),
     cond: g => allField(g).some(isST),
     res: function* (g) { const xs = allField(g).filter(isST); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${xs.length} Spell and Trap Card${xs.length > 1 ? 's were' : ' was'} returned to the hand.`); } }] },
 });

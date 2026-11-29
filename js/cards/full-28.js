@@ -328,7 +328,7 @@ E.addScripts({
     { type: 'trig', loc: 'any', when: true, tags: { ss: 1 }, label: 'Pay 500 LP: Special Summon this card',
       on: (g, ev, c) => { if (!['hand', 'deck'].includes(c.zone) || ev.type !== 'move' || !ev.destroyed || !ev.wasField || ev.prevCtrl !== c.owner) return false;
         const n = D(ev.c).n, other = n === 'Andro Sphinx' ? 'Sphinx Teleia' : n === 'Sphinx Teleia' ? 'Andro Sphinx' : null; if (!other) return false;
-        return g.events.some(e => e !== ev && e.type === 'move' && e.group === ev.group && e.destroyed && e.wasField && e.prevCtrl === c.owner && D(e.c).n === other); },
+        return g.events.some(e => e !== ev && e.type === 'move' && e.group === ev.group && e.destroyed && e.wasField && e.prevCtrl === c.owner && (e.snap ? e.snap.name : D(e.c).n) === other); },
       cond: (g, c, p) => ['hand', 'deck'].includes(c.zone) && E.lib.canPay(g, p, 500) && freeM(g, p) >= 0,
       ok: g => !g.chain.some(L2 => named(L2.c, 'Theinen the Great Sphinx')),
       cost: function* (g, c, p) { pay(g, p, 500); },

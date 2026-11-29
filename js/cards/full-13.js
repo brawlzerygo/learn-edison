@@ -15,7 +15,7 @@ const atk = L.atk, def = L.def;
 const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const isRitualMon = c => isMon(c) && D(c).k === 'ritual';
-const isCB = c => isMon(c) && /^Crystal Beast/.test(D(c).n);
+const isCB = c => isMon(c) && /^Crystal Beast/.test(name(c));
 const isUC = c => isMon(c) && (named(c, 'Rainbow Dragon') || named(c, 'Rainbow Dark Dragon') || /always treated as an "Ultimate Crystal"/.test(D(c).tx || ''));
 const isREBD = c => ['Red-Eyes Black Dragon', 'Red-Eyes B. Dragon'].includes(name(c));
 const isFlipMon = c => isMon(c) && (/Flip/.test(D(c).ab || '') || /^FLIP:/.test(D(c).tx || ''));
@@ -146,7 +146,7 @@ E.addScripts({
   // PARTIAL: "can't be changed to Defense Position by a card effect" isn't enforced (card-effect position changes don't check forbid).
   'Raging Cloudian': { effs: [{ type: 'trig', loc: 'any', speed: 2, tags: { ss: 1 }, label: 'Activate Raging Cloudian',
     on: (g, ev, c) => { if (!setTrap(c) || c.turnIn === g.turnNo || ev.type !== 'move') return false;
-      if (!(ev.wasField && ev.destroyed && !ev.battle && ev.to === 'gy' && ev.prevCtrl === c.ctrl && /^Cloudian/.test(D(ev.c).n) && ev.snap && ev.snap.faceUp && ev.snap.pos === 'def')) return false;
+      if (!(ev.wasField && ev.destroyed && !ev.battle && ev.to === 'gy' && ev.prevCtrl === c.ctrl && /^Cloudian/.test(ev.snap ? ev.snap.name : D(ev.c).n) && ev.snap && ev.snap.faceUp && ev.snap.pos === 'def')) return false;
       c.flags.f13rc = [...(c.flags.f13rc || []).filter(u => g.p[c.ctrl].gy.some(x => x.u === u)), ev.c.u]; return true; },
     cond: (g, c, p) => setTrap(c) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => (c.flags.f13rc || []).includes(x.u)),
     cost: flipUpCost,

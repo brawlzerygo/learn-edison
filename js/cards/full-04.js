@@ -57,7 +57,7 @@ const ritualEffs = rn => [{ type: 'act', tags: { ss: 1 },
 // "Cyber Dragon" for the Cyber Fusions here: Proto-Cyber Dragon on the field, Cyber Dragon Zwei in the GY or after its effect.
 // ENGINE: name() can't be changed by a script, so other cards that ask for "Cyber Dragon" don't see Zwei or Proto.
 const cyberDragon = x => named(x, 'Cyber Dragon') || name(x) === 'Cyber Dragon' || (named(x, 'Proto-Cyber Dragon') && onField(x)) || (named(x, 'Cyber Dragon Zwei') && (x.zone === 'gy' || (onField(x) && !!x.flags.f04zwei)));
-const isChrysalis = x => isMon(x) && /^Chrysalis/.test(D(x).n);
+const isChrysalis = x => isMon(x) && /^Chrysalis/.test(name(x));
 const nsOf = x => { const m = (D(x).tx || '').match(/"(Neo-Spacian [^"]+)"/); return m ? m[1] : null; };
 // Neo-Spacian names in a GY (Marine Dolphin and Twinkle Moss also carry the names of Aqua Dolphin and Glow Moss)
 function nsNames(g, p) {

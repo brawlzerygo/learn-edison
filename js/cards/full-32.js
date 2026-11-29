@@ -15,7 +15,7 @@ const actNoop = { type: 'act', res: noop };
 const named = (c, n) => name(c) === n;
 const IC = "Iron Core of Koa'ki Meiru";
 const isIC = x => named(x, IC);
-const isKMMon = x => isMon(x) && /Koa'ki Meiru/.test(D(x).n);
+const isKMMon = x => isMon(x) && /Koa'ki Meiru/.test(name(x));
 const isInf = x => /^Infernity/.test(name(x));
 const infMon = x => isMon(x) && isInf(x);
 const isMorph = x => /Morphtronic/.test(name(x));

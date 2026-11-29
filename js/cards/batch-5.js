@@ -10,9 +10,9 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def;
 
 /* ----- shared helpers ----- */
-const isBatt = c => /^Batteryman/.test(D(c).n);
-const isCloud = c => /^Cloudian/.test(D(c).n);
-const isCB = c => /^Crystal Beast/.test(D(c).n);
+const isBatt = c => /^Batteryman/.test(name(c));
+const isCloud = c => /^Cloudian/.test(name(c));
+const isCB = c => /^Crystal Beast/.test(name(c));
 const isCBMon = c => isCB(c) && isMon(c);
 const cbST = (g, p) => g.p[p].st.filter(x => x && faceUp(x) && isCB(x)); // "Crystal Beast" cards in your Spell & Trap Zone
 const UMI = ['Umi', 'A Legendary Ocean', 'Forgotten Temple of the Deep'];
@@ -83,8 +83,8 @@ E.addScripts({
         target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon Stardust Dragon from your GY', g.p[p].gy.filter(x => D(x).n === 'Stardust Dragon'), 1, 1, 'good'); },
         res: function* (g, c, p, L) { const t = L.t[0]; if (t && t.zone === 'gy') ss(g, p, t); } }] },
   'Assault Mode Activate': { effs: [{ type: 'act', tags: { ss: 1 },
-    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(s => D(s).k === 'synchro' && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => / Assault Mode$/.test(D(x).n) && D(x).n.includes(D(s).n))),
-    cost: function* (g, c, p, L) { const [s] = yield* pick(g, p, 'Tribute which Synchro Monster?', E.lib.tribPool(g, p, { known: true }).filter(s => D(s).k === 'synchro' && g.p[p].deck.some(x => / Assault Mode$/.test(D(x).n) && D(x).n.includes(D(s).n))), 1, 1, 'cost'); L.data.n = D(s).n; move(g, s, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(s).n}.`); },
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(s => D(s).k === 'synchro' && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => / Assault Mode$/.test(D(x).n) && D(x).n.includes(name(s)))),
+    cost: function* (g, c, p, L) { const [s] = yield* pick(g, p, 'Tribute which Synchro Monster?', E.lib.tribPool(g, p, { known: true }).filter(s => D(s).k === 'synchro' && g.p[p].deck.some(x => / Assault Mode$/.test(D(x).n) && D(x).n.includes(name(s)))), 1, 1, 'cost'); L.data.n = name(s); move(g, s, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(s).n}.`); },
     res: function* (g, c, p, L) { const cands = g.p[p].deck.filter(x => / Assault Mode$/.test(D(x).n) && D(x).n.includes(L.data.n)); if (!cands.length || freeM(g, p) < 0) { shuffleDeck(g, p); return; } const [x] = yield* pick(g, p, 'Special Summon which Assault Mode monster?', cands, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
 
   /* ----- Batteryman ----- */
@@ -110,8 +110,8 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.to === 'gy' && ev.snap && ev.snap.flags && (ev.snap.flags.mcFlipped || ev.snap.flags.flippedUp),   // flipped by anything (Ceasefire: site ruling)
       res: function* (g, c, p) { draw(g, p, 1); } }] },
   'Batteryman AA': { self: {
-    atk: (g, c) => { const aa = monsOf(g, c.ctrl).filter(x => faceUp(x) && D(x).n === 'Batteryman AA'); return aa.every(x => x.pos === 'atk') ? 1000 * aa.length : 0; },
-    def: (g, c) => { const aa = monsOf(g, c.ctrl).filter(x => faceUp(x) && D(x).n === 'Batteryman AA'); return aa.every(x => x.pos === 'def') ? 1000 * aa.length : 0; } } },
+    atk: (g, c) => { const aa = monsOf(g, c.ctrl).filter(x => faceUp(x) && name(x) === 'Batteryman AA'); return aa.every(x => x.pos === 'atk') ? 1000 * aa.length : 0; },
+    def: (g, c) => { const aa = monsOf(g, c.ctrl).filter(x => faceUp(x) && name(x) === 'Batteryman AA'); return aa.every(x => x.pos === 'def') ? 1000 * aa.length : 0; } } },
   'Battery Charger': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canPay(g, p, 500, c) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && isBatt(x) && D(x).n !== 'Batteryman Industrial Strength'),
     cost: function* (g, c, p) { pay(g, p, 500); },
     // it targets (no Goat or site ruling; EDOPro; pool wave 1, P2d, goat-h02)
@@ -124,7 +124,7 @@ E.addScripts({
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon a Level 4 DARK Machine from your GY', g.p[p].gy.filter(x => isMon(x) && lv(x) === 4 && E.lib.isAttr(x, 'DARK') && race(x) === 'Machine'), 1, 1, 'good'); },
     res: function* (g, c, p, L) { const t = L.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'def', { negate: true }); } }] },
   'Dekoichi the Battlechanted Locomotive': { effs: [{ type: 'trig', mand: true, label: 'Draw', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    res: function* (g, c, p) { const n = 1 + monsOf(g, p).filter(x => faceUp(x) && D(x).n === 'Bokoichi the Freightening Car').length; draw(g, p, n); } }] },
+    res: function* (g, c, p) { const n = 1 + monsOf(g, p).filter(x => faceUp(x) && name(x) === 'Bokoichi the Freightening Car').length; draw(g, p, n); } }] },
   'Overload Fusion': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => ovGeneric(g, p) || ovDragonOk(g, p),
     res: function* (g, c, p) {

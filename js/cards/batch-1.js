@@ -85,7 +85,7 @@ function hub(g, ev) {
   if (!g.b1) hubInit(g);
   if (g.b1.seq === ev.seq) return; g.b1.seq = ev.seq;
   // Revived King Ha Des: monsters destroyed by battle with your Zombies have their effects negated
-  const hades = p => monsOf(g, p).some(x => faceUp(x) && D(x).n === 'Revived King Ha Des' && !L.negd(g, x));
+  const hades = p => monsOf(g, p).some(x => faceUp(x) && L.effName(x) === 'Revived King Ha Des' && !L.negd(g, x));
   if (ev.type === 'afterCalc' && ev.t) for (const [v, k] of [[ev.t, ev.a], [ev.a, ev.t]]) {
     if (v && k && v.flags.battleDoomed && race(k) === 'Zombie' && faceUp(k) && hades(k.ctrl) && isMon(v) && D(v).k !== 'normal') { v.flags.negated = true; v.flags.b1hades = true; }
   }
@@ -338,7 +338,7 @@ const S = {
   /* ----- Dragon Turbo ----- */
   // "If this card would be destroyed by an opponent's card effect, you can discard 1 card instead" (replaceOther, 2026-11-28 audit)
   // PARTIAL: the doubled ATK applies through the whole Damage Step, not only during damage calculation.
-  'Clear Vice Dragon': { self: { replaceAsk: L.replaceOther((g, c) => g.p[c.ctrl].hand, 'Discard 1 card instead of %s being destroyed?', 'Discard which card?', 'discard', (g, c, o) => !o.battle && !o.rule && o.by != null && o.by !== c.ctrl), atk: (g, c) => { const b = g.battle; if (!L.dcalc(g) || !b || b.a !== c || !b.t || D(b.t).n === 'Clear Vice Dragon') return 0; return 2 * atk(g, b.t) - baseAtk(c); } }, effs: [] },
+  'Clear Vice Dragon': { self: { replaceAsk: L.replaceOther((g, c) => g.p[c.ctrl].hand, 'Discard 1 card instead of %s being destroyed?', 'Discard which card?', 'discard', (g, c, o) => !o.battle && !o.rule && o.by != null && o.by !== c.ctrl), atk: (g, c) => { const b = g.battle; if (!L.dcalc(g) || !b || b.a !== c || !b.t || L.effName(b.t) === 'Clear Vice Dragon') return 0; return 2 * atk(g, b.t) - baseAtk(c); } }, effs: [] },
   'Debris Dragon': { hook: true, effs: [{ type: 'trig', when: true, tags: { ss: 1 }, on: (g, ev, c) => evSummoned(ev, c, ['normal']),
     cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && baseAtk(x) <= 500 && L.canSS(g, p, x)),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon a monster with 500 or less ATK from your GY', g.p[p].gy.filter(x => isMon(x) && baseAtk(x) <= 500 && L.canSS(g, p, x)), 1, 1, 'good'); },
@@ -407,12 +407,12 @@ const S = {
     discardCost: true, cost: function* (g, c, p) { yield* discardN(g, p, 1, x => isMon(x) && lv(x) === 8, 'Discard a Level 8 monster'); },
     res: function* (g, c, p) { draw(g, p, 2); } }] },
   'Upstart Goblin': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 1, res: function* (g, c, p) { draw(g, p, 1); gain(g, opp(p), 1000); } }] },
-  'Darkfire Dragon': { mats: [c => D(c).n === 'Firegrass', c => D(c).n === 'Petit Dragon'], effs: [] },
-  'Elemental HERO Mariner': { hook: true, mats: [c => D(c).n === 'Elemental HERO Bubbleman', c => D(c).n === 'Elemental HERO Avian'],
+  'Darkfire Dragon': { mats: [c => name(c) === 'Firegrass', c => name(c) === 'Petit Dragon'], effs: [] },
+  'Elemental HERO Mariner': { hook: true, mats: [c => name(c) === 'Elemental HERO Bubbleman', c => name(c) === 'Elemental HERO Avian'],
     self: { directAttack: (g, c) => g.p[c.ctrl].st.some(x => x && x.pos === 'set') }, effs: [] },
   'Five-Headed Dragon': { hook: true, mats: Array(5).fill(isDragon),
     self: { noBattleDestroy: (g, c) => !!(g.battle && [g.battle.a, g.battle.t].some(x => x && x !== c && E.lib.attrs(x).some(a_ => ['DARK', 'EARTH', 'WATER', 'FIRE', 'WIND'].includes(a_)))) }, effs: [] },
-  'Musician King': { mats: [c => D(c).n === 'Witch of the Black Forest', c => D(c).n === 'Lady of Faith'], effs: [] },
+  'Musician King': { mats: [c => name(c) === 'Witch of the Black Forest', c => name(c) === 'Lady of Faith'], effs: [] },
   'Ancient Fairy Dragon': { effs: [
     { type: 'ign', opt: true, tags: { ss: 1 }, label: 'Special Summon a Level 4 or lower monster',
       // archive: not in Main Phase 2 after a Battle Phase this turn

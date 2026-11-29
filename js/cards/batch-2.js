@@ -10,7 +10,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def;
 
 /* ----- local helpers ----- */
-const isLS = c => /Lightsworn/.test(D(c).n);
+const isLS = c => /Lightsworn/.test(name(c));
 const isPlant = c => isMon(c) && race(c) === 'Plant';
 const isFairy = c => isMon(c) && race(c) === 'Fairy';
 const isMachine = c => isMon(c) && race(c) === 'Machine';
@@ -31,7 +31,7 @@ const lsEnd = n => ({ type: 'trig', mand: true, ownChain: true, on: (g, ev, c) =
   res: function* (g, c, p) { if (onField(c) && faceUp(c)) lsMill(g, p, n, c); } });
 /* Synchro Summons with material restrictions the engine's reader doesn't know. */
 function synMats(g, p, sx, o) {
-  const mons = monsOf(g, p).filter(c => faceUp(c) && !(D(c).n === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
+  const mons = monsOf(g, p).filter(c => faceUp(c) && !(L.effName(c) === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
   const Lv = lv(sx), out = [], n = mons.length;
   for (let mask = 1; mask < (1 << n) && out.length < 12; mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 2) continue;
@@ -64,7 +64,7 @@ E.addScripts({
     cont: { grant: (g, src, c, flag) => flag === 'cantBeTargeted' && isLS(c) && isMon(c) },
     effs: [lsEnd(2)] },
   'Celestia, Lightsworn Angel': { effs: [{ type: 'trig', when: true, tags: { destroy: 1 }, label: 'Send 4, destroy up to 2 cards',
-    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(isLS),
+    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(t => /Lightsworn/.test(E.lib.was(t).name)),
     cond: (g, c, p) => g.p[p].deck.length >= 4 && fieldOf(g, opp(p)).length > 0,
     cost: function* (g, c, p) { millCost(g, p, 4); },
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy up to 2 cards your opponent controls', fieldOf(g, opp(p)), 1, 2, 'bad'); },
@@ -402,7 +402,7 @@ const FORCE3 = ['Machina Soldier', 'Machina Sniper', 'Machina Defender'];
 function novaOk(g, x) {
   if (!isMon(x) || noSS(x)) return false;
   const sanct = allField(g).some(f => faceUp(f) && D(f).n === 'The Sanctuary in the Sky');
-  return (race(x) === 'Fairy' && E.lib.isAttr(x, 'LIGHT') && baseAtk(x) <= 1500) || (sanct && D(x).n === 'Airknight Parshath');
+  return (race(x) === 'Fairy' && E.lib.isAttr(x, 'LIGHT') && baseAtk(x) <= 1500) || (sanct && name(x) === 'Airknight Parshath');
 }
 
 /* Fluff Tokens can't be Tributed for a Tribute Summon the turn they arrive: lift the block on a later turn. */

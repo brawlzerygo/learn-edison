@@ -185,7 +185,7 @@ E.addScripts({
   'Simorgh, Bird of Ancestry': {
     cont: { tributes: (g, s, c, p, need) => !negd(g, s) && E.lib.isAttr(c, 'WIND') && need > 0 ? need - 1 : null },
     effs: [{ type: 'trig', mand: true, label: 'Return up to 2 cards to the hand',
-      on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).length > 0 && ev.tribs.every(t => E.lib.isAttr(t, 'WIND')),
+      on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).length > 0 && ev.tribs.every(t => E.lib.was(t).attrs.includes('WIND')),
       cond: (g, c, p) => fieldOf(g, opp(p)).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which 1 or 2 of their cards to the hand?', fieldOf(g, opp(p)), 1, 2, 'bad'); },
       res: function* (g, c, p, L2) { const xs = live(L2); for (const x of xs) move(g, x, 'hand', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.map(x => D(x).n).join(' and ')} returned to the hand.`); } }] },
@@ -327,8 +327,8 @@ E.addScripts({
       cond: (g, c, p) => g.phase === 'battle' && g.tp === p && !g.inDS && c.summonType === 'normal' && c.turnIn === g.turnNo,
       res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; addMod(g, c, { set: 2 * baseAtk(c), which: 'atk', end: true, f44sw: true, own: true }); log(g, `${name(c)}'s ATK became ${2 * baseAtk(c)}.`); } },
     { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd' && c.mods.some(m => m.f44sw)) { c.mods = c.mods.filter(m => !m.f44sw); g.seq++; } return false; } }] },
-  // ENGINE: no Attribute override, so it stays DARK only (it should also be LIGHT on the field).
-  'Sphere of Chaos': { self: oncePerTurnBattle,
+  // also LIGHT while face-up on the field (self.alsoAttr)
+  'Sphere of Chaos': { self: { ...oncePerTurnBattle, alsoAttr: 'LIGHT' },
     effs: [{ type: 'trig', when: true, label: 'Add a Level 3 monster', on: (g, ev, c) => evSummoned(ev, c, ['tribute']),
       cond: (g, c, p) => g.p[p].deck.some(x => isMon(x) && lv(x) === 3),
       res: function* (g, c, p) { yield* search(g, p, x => isMon(x) && lv(x) === 3, 'Add which Level 3 monster to your hand?'); } }] },
@@ -457,8 +457,8 @@ E.addScripts({
     self: { piercing: true,
       noBattleDestroy: (g, c) => { const b = g.battle; if (!b || !b.t) return false; const o = b.a === c ? b.t : b.t === c ? b.a : null; return !!o && onField(o) && faceUp(o) && atk(g, o) === atk(g, c); } },
     effs: [{ type: 'trig', mand: true, label: 'Gain half the Tributed Dragon\'s ATK',
-      on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(t => race(t) === 'Dragon'),
-      res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; const n = L2.ev.tribs.filter(t => race(t) === 'Dragon').reduce((s, t) => s + Math.floor(num(D(t).atk) / 2), 0);
+      on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(t => E.lib.was(t).race === 'Dragon'),
+      res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; const n = L2.ev.tribs.filter(t => E.lib.was(t).race === 'Dragon').reduce((s, t) => s + Math.floor(E.lib.was(t).batk / 2), 0);
         if (n) { addMod(g, c, { atk: n, own: true }); log(g, `${name(c)} gained ${n} ATK.`); } } }] },
   // Trap Monster (Machine/EARTH/Level 4/0/2000); +3000 ATK while you control face-up Green, Red and Yellow Gadget.
   'Stronghold the Moving Fortress': {

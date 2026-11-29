@@ -20,10 +20,10 @@ const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const toDef = (g, c) => { if (!onField(c) || c.zone !== 'm' || c.pos !== 'atk') return; c.pos = 'def'; g.seq++; log(g, `${name(c)} was changed to Defense Position.`); emit(g, { type: 'pos', c, p: c.ctrl, from: 'atk' }); };
 const toAtk = (g, c) => { if (!onField(c) || c.zone !== 'm' || c.pos !== 'def') return; c.pos = 'atk'; g.seq++; log(g, `${name(c)} was changed to Attack Position.`); emit(g, { type: 'pos', c, p: c.ctrl, from: 'def' }); };
 const isSpirit = c => isMon(c) && /Spirit/.test(D(c).ab || '');
-const isLS = c => /Lightsworn/.test(D(c).n);
-const isFL = c => isMon(c) && /^Fortune Lady/.test(D(c).n);
+const isLS = c => /Lightsworn/.test(name(c));
+const isFL = c => isMon(c) && /^Fortune Lady/.test(name(c));
 const isGB = c => /Gladiator Beast/.test(name(c));
-const isMorph = c => /Morphtronic/.test(D(c).n);
+const isMorph = c => /Morphtronic/.test(name(c));
 // a Normal Monster: a Normal card, or a Gemini that hasn't been Gemini Summoned (treated as Normal on the field and in the GY)
 const isNormal = c => isMon(c) && (D(c).k === 'normal' || (isGemini(c) && !(onField(c) && c.flags.gemini)));
 // an Effect Monster (Inverse Universe): Effect cards (Geminis only once Gemini Summoned), Fusions/Synchros/Rituals with effect text
@@ -180,8 +180,8 @@ E.addScripts({
       for (const m of ms) { const A = atk(g, m), Dv = def(g, m); addMod(g, m, { set: Dv, which: 'atk' }); addMod(g, m, { set: A, which: 'def' }); }
       g.seq++; if (ms.length) log(g, 'The ATK and DEF of every face-up Effect Monster were switched.'); } }] },
   'Iris, the Earth Mother': { effs: [{ ...chain3, label: 'Draw 1 card', res: function* (g, c, p) { draw(g, p, 1); } }] },
-  // ENGINE: no Type changes, so "become Plant during your turns" does nothing. The draw works.
-  'Ivy Shackles': { effs: [actNoop,
+  // "All face-up monsters your opponent controls become Plant during your turns only" (cont.race)
+  'Ivy Shackles': { cont: { race: (g, src, c) => g.tp === src.ctrl && c.zone === 'm' && c.pos !== 'set' && c.ctrl !== src.ctrl ? 'Plant' : null }, effs: [actNoop,
     { type: 'trig', loc: 'gy', mand: true, label: 'Draw 1 card',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.from === 'st' && ev.to === 'gy' && ev.destroyed && !ev.battle && ev.snap && ev.snap.faceUp && ev.prevCtrl === c.owner && byOpp(g, ev, c),
       res: function* (g, c, p) { draw(g, p, 1); } }] },

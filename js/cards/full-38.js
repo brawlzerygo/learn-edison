@@ -199,7 +199,7 @@ E.addScripts({
   // Port of goat-4.js "Fiend Skull Dragon". PARTIAL: the Trap negation is an optional Spell Speed 3 response (ENGINE: no
   // automatic negation hook).
   // The recipe names "Lesser Fiend"; the card data calls it "Lesser Fiend (Archfiend)". No substitutes.
-  'Fiend Skull Dragon (Archfiend)': { mats: [x => D(x).n === 'Cave Dragon', x => D(x).n === 'Lesser Fiend (Archfiend)'],
+  'Fiend Skull Dragon (Archfiend)': { mats: [x => name(x) === 'Cave Dragon', x => name(x) === 'Lesser Fiend (Archfiend)'],
     cont: { negates: (g, src, c) => isFlipMon(c) },
     // "Negate any Trap effects that target this card on the field, and if you do, destroy that Trap Card": continuous, as Goat's
     self: { negTarget: (g, c, L) => (L.t || []).includes(c) && isTrap(L.c) && 'destroy' }, effs: [] },
@@ -296,7 +296,7 @@ E.addScripts({
   'Fog King': { self: { tributes: () => [0, 1] }, cont: { atkSet: (g, src, m) => m === src && src.flags.f38fog ? src.flags.f38fog : null, forbid: (g, src, a) => a.type === 'tribute' },
     effs: [lockInstall,
       { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
-        if (ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute' && ev.tribs) c.flags.f38fog = ev.tribs.reduce((s, x) => s + num(D(x).atk), 0);
+        if (ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute' && ev.tribs) c.flags.f38fog = ev.tribs.reduce((s, x) => s + E.lib.was(x).batk, 0);
         return false; } }] },
   'Foolish Revival': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, opp(p)) >= 0 && g.p[opp(p)].gy.filter(x => E.lib.ssable(g, p, x)).some(isMon),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which monster to their side?', g.p[opp(p)].gy.filter(isMon), 1, 1, 'bad'); },

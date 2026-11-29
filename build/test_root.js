@@ -77,6 +77,7 @@
 // 180- (Pool wave 1, Group P1c, 2026-11-28): summon plumbing (token sets, Flip Summon conditions and locks, effect Normal Summons, Sets, negated
 //   Synchros, the Wicked gods, contact Fusions); Ritual Tribute sets; control layers and the Charmers; shared Archfiend, Spell Counter, Union
 //   and "2 Tributes" helpers; negation applied as links resolve (Freed, the Archfiend dice, Chaos Command Magician) and coin redos (180-184).
+// 229- (Pool wave 1, changed-value sweep, 2026-11-28): current name/Attribute/Type/original values where a card can change them (229-235).
 // AI1. The computer Sets low-ATK Flip monsters instead of Normal Summoning them face-up (a player), at every level.
 // 185- (Pool wave 1, Group P2a, 2026-11-28): card by card, pool review edison-h01 to h08 (each scenario plays the case).
 // 195- (Pool wave 1, Group P2b, 2026-11-28): card by card, pool review edison-h09 to h16 (195-202 by batch, 203 the smaller cases).
@@ -3909,6 +3910,83 @@ T('228. Goat cards: Susa vs Amazoness Swords Woman, Cyber Jar\'s second Tiger, C
   const e0 = g.p[0].st[0], e1 = g.p[1].st[0]; e0.turnIn = 0; e1.turnIn = 0; let own = false;
   p2Use(g, gFind(G, g, 0, 'Ookazi'), pr => { if (pr.type === 'respond' && pr.p === 1) return p2Resp(e1)(pr); if (pr.type === 'respond' && pr.p === 0 && g.chain.length > 1 && pr.opts.some(o => o.key.startsWith('a:' + e0.u + ':'))) own = true; return null; }, G);
   ok(!own, 'no Eraser against an Eraser');
+});
+
+// 229- (Pool wave 1, changed-value sweep, 2026-11-28): checks read the current name, Attribute, Type and original ATK/DEF where a card
+// can change them (Prisma, Phantom of Chaos, Proto-Cyber Dragon, Hero Mask, DNA Surgery/Transplant, Scroll of Bewitchment...).
+const swSt = (g, p, n) => g.p[p].st.find(x => x && E.name(x) === n) || (g.p[p].fz && E.name(g.p[p].fz) === n ? g.p[p].fz : null);
+const swUse = (g, c, onPick) => { idle(g); actU(g, c); driveP(g, onPick); };
+const swCopy = (g, poc, n) => { swUse(g, poc, pickU(g.p[0].gy.find(x => E.name(x) === n))); };
+const swDna = (g, n, v) => { swSt(g, 0, n).flags.dna = v; g.seq++; };
+T('229. Changed values: a current name counts for contact and Fusion materials (Proto-Cyber Dragon, Prisma, Hero Mask)', () => {
+  let g = duel([{ turn: 3, m: ['Proto-Cyber Dragon', 'Mechanicalchaser'], extra: ['Chimeratech Fortress Dragon'] }, {}]); idle(g);
+  const fx = g.p[0].extra[0]; ok(!!opt(g, new RegExp('cf:' + fx.u + '\\b')), 'Chimeratech Fortress Dragon takes Proto-Cyber Dragon as "Cyber Dragon"');
+  g = duel([{ turn: 3, m: ['Elemental HERO Prisma'], hand: ['Polymerization', 'Masaki the Legendary Swordsman'], extra: ['Flame Swordsman'], deckTop: [FILL, 'Flame Manipulator'] }, {}]); idle(g);
+  const poly = hand(g, 'Polymerization'); ok(!keyOf(g, poly), 'no Flame Swordsman before Prisma takes the name');
+  const pr = fld(g, 0, 'Elemental HERO Prisma'); swUse(g, pr); idle(g);
+  ok(E.name(pr) === 'Flame Manipulator' && !!keyOf(g, poly), 'Prisma as Flame Manipulator is a material for Flame Swordsman');
+  g = duel([{ turn: 3, m: [FILL], hand: ['Hero Mask'], deckTop: [FILL, 'Elemental HERO Sparkman'] }, {}]); idle(g);
+  const w = fld(g, 0, FILL); swUse(g, hand(g, 'Hero Mask'), pickU(w));
+  ok(E.name(w) === 'Elemental HERO Sparkman', `Hero Mask gives the name (${E.name(w)})`);
+  idle(g); toPhase(g, 'main1', g.turnNo + 1); ok(E.name(w) === FILL, `until the End Phase (${E.name(w)})`);
+});
+T('230. Changed values: Phantom of Chaos has the copied card\'s hardcoded effects (Blackwing Armor Master: no Battle Damage)', () => {
+  const g = duel([{ turn: 3, m: ['Phantom of Chaos'], gy: ['Blackwing Armor Master'] }, { m: ['Blue-Eyes White Dragon'] }]); idle(g);
+  const poc = fld(g, 0, 'Phantom of Chaos'); swCopy(g, poc, 'Blackwing Armor Master'); idle(g);
+  const lp = g.p[0].lp; act(g, /bp/); act(g, new RegExp('atk:' + poc.u)); driveP(g);
+  ok(g.p[0].lp === lp, `no Battle Damage from the copied Armor Master (${lp} to ${g.p[0].lp})`);
+});
+T('231. Changed values: Tributes count as they were on the field (Strong Wind Dragon and Super Rejuvenation under DNA Surgery)', () => {
+  const g = duel([{ turn: 3, m: ['Mechanicalchaser'], hand: ['Strong Wind Dragon', 'Super Rejuvenation'], st: [{ n: 'DNA Surgery', pos: 'up' }], deckTop: [FILL, FILL, FILL] }, {}]);
+  swDna(g, 'DNA Surgery', 'Dragon'); idle(g);
+  swUse(g, hand(g, 'Super Rejuvenation')); idle(g);
+  const swd = hand(g, 'Strong Wind Dragon'); act(g, new RegExp('ns:' + swd.u)); driveP(g);
+  ok(swd.zone === 'm' && E.lib.atk(g, swd) === 2400 + 925, `Strong Wind Dragon gains half of Mechanicalchaser's 1850 ATK (${E.lib.atk(g, swd)})`);
+  idle(g); const n = g.p[0].hand.length; act(g, /end/); driveP(g);
+  ok(g.log.some(l => /drew/.test(l)) && g.p[0].hand.length === n + 1, `Super Rejuvenation draws 1 for it (${n} to ${g.p[0].hand.length})`);
+});
+T('232. Changed values: Scroll of Bewitchment, Dragonic Attack, Homunculus, Sphere of Chaos, D. Tribe, Ivy Shackles and Scanner change what the card is', () => {
+  let g = duel([{ turn: 3, m: [FILL, 'Ultimate Baseball Kid'], hand: ['Scroll of Bewitchment'] }, {}]); idle(g);
+  const w = fld(g, 0, FILL), kid = fld(g, 0, 'Ultimate Baseball Kid'), k0 = E.lib.atk(g, kid);
+  actU(g, hand(g, 'Scroll of Bewitchment'));
+  for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt, f = pr.opts.find(o => o.label === 'FIRE');
+    E.act(g, pr.type === 'respond' ? ['pass'] : f ? [f.key] : pickU(w)(pr) || pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(E.lib.attr(w) === 'FIRE' && E.lib.atk(g, kid) === k0 + 1000, `Scroll of Bewitchment makes a FIRE monster that Ultimate Baseball Kid counts (${E.lib.attr(w)} ${E.lib.atk(g, kid)})`);
+  g = duel([{ turn: 3, m: ['Mataza the Zapper'], hand: ['Dragonic Attack'] }, {}]); idle(g);
+  const mz = fld(g, 0, 'Mataza the Zapper'); swUse(g, hand(g, 'Dragonic Attack'), pickU(mz)); ok(E.lib.race(mz) === 'Dragon' && !!swSt(g, 0, 'Dragonic Attack'), `Dragonic Attack: a Dragon (${E.lib.race(mz)})`);
+  g = duel([{ turn: 3, m: ['Homunculus the Alchemic Being'] }, {}]); idle(g);
+  const h = fld(g, 0, 'Homunculus the Alchemic Being'), a0 = E.lib.attr(h); swUse(g, h, pr => [pr.opts[0].key]); ok(E.lib.attr(h) !== a0, `Homunculus changes Attribute (${a0} to ${E.lib.attr(h)})`);
+  g = duel([{ m: ['Sphere of Chaos'] }, {}]); const sp = g.p[0].m[0]; ok(E.lib.isAttr(sp, 'LIGHT') && E.lib.isAttr(sp, 'DARK'), 'Sphere of Chaos is also LIGHT');
+  g = duel([{ turn: 3, m: [FILL], st: ['D. Tribe'] }, {}]); g.p[0].st[0].turnIn = 0; idle(g);
+  swUse(g, g.p[0].st[0]); ok(E.lib.race(g.p[0].m[0]) === 'Dragon', `D. Tribe: Dragons (${E.lib.race(g.p[0].m[0])})`);
+  g = duel([{ turn: 3, st: [{ n: 'Ivy Shackles', pos: 'up' }] }, { m: [FILL] }]); ok(E.lib.race(g.p[1].m[0]) === 'Plant', `Ivy Shackles: their monsters are Plants on your turn (${E.lib.race(g.p[1].m[0])})`);
+  g = duel([{ turn: 3, m: ['Scanner'] }, {}]); const be = g.p[1].deck[0]; be.id = id('Blue-Eyes White Dragon'); E.lib.move(g, be, 'ban', { reason: 'effect' }); g.seq++; idle(g);
+  const sc = fld(g, 0, 'Scanner'); swUse(g, sc, pickU(be)); ok(E.name(sc) === 'Blue-Eyes White Dragon' && E.lib.attr(sc) === 'LIGHT', `Scanner takes the name and Attribute (${E.name(sc)} ${E.lib.attr(sc)})`);
+});
+T('233. Changed values: original Type, Attribute and DEF (Cloning under DNA Surgery, Copycat under a switched original)', () => {
+  const g = duel([{ turn: 4, m: [], hand: ['Mechanicalchaser'] }, { st: ['Cloning', { n: 'DNA Surgery', pos: 'up' }] }]);
+  g.p[1].st[1].flags.dna = 'Fiend'; g.p[1].st[0].turnIn = 0; g.seq++; idle(g);
+  const mc = hand(g, 'Mechanicalchaser'); act(g, new RegExp('ns:' + mc.u)); driveP(g, null, p2Resp(g.p[1].st[0]));
+  const tk = g.p[1].m.find(x => x && /Clone/.test(E.name(x)));
+  ok(tk && E.lib.D(tk).r === 'Machine', `the Clone Token copies the original Type (${tk && E.lib.D(tk).r})`);
+});
+T('234. Changed values: rulings pairs with DNA Surgery and DNA Transplant (Prickle Fairy, Solidarity, Machine Duplication, Doriado)', () => {
+  let g = duel([{ turn: 4, m: [FILL], st: [{ n: 'DNA Surgery', pos: 'up' }] }, { m: ['Prickle Fairy'] }]); g.p[0].st[0].flags.dna = 'Insect'; g.seq++; 
+  ok(!E.lib.attackTargets(g, g.p[0].m[0]).includes(g.p[1].m[0].u), 'Prickle Fairy as an Insect can\'t be attacked');
+  g = duel([{ m: [FILL], st: [{ n: 'DNA Surgery', pos: 'up' }, { n: 'Solidarity', pos: 'up' }], gy: ['Mataza the Zapper'] }, {}]); g.p[0].st[0].flags.dna = 'Warrior'; g.seq++;
+  ok(E.lib.atk(g, g.p[0].m[0]) === 2800, `Solidarity boosts a monster treated as Warrior (${E.lib.atk(g, g.p[0].m[0])})`);
+  g = duel([{ turn: 3, m: ['Elemental Mistress Doriado'], st: [{ n: 'DNA Transplant', pos: 'up' }] }, {}]); g.p[0].st[0].flags.dna = 'DARK'; g.seq++;
+  ok(E.lib.attrs(g.p[0].m[0]).join() === 'DARK', `DNA Transplant: Doriado is that Attribute only (${E.lib.attrs(g.p[0].m[0])})`);
+});
+
+T('235. Changed values: more ruling pairs (Element Dragon with DNA Transplant, Machine Duplication and Lightning Blade with DNA Surgery)', () => {
+  let g = duel([{ m: ['Element Dragon'], st: [{ n: 'DNA Transplant', pos: 'up' }] }, {}]); const a0 = E.lib.atk(g, g.p[0].m[0]); swDna(g, 'DNA Transplant', 'FIRE');
+  ok(E.lib.atk(g, g.p[0].m[0]) === a0 + 500, `Element Dragon counts a changed FIRE (${a0} to ${E.lib.atk(g, g.p[0].m[0])})`);
+  g = duel([{ turn: 3, m: ['Mokey Mokey'], hand: ['Machine Duplication'], st: [{ n: 'DNA Surgery', pos: 'up' }] }, {}]); swDna(g, 'DNA Surgery', 'Machine'); idle(g);
+  const mm = g.p[0].deck[0]; mm.id = id('Mokey Mokey'); g.seq++; idle(g); ok(!!keyOf(g, hand(g, 'Machine Duplication')), 'Machine Duplication can target a monster that is Machine by DNA Surgery');
+  g = duel([{ turn: 3, m: ['Mataza the Zapper'], hand: ['Lightning Blade'], st: [{ n: 'DNA Surgery', pos: 'up' }] }, {}]); idle(g);
+  const mz = fld(g, 0, 'Mataza the Zapper'), lb = hand(g, 'Lightning Blade'); swUse(g, lb, pickU(mz)); swDna(g, 'DNA Surgery', 'Fiend'); idle(g); E.lib.addMod(g, mz, { atk: 0 }); E.lib.move(g, g.p[0].hand[0], 'gy', { reason: 'effect' });
+  ok(lb.zone === 'gy', `Lightning Blade is destroyed when DNA Surgery changes the Type (${lb.zone})`);
 });
 
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');

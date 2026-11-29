@@ -10,7 +10,7 @@ const { pick, tgt, choose, move, destroy, ss, draw, damage, gain, pay, search, t
   stOnField, emit, forbid, stat, coin, dice, num } = L;
 
 const named = (c, ...ns) => ns.includes(name(c));
-const baseDef = c => num(D(c).def);
+const baseDef = c => L.baseDef(c);   // the original DEF now (switched by Ojama Country, Laquari...)
 // An Equip Spell: target a face-up monster that passes filter (side: 'own' for your side only), equip it at resolution.
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?', o = {}) => {
   const cands = (g, p) => (o.own ? monsOf(g, p) : fieldMons(g)).filter(m => faceUp(m) && filter(m));

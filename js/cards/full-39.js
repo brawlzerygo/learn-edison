@@ -63,7 +63,7 @@ const equipAct = (filter = () => true, text = 'Equip to which face-up monster?')
   res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && filter(t) && onField(c)) equip(g, c, t); } });
 // Gemini "attack all monsters once each" (as full-19.js), only while Gemini Summoned
 const isHarpieLady = x => isMon(x) && (named(x, 'Harpie Lady') || /name is (always )?treated as "Harpie Lady"/.test(D(x).ps || D(x).tx || ''));
-const isLS = x => isMon(x) && /Lightsworn/.test(D(x).n);
+const isLS = x => isMon(x) && /Lightsworn/.test(name(x));
 const isGB = x => /Gladiator Beast/.test(name(x));
 const face = (g, x) => x.pos === 'set' ? 'a face-down monster' : name(x);
 

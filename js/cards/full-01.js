@@ -11,7 +11,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def;
 
 /* ---------- shared helpers ---------- */
-const nm = x => D(x).n;
+const nm = x => name(x);   // the name now (Prisma, Phantom of Chaos...)
 const isGB = x => /^Gladiator Beast/.test(name(x));
 const gbMon = x => isMon(x) && isGB(x);
 const isAG = x => isMon(x) && /Ancient Gear/.test(name(x));   // Ultimate Ancient Gear Golem counts
@@ -362,7 +362,7 @@ E.addScripts({
   'Ancient Gear Gadjiltron Chimera': {
     self: { atk: (g, c) => c.flags.green ? 300 : 0 },
     effs: [
-      { type: 'trig', on: (g, ev, c) => { if (evSummoned(ev, c, ['tribute']) && ev.tribs) for (const t of ev.tribs) { const n = nm(t); if (n === 'Green Gadget') c.flags.green = true; if (n === 'Red Gadget') c.flags.red = true; if (n === 'Yellow Gadget') c.flags.yellow = true; } return false; }, res: function* () {} },
+      { type: 'trig', on: (g, ev, c) => { if (evSummoned(ev, c, ['tribute']) && ev.tribs) for (const t of ev.tribs) { const n = E.lib.was(t).name; if (n === 'Green Gadget') c.flags.green = true; if (n === 'Red Gadget') c.flags.red = true; if (n === 'Yellow Gadget') c.flags.yellow = true; } return false; }, res: function* () {} },
       { type: 'trig', mand: true, label: '500 damage', on: (g, ev, c) => c.flags.red && ev.type === 'damage' && ev.battle && ev.direct && ev.src === c && ev.p !== c.ctrl, burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } },
       { type: 'trig', loc: 'any', mand: true, label: '700 damage', on: (g, ev, c) => !!c.flags.yellow && ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.prevCtrl !== c.ctrl, burn: true, res: function* (g, c, p) { damage(g, opp(p), 700, { src: c, srcP: p }); } }] },
   'Ancient Gear Golem': { self: { piercing: true }, cont: atkLock, effs: [noSSHook] },

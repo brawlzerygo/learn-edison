@@ -140,7 +140,7 @@ E.addScripts({
   'Collected Power': { effs: [{ type: 'act', cond: g => fieldMons(g).some(faceUp) && allField(g).some(x => x.zone === 'st' && x.equipTo),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip all Equip Cards to which face-up monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const eqs = allField(g).filter(x => x.zone === 'st' && x.equipTo && x.equipTo !== t.u);
-      const bad = []; for (const x of eqs) { const from = fieldMons(g).find(m => m.u === x.equipTo); x.equipTo = t.u; if (isMon(x) && !(from && D(from).n === D(t).n)) bad.push(x); }
+      const bad = []; for (const x of eqs) { const from = fieldMons(g).find(m => m.u === x.equipTo); x.equipTo = t.u; if (isMon(x) && !(from && name(from) === name(t))) bad.push(x); }
       g.seq++; if (eqs.length) log(g, `${eqs.map(name).join(', ')} ${eqs.length > 1 ? 'were' : 'was'} equipped to ${name(t)}.`);
       if (bad.length) destroy(g, bad, { by: p, src: c }); } }] },
   'Combination Attack': (() => {
@@ -210,9 +210,9 @@ E.addScripts({
       log(g, `${PN(g, o)} can't activate ${nm} for the rest of the Duel.`); } }] },
   'Cyclon Laser': { cont: { atk: (g, src, m) => src.equipTo === m.u ? 300 : 0, grant: (g, src, m, flag) => flag === 'piercing' && src.equipTo === m.u },
     effs: [equipAct(m => named(m, 'Gradius'), 'Equip to which Gradius?')] },
-  // ENGINE: Type changes (race() reads the card data only), so this card has no effect yet.
+  // PARTIAL: DNA Surgery already face-up still wins over D. Tribe (ruling: the one resolved last should).
   'D. Tribe': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(faceUp),
-    res: function* (g, c, p) { log(g, `${PN(g, p)}'s monsters are treated as Dragons this turn (not applied by the engine yet).`); } }] },
+    res: function* (g, c, p) { for (const m of monsOf(g, p)) if (faceUp(m)) E.lib.turnFlag(g, m, 'raceTo', 'Dragon'); log(g, `${PN(g, p)}'s monsters are treated as Dragons until the End Phase.`); } }] },
   'Dancing Fairy': { effs: [{ type: 'trig', mand: true, label: 'Gain 1000 LP', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.pos === 'def',
     res: function* (g, c, p) { if (onField(c) && c.pos === 'def') gain(g, p, 1000); } }] },
   'Darkbishop Archfiend': { cont: { dieNeg: (g, src, L) => (L.t || []).some(m => m && onField(m) && faceUp(m) && m.ctrl === src.ctrl && isArchfiend(m)) ? [1, 3, 6] : null }, effs: [archCost] },
@@ -235,7 +235,7 @@ E.addScripts({
   'Delinquent Duo': { effs: [{ type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 1000, c) && g.p[opp(p)].hand.length > 0,
     cost: function* (g, c, p) { pay(g, p, 1000); },
     discards: 'opp', res: function* (g, c, p) { const o = opp(p); discardRandom(g, o, p); if (g.p[o].hand.length) yield* discardPick(g, o, 1, 'Discard 1 card of your choice', null, p); } }] },
-  'Delta Attacker': (() => { const trio = (g, p) => { const by = {}; for (const m of monsOf(g, p)) if (faceUp(m) && D(m).k === 'normal') (by[D(m).n] || (by[D(m).n] = [])).push(m); return Object.values(by).find(a => a.length >= 3) || null; };
+  'Delta Attacker': (() => { const trio = (g, p) => { const by = {}; for (const m of monsOf(g, p)) if (faceUp(m) && D(m).k === 'normal') (by[name(m)] || (by[name(m)] = [])).push(m); return Object.values(by).find(a => a.length >= 3) || null; };
     return { effs: [cleanup, { type: 'act', cond: (g, c, p) => !!trio(g, p),
       res: function* (g, c, p) { const t = trio(g, p); if (!t) return; const ms = t.slice(0, 3); for (const m of ms) turnDirect(g, m); log(g, `${ms.map(name).join(', ')} can attack directly this turn.`); } }] }; })(),
   // Levels are kept on the monster (the engine's lv() has no hook for ongoing changes); restored when Demotion leaves.

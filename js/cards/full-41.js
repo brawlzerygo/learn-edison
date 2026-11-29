@@ -87,11 +87,11 @@ E.addScripts({
 
   'Malefic Blue-Eyes White Dragon': {
     proc: { label: 'Special Summon (banish Blue-Eyes White Dragon from the Deck)',
-      cond: (g, c, p) => g.p[p].deck.some(x => named(x, 'Blue-Eyes White Dragon')) && !fieldMons(g).some(m => faceUp(m) && /^Malefic/.test(D(m).n)),
+      cond: (g, c, p) => g.p[p].deck.some(x => named(x, 'Blue-Eyes White Dragon')) && !fieldMons(g).some(m => faceUp(m) && /^Malefic/.test(name(m))),
       cost: function* (g, c, p, grp) { const [x] = yield* pick(g, p, 'Banish which Blue-Eyes White Dragon from your Deck?', g.p[p].deck.filter(x => named(x, 'Blue-Eyes White Dragon')), 1, 1, 'cost');
         if (x) { move(g, x, 'ban', { reason: 'cost', group: grp }); log(g, `${PN(g, p)} banished Blue-Eyes White Dragon from the Deck.`); } shuffleDeck(g, p); c.flags.f41proc = true; } },
     cont: { forbid: (g, src, a) => (a.type === 'attack' && a.c && a.c !== src && a.c.ctrl === src.ctrl) ||
-      (['ss', 'ns'].includes(a.type) && a.c && a.c !== src && a.c.id && /^Malefic/.test(D(a.c).n)) },
+      (['ss', 'ns'].includes(a.type) && a.c && a.c !== src && a.c.id && /^Malefic/.test(name(a.c))) },
     // PARTIAL: "destroy this card" with no face-up Field Spell is a chain link here, not instant
     effs: [lockInstall,
       { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroyed: no Field Spell',
@@ -138,7 +138,7 @@ E.addScripts({
     effs: [actNoop] },
 
   'Mass Hypnosis': { effs: [{ type: 'act',
-    cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && /^Alien/.test(D(m).n)) && freeM(g, p) >= 0 && monsOf(g, opp(p)).some(m => ctr(m, 'A') > 0),
+    cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && /^Alien/.test(name(m))) && freeM(g, p) >= 0 && monsOf(g, opp(p)).some(m => ctr(m, 'A') > 0),
     target: function* (g, c, p, L2) { const cs = monsOf(g, opp(p)).filter(m => ctr(m, 'A') > 0); yield* tgt(g, p, L2, 'Take control of which monsters with A-Counters?', cs, 1, Math.min(3, nFreeM(g, p)), 'bad'); },
     res: function* (g, c, p, L2) { if (onField(c)) { c.flags.f41turn = g.turnNo; L2.keep = true; }
       for (const t of live(L2)) if (t.ctrl !== p && ctr(t, 'A') > 0 && takeControl(g, p, t, false)) t.flags.f41hyp = true; } },
@@ -391,7 +391,7 @@ E.addScripts({
 
   'Natural Disaster': { effs: [actNoop,
     { type: 'trig', loc: 'st', mand: true, label: '500 damage',
-      on: (g, ev, c) => ev.type === 'move' && ev.destroyed && !ev.battle && ev.wasField && ev.to === 'gy' && ev.prevCtrl === opp(c.ctrl) && !!g.resolvingL && isMon(g.resolvingL.c) && /^Cloudian/.test(D(g.resolvingL.c).n),
+      on: (g, ev, c) => ev.type === 'move' && ev.destroyed && !ev.battle && ev.wasField && ev.to === 'gy' && ev.prevCtrl === opp(c.ctrl) && !!g.resolvingL && isMon(g.resolvingL.c) && /^Cloudian/.test(name(g.resolvingL.c)),
       burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
 
   // ENGINE: Synchro Summons read Tuners from the card data; the engine's own Synchro check ignores Natural Tune (scripts that
@@ -506,7 +506,7 @@ E.addScripts({
 
   'Nitro Synchron': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Draw 1 card',
     on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.reason === 'synchro' && ev.to === 'gy') c.f41syn = ev.group;
-      return ev.type === 'summon' && ev.how === 'synchro' && c.f41syn === ev.group && ev.cs.some(x => /Nitro/.test(D(x).n)); },
+      return ev.type === 'summon' && ev.how === 'synchro' && c.f41syn === ev.group && ev.cs.some(x => /Nitro/.test(name(x))); },
     res: function* (g, c, p) { c.f41syn = null; draw(g, p, 1); } }] },
 
   'No Entry!!': { effs: [{ type: 'act', cond: g => fieldMons(g).some(m => m.pos === 'atk'),

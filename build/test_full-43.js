@@ -270,7 +270,7 @@ T('Savage Colosseum: 300 LP after an attack, non-attackers destroyed in the End 
 T('Scanner copies a banished monster', () => {
   const g = duel({ board: [{ hand: [], m: ['Scanner'], turn: 2 }, { ban: ['Cyber Dragon'] }] });
   use(g, 0, 'Scanner'); settle(g);
-  const s = on(g, 0, 'Scanner');
+  const s = on(g, 0, 'Cyber Dragon');   // "this card's name is treated as the selected monster's name"
   ok(E.atk(g, s) === 2100 && E.lv(s) === 5, 'Scanner 2100 ATK Level 5');
 });
 T('Scary Moth: one Special Summon per turn', () => {

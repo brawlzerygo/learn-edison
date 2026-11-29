@@ -472,7 +472,7 @@ E.addScripts({
       grant: (g, src, c, flag) => flag === 'directAttack' && c.flags.dsc === g.turnNo,
       dmg: (g, src, p, n, o) => o && o.battle && o.direct && o.src && o.src.flags && o.src.flags.dsc === g.turnNo ? 400 : n },
     effs: [{ type: 'act', cond: (g, c, p) => DSC.every(n => monsOf(g, p).some(x => faceUp(x) && named(x, n))),
-      res: function* (g, c, p) { for (const x of monsOf(g, p)) if (faceUp(x) && DSC.includes(D(x).n)) x.flags.dsc = g.turnNo; log(g, 'The Dark Scorpions can attack directly this turn.'); } }] },
+      res: function* (g, c, p) { for (const x of monsOf(g, p)) if (faceUp(x) && DSC.includes(name(x))) x.flags.dsc = g.turnNo; log(g, 'The Dark Scorpions can attack directly this turn.'); } }] },
   'Dark Spirit of the Silent': { effs: [{ type: 'act',
     cond: (g, c, p) => !!(g.aw && g.aw.a.ctrl !== p && monsOf(g, opp(p)).some(m => faceUp(m) && m !== g.aw.a)),
     target: function* (g, c, p, L2) { L2.data.a = g.aw.a; L2.data.t = g.aw.t; L2.t = [g.aw.a]; },

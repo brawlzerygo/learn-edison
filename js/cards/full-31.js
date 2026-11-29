@@ -16,11 +16,11 @@ const noop = function* () {};
 const actNoop = { type: 'act', res: noop };
 const isOver = e => e && e.over;
 const isDH = c => /^Destiny HERO/.test(name(c));          // as seen (face-up name)
-const isDHd = c => /^Destiny HERO/.test(D(c).n);          // by its card data (hand, GY, face-down Tributes)
+const isDHd = c => /^Destiny HERO/.test(name(c));          // by its card data (hand, GY, face-down Tributes)
 const dhMon = c => isMon(c) && isDHd(c);
-const isEI = x => isMon(x) && /^Earthbound Immortal/.test(D(x).n);
+const isEI = x => isMon(x) && /^Earthbound Immortal/.test(name(x));
 const isBW = c => /^Blackwing/.test(name(c));
-const morphMon = c => isMon(c) && /Morphtronic/.test(D(c).n);
+const morphMon = c => isMon(c) && /Morphtronic/.test(name(c));
 const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const numAtk = x => D(x).atk === '?' ? null : baseAtk(x);
 function toBottom(g, x) { move(g, x, 'deckTop', { reason: 'effect' }); const d = g.p[x.owner].deck; const i = d.indexOf(x); if (i >= 0) { d.splice(i, 1); d.unshift(x); } }
@@ -195,7 +195,7 @@ E.addScripts({
       { type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: "Special Summon itself to the opponent's field",
         // not activated while King Tiger Wanghu would destroy it (ruling 3; pool wave 1, P2a)
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner
-          && !(departedAtk(g, c) <= 1400 && allField(g).some(x => faceUp(x) && D(x).n === 'King Tiger Wanghu' && !negd(g, x))),
+          && !(departedAtk(g, c) <= 1400 && allField(g).some(x => faceUp(x) && E.lib.effName(x) === 'King Tiger Wanghu' && !negd(g, x))),
         res: function* (g, c, p) { if (c.zone !== 'gy' || freeM(g, opp(p)) < 0) return; if (ss(g, opp(p), c, 'atk')) log(g, `Destiny HERO - Departed went to ${PN(g, opp(p))}'s side of the field.`); } },
       { type: 'trig', loc: 'gy', mand: true, label: 'Banish this card',
         on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && ['hand', 'deck'].includes(ev.from) && ev.reason !== 'cost' && !!g.resolvingL,
@@ -540,7 +540,7 @@ E.addScripts({
   // Normal Summon or Set only while you control a Flamvell monster to Tribute.
   // PARTIAL: the Tribute itself isn't limited to the Flamvell (tributeCands has no per-summon filter).
   'Flamvell Commando': {
-    cont: { loc: 'hand', forbid: (g, src, a) => (a.type === 'ns' || a.type === 'set') && a.c === src && !monsOf(g, src.owner).some(x => /^Flamvell/.test(D(x).n)) },
+    cont: { loc: 'hand', forbid: (g, src, a) => (a.type === 'ns' || a.type === 'set') && a.c === src && !monsOf(g, src.owner).some(x => /^Flamvell/.test(name(x))) },
     effs: [lockEff,
       { type: 'ign', opt: true, label: 'Banish a 200 DEF monster: damage equal to its ATK',
         cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && D(x).def != null && num(D(x).def) === 200 && D(x).def !== '?'),

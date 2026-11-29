@@ -39,7 +39,7 @@ function spellRoom(c) {
 }
 // Synchro Summons with material rules the engine's reader doesn't know (as batch-2.js).
 function synMats(g, p, sx, o) {
-  const mons = monsOf(g, p).filter(c => faceUp(c) && !(D(c).n === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
+  const mons = monsOf(g, p).filter(c => faceUp(c) && !(E.lib.effName(c) === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
   const Lv = lv(sx), out = [], n = mons.length;
   for (let mask = 1; mask < (1 << n) && out.length < 12; mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 2) continue;
@@ -115,7 +115,7 @@ E.addScripts({
       res: function* (g, c, p) { if (!onField(c)) return; const h = (yield* E.lib.flips(g, p))[0]; c.flags.lbOff = !h; if (!h) log(g, 'Light Barrier is negated until the next Standby Phase.'); } },
     { type: 'trig', loc: 'fz', on: (g, ev, c) => { (g.lightBarrier || (g.lightBarrier = [false, false]))[c.ctrl] = faceUp(c) && !c.flags.lbOff; return false; }, res: function* () {} },
     { type: 'trig', loc: 'fz', mand: true, label: 'Gain LP',
-      on: (g, ev, c) => !c.flags.lbOff && ev.type === 'move' && ev.battle && ev.destroyed && ev.prevCtrl !== c.ctrl && !!ev.killer && /^Arcana Force/.test(D(ev.killer).n) && (onField(ev.killer) ? ev.killer.ctrl : ev.killer.owner) === c.ctrl,
+      on: (g, ev, c) => !c.flags.lbOff && ev.type === 'move' && ev.battle && ev.destroyed && ev.prevCtrl !== c.ctrl && !!ev.killer && /^Arcana Force/.test(name(ev.killer)) && (onField(ev.killer) ? ev.killer.ctrl : ev.killer.owner) === c.ctrl,
       res: function* (g, c, p, L2) { gain(g, p, num(D(L2.ev.c).atk)); } }] },
   // PARTIAL: while it is face-up, a LIGHT Normal Monster that needs 2 Tributes can be Tribute Summoned with 1, but the
   // engine lets any one monster be that Tribute (not only this card).
@@ -153,7 +153,7 @@ E.addScripts({
   'Light Spiral': { effs: [noop,
     { type: 'trig', loc: 'st', mand: true, label: 'Banish the top card of their Deck',
       on: (g, ev, c) => { if (ev.type !== 'move' || ev.from !== 'deck' || ev.to !== 'gy' || ev.c.owner !== c.ctrl || c.flags.lspGrp === ev.group) return false;
-        const rl = g.resolvingL; if (!(g.lsMill || (rl && rl.c && isMon(rl.c) && /Lightsworn/.test(D(rl.c).n)))) return false; c.flags.lspGrp = ev.group; return true; },
+        const rl = g.resolvingL; if (!(g.lsMill || (rl && rl.c && isMon(rl.c) && /Lightsworn/.test(name(rl.c))))) return false; c.flags.lspGrp = ev.group; return true; },
       res: function* (g, c, p) { const d = g.p[opp(p)].deck; if (!d.length) return; const x = d[d.length - 1]; move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${name(x)} was banished from the top of ${PN(g, opp(p))}'s Deck.`); } }] },
   // Junk Counters are placed as it happens (Continuous Effect, no chain), 2 per destruction however many Machines.
   'Machine Assembly Line': { cont: { atk: (g, src, c) => faceUp(c) && race(c) === 'Machine' ? 200 : 0 },
@@ -360,8 +360,8 @@ E.addScripts({
   // The Mask of Remnants is only equipped here; taking control is that card's own effect.
   'Masked Beast Des Gardius': {
     proc: { label: 'Special Summon (Tribute 2, incl. Grand Tiki Elder or Melchid)',
-      cond: (g, c, p) => monsOf(g, p).length >= 2 && monsOf(g, p).some(x => ['Grand Tiki Elder', 'Melchid the Four-Face Beast'].includes(D(x).n)),
-      cost: function* (g, c, p, grp) { const key = monsOf(g, p).filter(x => ['Grand Tiki Elder', 'Melchid the Four-Face Beast'].includes(D(x).n));
+      cond: (g, c, p) => monsOf(g, p).length >= 2 && monsOf(g, p).some(x => ['Grand Tiki Elder', 'Melchid the Four-Face Beast'].includes(name(x))),
+      cost: function* (g, c, p, grp) { const key = monsOf(g, p).filter(x => ['Grand Tiki Elder', 'Melchid the Four-Face Beast'].includes(name(x)));
         const [a] = yield* pick(g, p, 'Tribute Grand Tiki Elder or Melchid the Four-Face Beast', key, 1, 1, 'cost');
         const [b] = yield* pick(g, p, 'Tribute 1 more monster', E.lib.tribPool(g, p).filter(x => x !== a), 1, 1, 'cost');
         for (const x of [a, b]) if (x) move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${[a, b].filter(Boolean).map(x => D(x).n).join(' and ')}.`); } },
@@ -398,7 +398,7 @@ E.addScripts({
     // ENGINE: a Spell/Trap's continuous effects (cont) can't be negated, so those still apply.
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, false);
       addRule(g, (g2, a) => a.type === 'activate' && a.c && isTrap(a.c) && D(a.c).sub === 'Continuous', { end: g.turnNo }); log(g, 'Continuous Trap Cards are negated this turn.'); } }] },
-  'Metal Dragon': { mats: [Object.assign(x => ['Steel Ogre Grotto 1', 'Steel Ogre Grotto #1'].includes(D(x).n), { named: true }), x => named(x, 'Lesser Dragon')], effs: [] },   // exact names (Edison and Goat spellings), a named material (fixer E4d)
+  'Metal Dragon': { mats: [Object.assign(x => ['Steel Ogre Grotto 1', 'Steel Ogre Grotto #1'].includes(name(x)), { named: true }), x => named(x, 'Lesser Dragon')], effs: [] },   // exact names (Edison and Goat spellings), a named material (fixer E4d)
   'Metal Shooter': { self: { atk: (g, c) => 800 * ctr(c, 'shooter'),
       replaceDestroy: (g, c, o) => { if (o.battle || o.rule || ctr(c, 'shooter') < 1) return false; addCtr(g, c, 'shooter', -1); log(g, `Metal Shooter removed a counter instead (${ctr(c, 'shooter')} left).`); return true; } },
     effs: [{ type: 'trig', mand: true, label: 'Place 2 counters', on: (g, ev, c) => evSummoned(ev, c, ['normal', 'tribute']),

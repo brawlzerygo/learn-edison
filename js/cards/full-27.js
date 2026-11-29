@@ -144,10 +144,10 @@ E.addScripts({
       else log(g, 'Nothing happened.'); } }] },
   'Sanga of the Thunder': { effs: guardian },
   'Sanwitch': { effs: [] }, // Fusion Monster with no effect ("Sangan" + "Witch of the Black Forest" read from its text)
-  // ENGINE: no Attribute override, so the chosen Attribute is only noted and logged (attr() still reads the card data).
-  'Scroll of Bewitchment': { effs: [equipAct(() => true, 'Equip Scroll of Bewitchment to which monster?', {
+  // the equipped monster's Attribute becomes the chosen one (cont.attr)
+  'Scroll of Bewitchment': { cont: { attr: (g, src, c) => (src.equipTo === c.u && src.flags.f27attr) || null }, effs: [equipAct(() => true, 'Equip Scroll of Bewitchment to which monster?', {
     pre: function* (g, c, p, L2) { const A = ['DARK', 'LIGHT', 'EARTH', 'WATER', 'FIRE', 'WIND']; L2.data.attr = A[yield* choose(g, p, 'Select 1 Attribute', A)]; },
-    post: (g, c, p, L2, t) => { c.flags.f27attr = L2.data.attr; log(g, `${name(t)} is treated as ${L2.data.attr} (Scroll of Bewitchment).`); } })] },
+    post: (g, c, p, L2, t) => { c.flags.f27attr = L2.data.attr; g.seq++; log(g, `${name(t)} is treated as ${L2.data.attr} (Scroll of Bewitchment).`); } })] },
   // PARTIAL: the face-down cards are shown in the log (both players see the log), not only to the activating player.
   'Seal of the Ancients': { effs: [{ type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 1000, c),
     cost: function* (g, c, p) { pay(g, p, 1000); },
@@ -352,7 +352,7 @@ E.addScripts({
         burn: true, res: function* (g, c, p, L2) { const n = Math.floor((L2.ev.snap.def || 0) / 2); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   // The Gaia monsters you control inflict piercing damage; Gaia the Dragon Champion's piercing damage draws 2, then discards 1.
   'Spiral Spear Strike': {
-    cont: { grant: (g, src, c, flag) => flag === 'piercing' && c.zone === 'm' && c.ctrl === src.ctrl && ['Gaia The Fierce Knight', 'Swift Gaia the Fierce Knight', 'Gaia the Dragon Champion'].includes(D(c).n) },
+    cont: { grant: (g, src, c, flag) => flag === 'piercing' && c.zone === 'm' && c.ctrl === src.ctrl && ['Gaia The Fierce Knight', 'Swift Gaia the Fierce Knight', 'Gaia the Dragon Champion'].includes(name(c)) },
     effs: [actNoop, { type: 'trig', loc: 'st', mand: true, label: 'Draw 2, then discard 1',
       on: (g, ev, c) => ev.type === 'damage' && ev.battle && !!ev.src && ev.src.ctrl === c.ctrl && ev.p !== c.ctrl && named(ev.src, 'Gaia the Dragon Champion') && !!g.battle && !!g.battle.t && g.battle.t.pos !== 'atk',
       discards: 'self', res: function* (g, c, p) { draw(g, p, 2); const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } } }] },

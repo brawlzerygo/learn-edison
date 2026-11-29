@@ -14,8 +14,8 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const noop = function* () {};
 const named = (c, n) => name(c) === n;
 const txt = c => { const d = D(c); return d.ps && !/^No (?:Edison|rulings)/.test(d.ps) ? d.ps : d.tx || ''; };
-const isGK = c => isMon(c) && /^Gravekeeper's/.test(D(c).n);
-const isEH = c => isMon(c) && /^Elemental HERO/.test(D(c).n);
+const isGK = c => isMon(c) && /^Gravekeeper's/.test(name(c));
+const isEH = c => isMon(c) && /^Elemental HERO/.test(name(c));
 const isSixSam = c => isMon(c) && /Six Samurai/.test(name(c));
 const SPECIAL = ['special', 'synchro', 'fusion', 'ritual'];
 // a Normal Spell is face-up on the field while it resolves (Elegant Egotist, Level Up!)
@@ -23,8 +23,8 @@ const resolving = (g, p, n) => stOf(g, p).some(x => faceUp(x) && named(x, n));
 // "Harpie Lady": the three numbered Harpie Ladies and Cyber Harpie Lady always, Harpie Queen on the field or in the GY.
 // ENGINE: name() can't be changed by a script, so cards in other files that ask for "Harpie Lady" don't see these.
 const HL = ['Harpie Lady', 'Harpie Lady 1', 'Harpie Lady 2', 'Harpie Lady 3', 'Cyber Harpie Lady'];
-const isHL = c => HL.includes(D(c).n) || (named(c, 'Harpie Queen') && (onField(c) || c.zone === 'gy'));
-const isHarpie = c => isMon(c) && /Harpie/.test(D(c).n);
+const isHL = c => HL.includes(name(c)) || (named(c, 'Harpie Queen') && (onField(c) || c.zone === 'gy'));
+const isHarpie = c => isMon(c) && /Harpie/.test(name(c));
 const isFlipMon = c => /Flip/.test(D(c).ab || '') || /^(?:①\s*)?FLIP:/m.test(D(c).tx || '');
 // Equip Spells
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?') => ({ type: 'act',
@@ -168,7 +168,7 @@ E.addScripts({
     { type: 'trig', loc: 'any', on: (g, ev) => { if (ev.type === 'phase' && ev.ph === 'standby' && g.f09skip && g.f09skip[ev.tp]) { g.f09skip[ev.tp] = false; g.noBP[ev.tp] = true; } return false; }, res: noop }] },
   // Its ATK becomes twice the highest original ATK among its Tributes (set as it is summoned, no chain link).
   'Great Maju Garzett': { effs: [{ type: 'trig', on: (g, ev, c) => {
-    if (evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length) { const a = Math.max(...ev.tribs.map(t => num(D(t).atk))); c.flags.baseAtk = 2 * a; c.flags.ownBaseAtk = true; g.seq++; log(g, `Great Maju Garzett's ATK became ${2 * a}.`); }
+    if (evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length) { const a = Math.max(...ev.tribs.map(t => E.lib.was(t).batk)); c.flags.baseAtk = 2 * a; c.flags.ownBaseAtk = true; g.seq++; log(g, `Great Maju Garzett's ATK became ${2 * a}.`); }
     return false; }, res: noop }] },
   'Great Moth': { effs: [lockInstall],
     proc: { label: 'Special Summon (Tribute Petit Moth in its Cocoon)',
@@ -189,7 +189,7 @@ E.addScripts({
     { type: 'trig', when: true, label: 'Switch the original ATK and DEF of an EARTH monster', on: (g, ev, c) => evSummoned(ev, c, ['flip']),
       cond: g => fieldMons(g).some(x => faceUp(x) && E.lib.isAttr(x, 'EARTH')),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Switch the original ATK and DEF of which EARTH monster?', fieldMons(g).filter(x => faceUp(x) && E.lib.isAttr(x, 'EARTH')), 1, 1, 'good'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || E.lib.notAttr(t, 'EARTH')) return; const a = baseAtk(t), d = num(D(t).def);
+      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || E.lib.notAttr(t, 'EARTH')) return; const a = baseAtk(t), d = E.lib.baseDef(t);
         addMod(g, t, { atk: d - a, def: a - d, end: true }); log(g, `${name(t)}'s original ATK and DEF were switched.`); } }] },
   // PARTIAL: Normal Draws are told apart by the Draw Phase (an effect draw in the Draw Phase isn't counted).
   'Greed': { effs: [{ type: 'act', res: function* (g, c) { c.flags.greed = [0, 0]; g.seq++; } },
@@ -307,12 +307,10 @@ E.addScripts({
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Hero Kid')),
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => named(x, 'Hero Kid')); const n = Math.min(cs.length, 5 - monsOf(g, p).length); if (n <= 0) return;
       const xs = yield* pick(g, p, 'Special Summon any number of Hero Kid from your Deck', cs, 1, n, 'good'); for (const x of xs) ss(g, p, x, 'def'); shuffleDeck(g, p); } }] },
-  // ENGINE: name() can't be changed by a script, so the target's name stays the same (only the Deck to GY part is done).
-  // PARTIAL / ENGINE: name() can't be changed by a script (build/ENGINE_TODO.md), so the new name is only logged and kept in
-  // c.flags.f09mask; cards that check names still see the original one.
+  // "that target's name becomes the sent monster's name, until the End Phase": read by name() (flags.prismaName, as Prisma).
   'Hero Mask': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(faceUp),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which face-up monster?', monsOf(g, p).filter(faceUp), 1, 1, 'good'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; const x = yield* search(g, p, isEH, 'Send an Elemental HERO from your Deck to the GY', 'gy'); if (x && t && faceUp(t)) { t.flags.f09mask = D(x).n; log(g, `${name(t)} is treated as ${D(x).n} until the End Phase.`); } } }] },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; const x = yield* search(g, p, isEH, 'Send an Elemental HERO from your Deck to the GY', 'gy'); if (x && t && faceUp(t)) { const was = name(t); E.lib.turnFlag(g, t, 'prismaName', name(x)); log(g, `${was}'s name became ${name(x)} until the End Phase.`); } } }] },
   'Hero Medal': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Shuffle it into the Deck and draw 1',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && !ev.battle && ev.to === 'gy' && ev.snap && ev.snap.pos === 'set' && ev.by === opp(c.owner),
     res: function* (g, c, p) { if (c.zone === 'gy') { move(g, c, 'deck', { reason: 'effect' }); log(g, 'Hero Medal was shuffled into the Deck.'); } draw(g, p, 1); } }] },

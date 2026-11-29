@@ -119,6 +119,13 @@ function name(c) { const d = D(c); if (onField(c) && faceUp(c)) { const ng = () 
   } else if (d.n === 'Cyber Dragon Zwei' && c.zone === 'gy') return 'Cyber Dragon';
   else if (d.n === 'The Lady in Wight' && c.zone === 'gy') return 'Skull Servant';   // "while it is in the GY" (pool wave 1, P2c, edison-h21)
   return d.n; }
+/* The card whose hardcoded effects c has (2026-11-28 changed-value sweep): a monster that copied another's effects (Phantom of Chaos) has
+ that card's; otherwise its own printed card. For checks keyed on "this card's effect" (piercing, battle damage, attack limits...); checks
+ for a card *named* X read name(c). */
+const effName = c => (c && c.zone === 'm' && c.pos !== 'set' && c.flags.copyEffs) || D(c).n;
+/* A card that left the field (Tributed, sent): its facts as they were there (Strong Wind Dragon, Super Rejuvenation and Voltanis rulings:
+ a monster treated as a Dragon/Fairy by DNA Surgery still counts once Tributed). On the field or never there: its facts now. */
+const was = c => (!onField(c) && c.left) || { name: name(c), race: race(c), attr: attr(c), attrs: attrs(c), batk: baseAtk(c) };
 // does c carry name n? (its current name, or the one its text always gives it: Harpie Lady 1 is a "Harpie Lady", A Legendary Ocean is "Umi")
 const nameIs = (c, n) => name(c) === n || nameOff(c) === n;
 /* An "Archfiend" card: the word in its name, or "(This card is always treated as an "Archfiend" card.)" (Summoned Skull, Axe of Despair,
@@ -140,14 +147,14 @@ function typeOver(c, k) {
   const g = c && c.g; if (!g || TYPEDEPTH || !c.id || !isMonD(D(c)) && !isTrapMon(c)) return null;
   TYPEDEPTH++; try { let v = null; for (const [s, ct] of statics(g)) if (ct[k]) { const r = ct[k](g, s, c); if (r) v = r; } return v; } finally { TYPEDEPTH--; }
 }
-const attr = c => typeOver(c, 'attr') || (isTrapMon(c) && c.flags.trapMon.a) || D(c).a || '';
+const attr = c => typeOver(c, 'attr') || (c && c.flags && c.flags.attrTo) || (isTrapMon(c) && c.flags.trapMon.a) || D(c).a || '';
 /* Attributes a monster has now (2026-11-28 audit, E4b): its own, plus "while face-up on the field, this card is also X" (self.alsoAttr:
  Light and Darkness Dragon, Dark Simorgh; a continuous effect, so not while negated). isAttr(c, 'X'): it is X; notAttr(c, 'X'): a "non-X"
  monster, one with an Attribute other than X (Ally of Justice Catastor destroys Dark Simorgh: its ruling 3). Read by every literal Attribute
  check in the engine and the card files (codemod). */
 function attrs(c) { const a = attr(c); const sc = c && SC(c), g = c && c.g, also = sc && sc.self && sc.self.alsoAttr;
   // a list (Doriado, Electrum: also WIND, WATER, FIRE, EARTH) stops once another effect changes their Attribute (Doriado ruling 4)
-  if (also && g && c.zone === 'm' && faceUp(c) && !negd(g, c) && !(Array.isArray(also) && typeOver(c, 'attr'))) { const out = [a, ...[].concat(also).filter(x => x !== a)]; return out; }
+  if (also && g && c.zone === 'm' && faceUp(c) && !negd(g, c) && !(Array.isArray(also) && (typeOver(c, 'attr') || c.flags.attrTo))) { const out = [a, ...[].concat(also).filter(x => x !== a)]; return out; }
   return [a]; }
 const isAttr = (c, A) => !!c && attrs(c).includes(A);
 const notAttr = (c, A) => !!c && attrs(c).some(a => a !== A);
@@ -439,7 +446,7 @@ function stat(g, c, which) { // current ATK or DEF
   }
   if (!neg) {
     if (nm === 'Colossal Fighter' && which === 'atk') es.push({ t: tc, add: 100 * allCards(g, 'gy').filter(x => isMon(x) && race(x) === 'Warrior').length });
-    if (nm === 'Elemental HERO Absolute Zero' && which === 'atk') es.push({ t: tc, add: 500 * fieldMons(g).filter(x => faceUp(x) && isAttr(x, 'WATER') && D(x).n !== 'Elemental HERO Absolute Zero').length });   // no other Absolute Zero (archive)
+    if (nm === 'Elemental HERO Absolute Zero' && which === 'atk') es.push({ t: tc, add: 500 * fieldMons(g).filter(x => faceUp(x) && isAttr(x, 'WATER') && name(x) !== 'Elemental HERO Absolute Zero').length });   // no other Absolute Zero (archive)
     if (nm === 'Tragoedia') es.push({ t: tc, add: 600 * g.p[c.ctrl].hand.length });
   }
   for (const m of c.mods) { if (m.base != null || (m.own && neg) || (m.calc && !g.calcNow)) continue; const t = m.t || 0;
@@ -492,7 +499,7 @@ function detach(g, c) {
   else if (c.zone === 'fz') { if (g.p[c.ctrl].fz === c) g.p[c.ctrl].fz = null; }
   else if (g.p[c.owner][c.zone]) { const a = g.p[c.owner][c.zone]; const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); }
 }
-function snap(g, c) { return { effMon: isEffectMon(c), name: name(c), batk: baseAtk(c), atk: onField(c) ? stat(g, c, 'atk') : baseAtk(c), def: onField(c) ? stat(g, c, 'def') : num(D(c).def), attr: attr(c), lv: lv(c), race: race(c), pos: c.pos, ctrl: c.ctrl, faceUp: faceUp(c), mon: isMon(c), negd: onField(c) && faceUp(c) ? negd(g, c) : false, equipTo: c.equipTo || null, flags: c.flags }; }
+function snap(g, c) { return { effMon: isEffectMon(c), name: name(c), batk: baseAtk(c), atk: onField(c) ? stat(g, c, 'atk') : baseAtk(c), def: onField(c) ? stat(g, c, 'def') : num(D(c).def), attr: attr(c), attrs: attrs(c), lv: lv(c), race: race(c), pos: c.pos, ctrl: c.ctrl, faceUp: faceUp(c), mon: isMon(c), negd: onField(c) && faceUp(c) ? negd(g, c) : false, equipTo: c.equipTo || null, flags: c.flags }; }
 /* Move a card. to: hand, deck (shuffled in), deckTop, gy, ban, extra, m, st, fz. o: {reason, by (player), destroyed, battle, killer, ctrl, pos, zi, group, faceDown} */
 function move(g, c, to, o = {}) {
   // who moves it: an effect move carries the player whose effect it is, the resolving link's controller (or the player paying a cost),
@@ -512,6 +519,7 @@ function move(g, c, to, o = {}) {
   if (to === 'hand' && !o._hw) { const r = move(g, c, to, { ...o, _hw: true }); if (g.resolvingL) (g.hwPend || (g.hwPend = [])).push(c.owner); else handWin(g, c.owner); return r; }
   const from = c.zone, wasField = onField(c), s = wasField ? snap(g, c) : null, prevCtrl = c.ctrl;
   if (from === 'gone') return null;
+  c.left = s && { name: s.name, race: s.race, attr: s.attr, attrs: s.attrs, batk: s.batk };   // read by was()
   // an effect can't move a face-up monster unaffected by it (bounce, banish, send: Deepsea Warrior rulings, Wildheart and Return from the
   // Different Dimension; pool wave 1, P1a). Destructions passed destroy()'s own check; costs, rules and battle aren't effects.
   if (o.reason === 'effect' && !o.destroyed && !o.rule && from === 'm' && faceUp(c) && (o.src ? unaffBy(g, c, o.src, o.by) : unaffNow(g, c))) { log(g, `${name(c)} is unaffected.`); return null; }
@@ -768,7 +776,7 @@ function dropOwnWhenNegated(g) {
  Effect Monster"); once none applies, the ones it gave go back to Normal Monsters. Run on every event, like dropOwnWhenNegated. */
 function raptinusSweep(g) {
   const ms = fieldMons(g); let on = null;
-  for (const x of ms) if (D(x).n === 'Superalloy Beast Raptinus' && faceUp(x)) { if (on === null) on = false; if (!negd(g, x)) { on = true; break; } }
+  for (const x of ms) if (effName(x) === 'Superalloy Beast Raptinus' && faceUp(x)) { if (on === null) on = false; if (!negd(g, x)) { on = true; break; } }
   for (const x of ms) { if (!isGemini(x)) continue; if (on && faceUp(x) && !x.flags.gemini) x.flags.gemini = 'rap'; else if (!on && x.flags.gemini === 'rap') x.flags.gemini = false; }
 }
 const TM_RE = /\(([A-Za-z -]+?)(?:-Type)?\/(DARK|LIGHT|EARTH|WATER|FIRE|WIND|DIVINE)\/Level (\d+)\/ATK (\d+|\?)\/DEF (\d+|\?)\)/i;
@@ -1282,8 +1290,8 @@ function cantBattleDestroy(g, c) {
   if (!neg && (n === 'Spirit Reaper' || n === 'Blackwing Armor Master')) return true;
   if (has(g, c, 'noBattleDestroy')) return true;
   if (g.p[c.ctrl].noBattleDestroy === g.turnNo) return true;   // Waboku: the player's monsters this turn
-  if (isFrog(c) && D(c).n !== 'Frog the Jam' && fieldMons(g).some(x => faceUp(x) && D(x).n === 'Substitoad' && !negd(g, x))) return true;   // both players' Frogs (site ruling)
-  if (isBW(c) && g.tp !== c.ctrl && !g.silverwindUsed[c.ctrl] && monsOf(g, c.ctrl).some(x => faceUp(x) && D(x).n === 'Blackwing - Silverwind the Ascendant' && !negd(g, x))) { g.silverwindUsed[c.ctrl] = true; return true; }
+  if (isFrog(c) && name(c) !== 'Frog the Jam' && fieldMons(g).some(x => faceUp(x) && effName(x) === 'Substitoad' && !negd(g, x))) return true;   // both players' Frogs (site ruling)
+  if (isBW(c) && g.tp !== c.ctrl && !g.silverwindUsed[c.ctrl] && monsOf(g, c.ctrl).some(x => faceUp(x) && effName(x) === 'Blackwing - Silverwind the Ascendant' && !negd(g, x))) { g.silverwindUsed[c.ctrl] = true; return true; }
   return false;
 }
 /* Position choice (2026-11-27, a player report: "you can't choose the position of the monster you are Special Summoning"): with cfg.askPos
@@ -1664,7 +1672,7 @@ function matRules(c) {
   if (nl) r.push((sx, mats, me) => mats.every(m => m === me || lv(m) !== +nl[1]));
   const v = r.length ? (sx, mats, me, g) => r.every(f => f(sx, mats, me, g)) : null; MATRULE.set(d.id, v); return v;
 }
-const isQuickdraw = c => D(c).n === 'Quickdraw Synchron';
+const isQuickdraw = c => effName(c) === 'Quickdraw Synchron';
 // are these materials legal for this Synchro? (the Synchro's material line, and every material's own rules); line: false checks the
 // material rules only (a script's own procedure reads the line itself: batch-2 synMats, batch-3 synSets...)
 /* A Tuner right now: its card says so, or a Gemini Summoned Tuned Magician ("is treated as a Tuner", not negated: edison-12). */
@@ -1687,12 +1695,12 @@ const monCap = (g, p) => statics(g).reduce((m, [s, ct]) => ct.monCap ? Math.min(
 // do these materials' Levels add up to L? Tuningware may count as Level 2 for a Synchro Summon (its text; pool wave 1, pass 2)
 function lvSum(g, mats, L) {
   let sums = [0];
-  for (const c of mats) { const ls = D(c).n === 'Tuningware' && !(faceUp(c) && negd(g, c)) && lv(c) !== 2 ? [lv(c), 2] : [lv(c)]; sums = [...new Set(sums.flatMap(s => ls.map(l => s + l)))]; }
+  for (const c of mats) { const ls = effName(c) === 'Tuningware' && !(faceUp(c) && negd(g, c)) && lv(c) !== 2 ? [lv(c), 2] : [lv(c)]; sums = [...new Set(sums.flatMap(s => ls.map(l => s + l)))]; }
   return sums.includes(L);
 }
 function synCombos(g, p, sx) {
   const d = D(sx); if (d.k !== 'synchro') return [];
-  const mons = monsOf(g, p).filter(c => faceUp(c) && !(D(c).n === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
+  const mons = monsOf(g, p).filter(c => faceUp(c) && !(effName(c) === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
   const out = [], n = mons.length, L = num(d.lv), cap = monCap(g, p), have = monsOf(g, p).length;
   for (let mask = 1; mask < (1 << n); mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 2) continue;
@@ -1710,7 +1718,7 @@ const isGemini = c => { let v = GEMM.get(c.id); if (v === undefined) { v = /trea
  cfPool lists who may be used; cfCombos says whether a summon is possible (one sample combination). */
 function cfPool(g, p, fx) {
   const n = D(fx).n, okMat = c => D(c).k !== 'token' && (faceUp(c) || c.ctrl === p) && !/can(?:'t|not) be used as(?: a)? Fusion Material/i.test(D(c).ps || D(c).tx || '');
-  if (n === 'Chimeratech Fortress Dragon') { const all = fieldMons(g).filter(okMat).filter(c => c.ctrl === p || monsOf(g, p).length + 1 <= monCap(g, p)); return { first: all.filter(c => D(c).n === 'Cyber Dragon'), rest: all.filter(c => race(c) === 'Machine'), restMin: 1, restMax: 99 }; }
+  if (n === 'Chimeratech Fortress Dragon') { const all = fieldMons(g).filter(okMat).filter(c => c.ctrl === p || monsOf(g, p).length + 1 <= monCap(g, p)); return { first: all.filter(c => name(c) === 'Cyber Dragon'), rest: all.filter(c => race(c) === 'Machine'), restMin: 1, restMax: 99 }; }
   if (n === 'Superalloy Beast Raptinus') { const gem = monsOf(g, p).filter(c => okMat(c) && isGemini(c)); return { first: gem, rest: gem, restMin: 1, restMax: 1 }; }
   return null;
 }
@@ -2286,7 +2294,7 @@ function* normalSummon(g, p, c, set, o = {}) {
   if (tribs.length) log(g, `${PN(g, p)} Tributed ${tribs.map(x => x.snapName || D(x).n).join(', ')}.`);
   if (o.byEffect) { if (o.consume) g.ns[p]++; }
   else if (xNS) { const ct = statics(g).find(([s2]) => s2 === xNS); if (ct && ct[1].extraNS.use) ct[1].extraNS.use(g, xNS, p, c); }
-  else if (!set && g.frogNS[p] && isFrog(c) && !['Swap Frog', 'Frog the Jam'].includes(D(c).n)) g.frogNS[p] = false; else g.ns[p]++;
+  else if (!set && g.frogNS[p] && isFrog(c) && !['Swap Frog', 'Frog the Jam'].includes(name(c))) g.frogNS[p] = false; else g.ns[p]++;
   const zi = freeM(g, p); if (zi < 0) return;
   const defUp = !!c.flags.nsDef; c.flags.nsDef = false;
   move(g, c, 'm', { ctrl: p, pos: set ? 'set' : defUp ? 'def' : 'atk', reason: set ? 'set' : 'summon', group });
@@ -2458,7 +2466,7 @@ function idleOpts(g) {
     if (!isMon(c)) continue;
     const nsOk = canNormal(c, 'ns', g, p), setOk = canNormal(c, 'set', g, p);
     // Swap Frog's extra Normal Summon is for a Frog's Summon only, never a Set (site rulings)
-    const frogX = (g.frogNS[p] && isFrog(c) && !['Swap Frog', 'Frog the Jam'].includes(D(c).n)) || (nsOk && !!extraNSBy(g, p, c));
+    const frogX = (g.frogNS[p] && isFrog(c) && !['Swap Frog', 'Frog the Jam'].includes(name(c))) || (nsOk && !!extraNSBy(g, p, c));
     if ((nsOk || setOk) && (g.ns[p] < 1 || frogX)) {
       const cands = tribOkFor(g, c, tributeCands(g, p)), fits = alts => alts.some(n => tribTotal(g, cands, c) >= n && (n > 0 || freeM(g, p) >= 0));
       const altsN = tribNeed(g, p, c), altsS = tribNeed(g, p, c, true);
@@ -2574,13 +2582,13 @@ function canAttack(g, c) {
 function directStill(g, a) { a.attacks--; try { return attackTargets(g, a).includes('d'); } finally { a.attacks++; } }
 function attackTargets(g, c) {
   const opp = monsOf(g, 1 - g.tp);
-  const dupe = opp.filter(x => faceUp(x) && D(x).n === 'Dupe Frog' && !negd(g, x));
+  const dupe = opp.filter(x => faceUp(x) && effName(x) === 'Dupe Frog' && !negd(g, x));
   const aok = selfFn(g, c, 'attackOk');
   // "can only attack this monster" (cont.attackOnly: Ring of Magnetism) beats "can't be attacked" locks on it (Ring site ruling: Toon and
   // direct attackers too; Amazoness Tiger, Marauding Captain, Bone Tower, Volcanic Doomfire rulings). Not for an attacker or an equipped
   // monster unaffected by the card; a Marauding Captain another Captain covers can't be attacked even so (Captain ruling 4).
   const only = attackOnly(g, c, opp);
-  if (only) return only.filter(t => !(D(t).n === 'Marauding Captain' && opp.some(x => x !== t && faceUp(x) && D(x).n === 'Marauding Captain' && !negd(g, x))) && (!aok || aok(g, c, t))).map(t => t.u);
+  if (only) return only.filter(t => !(effName(t) === 'Marauding Captain' && opp.some(x => x !== t && faceUp(x) && effName(x) === 'Marauding Captain' && !negd(g, x))) && (!aok || aok(g, c, t))).map(t => t.u);
   const targetable = opp.filter(t => !(faceUp(t) ? has(g, t, 'noAttackTarget') : has(g, t, 'noAttackTargetSet')) && (!aok || aok(g, c, t)));
   // "can't target any monsters for attacks, except this one": with two face-up Dupe Frogs, each excepts only itself, so none can be attacked (pass2 edison-04)
   const out = (dupe.length === 1 ? dupe : dupe.length ? [] : targetable).map(t => t.u);
@@ -2588,7 +2596,7 @@ function attackTargets(g, c) {
   // your opponent from attacking you directly" (self.openDirect: The Legendary Fisherman under Umi, Guardian Kay'est) doesn't count; any
   // other untargetable monster still blocks it (two Marauding Captains or Solar Flare Dragons: rulings; EDOPro IGNORE_BATTLE_TARGET;
   // pool wave 1, P1b, goat-h05 and edison-h15)
-  if (opp.every(t => faceUp(t) && has(g, t, 'openDirect')) || (D(c).n === 'Unifrog' && !negd(g, c)) || has(g, c, 'directAttack')) out.push('d');
+  if (opp.every(t => faceUp(t) && has(g, t, 'openDirect')) || (effName(c) === 'Unifrog' && !negd(g, c)) || has(g, c, 'directAttack')) out.push('d');
   if (has(g, c, 'noDirect')) return out.filter(x => x !== 'd');   // "cannot attack directly" (Zombyra the Dark, even with a direct-attack grant: goat-04)
   // "can only attack directly" (self.directOnly: Inaba White Rabbit); once a card stops the direct attack, it attacks monsters (Marshmallon
   // Glasses ruling 8; pool wave 1, pass 2)
@@ -2735,9 +2743,9 @@ function* damageStep(g, a, t) {
   // damage calculation starts: continuous checks on the values it uses (Heart of Clear Water with Injection Fairy Lily's +3000)
   g.seq++; emit(g, { type: 'calcStart', a, t });
   const pre = g.battle.pre, tPos = t && !onField(t) ? pre.tpos : t && t.pos;
-  const A = (onField(a) ? stat(g, a, 'atk') : pre.A) + (onField(a) && t && t.pos !== 'atk' && D(a).n === 'Blackwing Armed Wing' && !negd(g, a) ? 500 : 0);
-  const pierce = c => (!negd(g, c) && ['Blackwing - Bora the Spear', 'Blackwing Armed Wing', 'Flamvell Uruquizas', 'Evil HERO Malicious Edge'].includes(D(c).n)) || has(g, c, 'piercing');
-  const noDmg = (p, c1, c2) => [c1, c2].some(c => c && c.ctrl === p && faceUp(c) && ((D(c).n === 'Blackwing Armor Master' && !negd(g, c)) || has(g, c, 'noBattleDamage'))) || g.p[p].noBattleDamage === g.turnNo;
+  const A = (onField(a) ? stat(g, a, 'atk') : pre.A) + (onField(a) && t && t.pos !== 'atk' && effName(a) === 'Blackwing Armed Wing' && !negd(g, a) ? 500 : 0);
+  const pierce = c => (!negd(g, c) && ['Blackwing - Bora the Spear', 'Blackwing Armed Wing', 'Flamvell Uruquizas', 'Evil HERO Malicious Edge'].includes(effName(c))) || has(g, c, 'piercing');
+  const noDmg = (p, c1, c2) => [c1, c2].some(c => c && c.ctrl === p && faceUp(c) && ((effName(c) === 'Blackwing Armor Master' && !negd(g, c)) || has(g, c, 'noBattleDamage'))) || g.p[p].noBattleDamage === g.turnNo;
   let killA = false, killT = false, dmgTo = null, dmg = 0, pierceBy = null;
   const tDef = t && tPos !== 'atk';
   if (!t) { dmgTo = op; dmg = A; }
@@ -2856,8 +2864,8 @@ const SCRIPTS = {
     cond: (g, c, p) => g.p[p].gy.some(x => isBW(x) && isMon(x) && lv(x) <= 4 && canSS(g, p, x)),
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon a Level 4 or lower Blackwing from your GY', g.p[p].gy.filter(x => isBW(x) && isMon(x) && lv(x) <= 4 && canSS(g, p, x)), 1, 1, 'good'); },
     res: function* (g, c, p, L) { const t = L.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'def'); } }] },
-  'Blackwing - Bora the Spear': { proc: { cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isBW(x) && D(x).n !== 'Blackwing - Bora the Spear'), label: 'Special Summon (you control a Blackwing)' } },
-  'Blackwing - Gale the Whirlwind': { proc: { cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isBW(x) && D(x).n !== 'Blackwing - Gale the Whirlwind'), label: 'Special Summon (you control a Blackwing)' },
+  'Blackwing - Bora the Spear': { proc: { cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isBW(x) && name(x) !== 'Blackwing - Bora the Spear'), label: 'Special Summon (you control a Blackwing)' } },
+  'Blackwing - Gale the Whirlwind': { proc: { cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isBW(x) && name(x) !== 'Blackwing - Gale the Whirlwind'), label: 'Special Summon (you control a Blackwing)' },
     effs: [{ type: 'ign', opt: true, label: 'Halve ATK/DEF',
       cond: (g, c, p) => oppFaceUp(g, p).length > 0,
       target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Halve the ATK and DEF of', oppFaceUp(g, p), 1, 1, 'bad'); },
@@ -3097,8 +3105,8 @@ const SCRIPTS = {
   // also when it is sent to the GY again during that same Standby Phase (site ruling 1)
   'Treeborn Frog': { effs: [{ type: 'trig', loc: 'gy', tags: { ss: 1 }, oneName: true, on: (g, ev, c) => (ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner) || (ev.type === 'move' && ev.c === c && ev.to === 'gy' && g.phase === 'standby' && g.tp === c.owner)
       || (ev.type === 'negated' && ev.c === c && c.zone === 'gy' && g.phase === 'standby' && g.tp === c.owner),   // ruling 6: negated, it can activate again in that phase
-    cond: (g, c, p) => freeM(g, p) >= 0 && stOf(g, p).length === 0 && !monsOf(g, p).some(x => faceUp(x) && D(x).n === 'Treeborn Frog'),
-    res: function* (g, c, p) { if (c.zone === 'gy' && stOf(g, p).length === 0 && !monsOf(g, p).some(x => faceUp(x) && D(x).n === 'Treeborn Frog')) ss(g, p, c); } }] },
+    cond: (g, c, p) => freeM(g, p) >= 0 && stOf(g, p).length === 0 && !monsOf(g, p).some(x => faceUp(x) && name(x) === 'Treeborn Frog'),
+    res: function* (g, c, p) { if (c.zone === 'gy' && stOf(g, p).length === 0 && !monsOf(g, p).some(x => faceUp(x) && name(x) === 'Treeborn Frog')) ss(g, p, c); } }] },
   'E - Emergency Call': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.some(x => isMon(x) && /^Elemental HERO/.test(D(x).n)),
     res: function* (g, c, p) { yield* search(g, p, x => isMon(x) && /^Elemental HERO/.test(D(x).n), 'Add an Elemental HERO'); } }] },
   'Enemy Controller': { effs: [{ type: 'act', cond: (g, c, p) => oppFaceUp(g, p).length > 0,
@@ -3145,7 +3153,7 @@ const SCRIPTS = {
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Return up to 3 of their cards to the hand', fieldOf(g, opp(p)), 1, 3, 'bad'); },
     res: function* (g, c, p, L) { const ts = live(L); for (const t of ts) move(g, t, 'hand', { reason: 'effect', by: p }); if (ts.length) log(g, `${ts.length} card(s) returned to the hand.`); } }] },
   'Unifrog': { effs: [{ type: 'trig', on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.direct && ev.src === c,
-    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isFrog(x) && !['Unifrog', 'Frog the Jam'].includes(D(x).n)) && stOf(g, opp(p)).length > 0,
+    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isFrog(x) && !['Unifrog', 'Frog the Jam'].includes(name(x))) && stOf(g, opp(p)).length > 0,
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy which Spell/Trap?', stOf(g, opp(p)), 1, 1, 'bad'); },
     tags: { destroy: 1 }, res: function* (g, c, p, L) { destroy(g, live(L), { by: p }); } }] },
   // a "when ... you can" effect: it misses the timing when Tribute Summoned mid-chain (Ultimate Offering: site ruling 4, archive; RULINGS_DECIDED)
@@ -3362,7 +3370,7 @@ E.lib = {
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, fusionRecipe, ritualSummon, canRitual,
   damageMany, origStat, dmgBecomesGain, stat, atk: (g, c) => stat(g, c, 'atk'), def: (g, c) => stat(g, c, 'def'), name, D, isMon, isMonD, isST, isSpell, isTrap, isExtraD, onField, faceUp, attr, race, lv, baseAtk,
   monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, forbid, negd, num, shown, emit, beginOp,
-  noTribOf, canSS, ssOk, rawRitual, canTokens, holdControl, swapControl, canFaceDown, lockBP, bpLocked, ssCond, wouldDestroy, destroysSome, someDestroyable, oneKindCard, attackEach, attackingNow, attackWent, canTarget, banishesFromGY, winDuel, coin, flips, dice, roll, spellLPFree, canPay, lpPayable, isBW, isFrog, isHERO, isEHERO, isGemini, evSummoned, fromFieldToGY, battleKill, oppFaceUp, stOnField, spellTrapAct, live, opp, tributeCands, tribPool, cantBattleDestroy, synCombos, swOf, synOk, synReq, matLine, ssable, costTributes, noTribCost,
+  noTribOf, effName, was, canSS, ssOk, rawRitual, canTokens, holdControl, swapControl, canFaceDown, lockBP, bpLocked, ssCond, wouldDestroy, destroysSome, someDestroyable, oneKindCard, attackEach, attackingNow, attackWent, canTarget, banishesFromGY, winDuel, coin, flips, dice, roll, spellLPFree, canPay, lpPayable, isBW, isFrog, isHERO, isEHERO, isGemini, evSummoned, fromFieldToGY, battleKill, oppFaceUp, stOnField, spellTrapAct, live, opp, tributeCands, tribPool, cantBattleDestroy, synCombos, swOf, synOk, synReq, matLine, ssable, costTributes, noTribCost,
 };
 E.lib.tgt = tgt;
 E.lib.declareName = declareName; E.lib.revealTo = revealTo;   // a searchable declared name; cards shown to one player only
@@ -3373,6 +3381,9 @@ E.lib.baseDef = baseDef;   // original DEF (Ojama Country's switch included)
 E.lib.lockedM = lockedM;
 E.lib.STEPS = STEPS;
 E.lib.faceDownLocked = faceDownLocked;   // handlers for g.postSteps (processTriggers)   // Monster Zones locked by cont.lockZones
+/* A flag that holds for this turn only (a name, Attribute or Type an effect gives "until the End Phase"). */
+E.lib.turnFlag = (g, c, flag, val) => { const T = g.turnNo; Object.defineProperty(c.flags, flag, { configurable: true, enumerable: true,
+  get: () => (g.turnNo === T ? val : undefined), set: v => { Object.defineProperty(c.flags, flag, { value: v, writable: true, configurable: true, enumerable: true }); } }); g.seq++; };
 E.lib.lvAdd = lvAdd;   // Level +n/-n as a mod (end: until the End Phase)
 /* The Charmers: "take control of 1 <Attribute> monster your opponent controls while this card remains face-up on the field". Nothing if the
  Charmer left, turned face-down or changed control before it resolved (Aussa ruling: Enemy Controller). keep: false for the Charmers

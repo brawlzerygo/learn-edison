@@ -11,7 +11,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def, forbid = L.forbid, negd = L.negd, isEHERO = L.isEHERO;
 
 /* ---------- shared helpers ---------- */
-const nm = x => D(x).n;
+const nm = x => name(x);   // the name now (Prisma, Phantom of Chaos...)
 const is = n => x => name(x) === n;
 const named = (c, n) => name(c) === n;
 const ATT4 = ['WIND', 'WATER', 'FIRE', 'EARTH'];
@@ -115,7 +115,7 @@ function hub(g, ev) {
   // "once again in a row": another monster attacking first ends it (pool wave 1, P2a, edison-h08)
   if (ev.type === 'attack' && ev.a) for (const x of fieldMons(g)) if (x !== ev.a && x.flags.f07kill != null) x.flags.f07kill = null;
   // Elemental HERO Wildedge: the monsters it attacked this turn
-  if (ev.type === 'attack' && ev.a && nm(ev.a) === 'Elemental HERO Wildedge' && ev.t) { const w = ev.a; if (!w.flags.f07wild || w.flags.f07wild.turn !== g.turnNo) w.flags.f07wild = { turn: g.turnNo, us: [] }; w.flags.f07wild.us.push(ev.t.u); }
+  if (ev.type === 'attack' && ev.a && D(ev.a).n === 'Elemental HERO Wildedge' && ev.t) { const w = ev.a; if (!w.flags.f07wild || w.flags.f07wild.turn !== g.turnNo) w.flags.f07wild = { turn: g.turnNo, us: [] }; w.flags.f07wild.us.push(ev.t.u); }
   // Elemental HERO Chaos Neos (2 Heads): the negation lasts for the rest of the turn
   if (ev.type === 'phase' && ev.ph === 'end') for (const x of fieldMons(g)) if (x.flags.f07chaos != null) { x.flags.f07chaos = null; x.flags.negated = false; g.seq++; }
 }
@@ -183,8 +183,7 @@ const S = {
     res: function* (g, c, p) { yield* fusionSummon(g, p, { from: ['m', 'gy'], banish: true, filter: fx => race(fx) === 'Dragon' }); } }] },
   "Dragon's Rage": { cont: { grant: (g, src, c, flag) => flag === 'piercing' && c.ctrl === src.ctrl && faceUp(c) && isDragon(g, c) },
     effs: [{ type: 'act', res: function* () {} }] },
-  'Dragonic Attack': { cont: { atk: (g, src, m) => src.equipTo === m.u ? 500 : 0, def: (g, src, m) => src.equipTo === m.u ? 500 : 0 },
-    // PARTIAL: "treated as Dragon" is only seen by the Dragon checks in this file (ENGINE: no Type override in race()).
+  'Dragonic Attack': { cont: { race: (g, src, c) => src.equipTo === c.u ? 'Dragon' : null, atk: (g, src, m) => src.equipTo === m.u ? 500 : 0, def: (g, src, m) => src.equipTo === m.u ? 500 : 0 },
     effs: [{ type: 'act', cond: g => fieldMons(g).some(x => faceUp(x) && race(x) === 'Warrior'),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Dragonic Attack to which Warrior?', fieldMons(g).filter(x => faceUp(x) && race(x) === 'Warrior'), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && race(t) === 'Warrior') equip(g, c, t); } }] },

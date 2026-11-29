@@ -247,7 +247,7 @@ E.addScripts({
       } } })] },
   // ATK = the original ATK of its 2 Tributes, set as it is Tribute Summoned (no chain link).
   'Maju Garzett': { effs: [{ type: 'trig', res: noop, on: (g, ev, c) => {
-    if (evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length) { const a = ev.tribs.reduce((s, t) => s + (t.flags && t.flags.tokAtk != null ? t.flags.tokAtk : num(D(t).atk)), 0); c.flags.baseAtk = a; c.flags.ownBaseAtk = true; g.seq++; log(g, `Maju Garzett's ATK became ${a}.`); }
+    if (evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length) { const a = ev.tribs.reduce((s, t) => s + (t.flags && t.flags.tokAtk != null ? t.flags.tokAtk : E.lib.was(t).batk), 0); c.flags.baseAtk = a; c.flags.ownBaseAtk = true; g.seq++; log(g, `Maju Garzett's ATK became ${a}.`); }
     return false; } }] },
   // PARTIAL: done as a trigger that Sets 1 Trap from the hand and lets it be activated this turn (the text has no chain link).
   // Original 2010 text: "When this card is destroyed and sent to the Graveyard, you can activate Trap Cards from your hand

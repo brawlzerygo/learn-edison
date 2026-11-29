@@ -46,9 +46,9 @@ const isNormal = x => isMon(x) && (D(x).k === 'normal' || (isGemini(x) && !(onFi
 // PARTIAL: a 0 ATK monster whose text sets its ATK in other words isn't seen.
 const qAtk = x => isMon(x) && (['?', '-1'].includes(String(D(x).atk)) || D(x).atk === '0' && /original ATK|ATK (and DEF )?(of this card )?(is|are|become|becomes) (equal|each|the|\d)|ATK and DEF (are|is) each|ATK equal to|ATK become equal/i.test(D(x).tx || ''));   // the data now keeps "?" ("-1" in Goat; 2026-11-28 audit, E4c)
 const ctrlsAttr = (g, p, a) => monsOf(g, p).some(m => faceUp(m) && E.lib.isAttr(m, a));
-const isAlien = x => /Alien/.test(D(x).n);
+const isAlien = x => /Alien/.test(name(x));
 const quoted = x => [...(D(x).tx || '').matchAll(/"([^"]+)"/g)].map(m => m[1]);
-const isChrysalis = x => isMon(x) && /^Chrysalis/.test(D(x).n);
+const isChrysalis = x => isMon(x) && /^Chrysalis/.test(name(x));
 const isSixSam = x => isMon(x) && /Six Samurai/.test(name(x));
 // Command Knight: when every monster of a player can't be attacked, the opponent can't declare an attack at all (same as full-26.js)
 const noTargetLeft = (g, q) => monsOf(g, q).length > 0 && monsOf(g, q).every(m => faceUp(m) && has(g, m, 'noAttackTarget'));
@@ -228,7 +228,8 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target the summoned monster', g.sw.cs.filter(x => onField(x) && faceUp(x) && x.ctrl !== p), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) {
       const t = live(L2)[0]; if (!t || !faceUp(t)) return;
-      const st = { n: 'Clone Token', a: attr(t), r: race(t), lv: num(D(t).lv), atk: baseAtk(t), def: num(D(t).def) };
+      const tm = E.lib.isTrapMon(t) ? t.flags.trapMon : null;   // "original" Type and Attribute too (EDOPro GetOriginalRace/Attribute)
+      const st = { n: 'Clone Token', a: tm ? tm.a : D(t).a, r: tm ? tm.r : D(t).r, lv: num(D(t).lv), atk: baseAtk(t), def: E.lib.baseDef(t) };
       const [k] = tokens(g, p, st, 1, 'atk'); if (!k) return;
       k.flags.baseAtk = st.atk; k.flags.lv = st.lv; addMod(g, k, { set: st.def, which: 'def' }); k.flags.f36cloneOf = t.u;
       log(g, `The Clone Token has ${st.atk} ATK and ${st.def} DEF.`); } },
@@ -330,8 +331,8 @@ E.addScripts({
       const cs = [...g.p[p].hand, ...g.p[p].deck].filter(x => isMon(x) && ns.has(D(x).n)); if (!cs.length || freeM(g, p) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon a monster written on those cards', cs, 1, 1, 'good'); if (x) { const fd = x.zone === 'deck'; ss(g, p, x, 'atk'); if (fd) shuffleDeck(g, p); } } }] },
   'Contact Out': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && D(x).k === 'fusion' && /Neos/.test(D(x).n)),
-    target: function* (g, c, p, L2) { L2.data.x = (yield* pick(g, p, 'Return which Neos Fusion Monster to the Extra Deck?', monsOf(g, p).filter(x => faceUp(x) && D(x).k === 'fusion' && /Neos/.test(D(x).n)), 1, 1, 'cost'))[0]; },
+    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && D(x).k === 'fusion' && /Neos/.test(name(x))),
+    target: function* (g, c, p, L2) { L2.data.x = (yield* pick(g, p, 'Return which Neos Fusion Monster to the Extra Deck?', monsOf(g, p).filter(x => faceUp(x) && D(x).k === 'fusion' && /Neos/.test(name(x))), 1, 1, 'cost'))[0]; },
     res: function* (g, c, p, L2) {
       const x = L2.data.x; if (!x || !onField(x)) return;
       const mats = ((D(x).ps || D(x).tx || '').split('\n')[0].match(/"([^"]+)"/g) || []).map(s => s.slice(1, -1));
@@ -349,7 +350,7 @@ E.addScripts({
     cond: (g, c, p) => oppFaceUp(g, p).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Copy the original ATK/DEF of which monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || !onField(c) || !faceUp(c)) return;
-      addMod(g, c, { set: baseAtk(t), which: 'atk', own: true }); addMod(g, c, { set: num(D(t).def), which: 'def', own: true }); log(g, `Copycat's ATK/DEF became ${baseAtk(t)}/${num(D(t).def)}.`); } }] },
+      addMod(g, c, { set: baseAtk(t), which: 'atk', own: true }); addMod(g, c, { set: E.lib.baseDef(t), which: 'def', own: true }); log(g, `Copycat's ATK/DEF became ${baseAtk(t)}/${num(D(t).def)}.`); } }] },
   'Corruption Cell A': { effs: [{ type: 'act', cond: (g, c, p) => oppFaceUp(g, p).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place an A-Counter on which monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addCtr(g, t, 'A', 1); log(g, `${name(t)} got an A-Counter.`); } } }] },
@@ -489,7 +490,7 @@ E.addScripts({
   'Darkblaze Dragon': { effs: [
     { type: 'trig', mand: true, label: 'Double ATK and DEF',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.from === 'gy' && ev.to === 'm' && ev.reason === 'summon',
-      res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; addMod(g, c, { atk: baseAtk(c), def: num(D(c).def), own: true }); log(g, `Darkblaze Dragon's ATK and DEF were doubled.`); } },
+      res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; addMod(g, c, { atk: baseAtk(c), def: E.lib.baseDef(c), own: true }); log(g, `Darkblaze Dragon's ATK and DEF were doubled.`); } },
     { type: 'trig', mand: true, label: 'Inflict damage', on: (g, ev, c) => battleKill(ev, c),
       burn: true, res: function* (g, c, p, L2) { const n = baseAtk(L2.ev.c); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
 });

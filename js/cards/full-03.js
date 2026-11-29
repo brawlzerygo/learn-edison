@@ -405,7 +405,7 @@ E.addScripts({
     effs: [{ type: 'ign', opt: true, label: 'Tribute: damage equal to its ATK',
       tribPool: true, cond: (g, c, p) => c.pos === 'atk' && E.lib.tribPool(g, p, { known: true }).some(x => x !== c && lv(x) <= 5),
       cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute a Level 5 or lower monster', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && lv(x) <= 5), 1, 1, 'cost'); if (!x) return;
-        L2.data.n = num(D(x).atk); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
+        L2.data.n = E.lib.baseAtk(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
       burn: true, res: function* (g, c, p, L2) { if (L2.data.n > 0) damage(g, opp(p), L2.data.n, { src: c, srcP: p }); } }] },
   // Ported from classic-2.js. PARTIAL: the boost is on every face-up Zombie while this card is face-up, including Zombies that
   // arrive later.

@@ -16,10 +16,10 @@ const forbid = L.forbid, emit = L.emit, tributeCands = L.tributeCands, isExtraD 
 // stay invisible until the next event. touch() invalidates the cache when a Continuous card resolves.
 const touch = g => { g.seq++; };
 const NSS = ['normal', 'tribute', 'special', 'synchro', 'fusion', 'ritual']; // "Normal/Special Summoned"
-const nm = c => D(c).n;
+const nm = c => name(c);   // the name now (Prisma, Phantom of Chaos...)
 const gem = c => !!c.flags.gemini; // a Gemini treated as an Effect Monster
 const isAlien = c => /Alien/.test(name(c));
-const isRoid = c => /roid/i.test(D(c).n) && !/android/i.test(D(c).n);
+const isRoid = c => /roid/i.test(name(c)) && !/android/i.test(name(c));
 const isGK = c => /^Gravekeeper's/.test(name(c));
 const normalInGY = c => isMon(c) && (D(c).k === 'normal' || isGemini(c));
 const isEffectMon = c => L.isEffectMon(c);   // the engine's one helper (pool wave 1, P1a)
@@ -335,7 +335,7 @@ E.addScripts({
     on: (g, ev, c) => ev.type === 'battleConfirm' && ev.a === c && ev.t && ev.t.pos !== 'atk',
     res: function* (g, c, p, L) { const t = L.ev.t; if (t && onField(t) && t.pos !== 'atk') destroy(g, [t], { by: p, src: c }); } }] },
   'Armoroid': { effs: [{ type: 'trig', mand: true,
-    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(isRoid),
+    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(t => { const n = E.lib.was(t).name; return /roid/i.test(n) && !/android/i.test(n); }),
     res: function* (g, c, p) { if (noBanish(g)) return; const sts = stOnField(g); for (const x of sts) move(g, x, 'ban', { reason: 'effect', by: p }); if (sts.length) log(g, `${sts.map(x => D(x).n).join(', ')} ${sts.length > 1 ? 'were' : 'was'} banished.`); } }] },
   'Nobleman of Extermination': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c) => !noBanish(g) && stOnField(g).some(x => x !== c && x.pos === 'set'),
@@ -403,9 +403,9 @@ E.addScripts({
     // site rulings: copies already on the field when it resolves aren't affected (1); Special Summons from the Deck, GY or banished are
     // fine, only the hand and Extra Deck are blocked (4); no Flip Summon (11) (E4)
     res: function* (g, c, p, L) { if (onField(c) && L.data.n) { c.flags.prohibit = L.data.n; for (const x of allField(g)) if (D(x).n === L.data.n) x.flags.prohibitOk = c.u; touch(g); } } }],
-    cont: { forbid: (g, src, a) => { const n = src.flags.prohibit; if (!n || !a.c || D(a.c).n !== n) return false; if (a.c.flags && a.c.flags.prohibitOk === src.u && onField(a.c)) return false;
+    cont: { forbid: (g, src, a) => { const n = src.flags.prohibit; if (!n || !a.c || (D(a.c).n !== n && E.lib.nameOff(a.c) !== n)) return false; if (a.c.flags && a.c.flags.prohibitOk === src.u && onField(a.c)) return false;
         if (a.type === 'activate' && a.c.zone === 'st') return false; if (a.type === 'ss') return ['hand', 'extra'].includes(a.c.zone); return ['activate', 'ns', 'set', 'setST', 'attack', 'pos', 'flip', 'material'].includes(a.type); },   // 'material': no Fusion/Synchro Material (site list, ruling 10)
-      negates: (g, src, c) => !!src.flags.prohibit && D(c).n === src.flags.prohibit && c.zone === 'm' && c.flags.prohibitOk !== src.u } },
+      negates: (g, src, c) => !!src.flags.prohibit && (D(c).n === src.flags.prohibit || E.lib.nameOff(c) === src.flags.prohibit) && c.zone === 'm' && c.flags.prohibitOk !== src.u } },
 
   /* ----- Alien ----- */
   'Alien Ammonite': { effs: [
@@ -453,8 +453,8 @@ E.addScripts({
     target: function* (g, c, p, L) { const [r] = yield* pick(g, p, 'Target which face-up Reptile you control?', monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Reptile'), 1, 1, 'cost'); const ts = yield* pick(g, p, 'Target which 2 cards your opponent controls?', fieldOf(g, opp(p)), 2, 2, 'bad'); L.t = [r, ...ts]; },
     res: function* (g, c, p, L) { if (live(L).length < 3) { log(g, 'A target left the field, so nothing happened.'); return; } destroy(g, L.t, { by: p, src: c }); } }] },
   'Planet Pollutant Virus': { effs: [
-    { type: 'act', tags: { destroy: 1 }, tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => /Alien/.test(D(x).n)),
-      cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute an Alien monster', E.lib.tribPool(g, p, { known: true }).filter(x => /Alien/.test(D(x).n)), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
+    { type: 'act', tags: { destroy: 1 }, tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => /Alien/.test(name(x))),
+      cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute an Alien monster', E.lib.tribPool(g, p, { known: true }).filter(x => /Alien/.test(name(x))), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
       res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)).filter(x => faceUp(x) && !ctr(x, 'A')), { by: p, src: c }); g.ppv = g.ppv || {}; g.ppv[c.u] = { o: opp(p), until: thirdTurn(g, p) }; log(g, `${PN(g, opp(p))}'s monsters get an A-Counter when Summoned.`); } },
     // lingering: an A-Counter on each monster they Summon (no chain)
     { type: 'trig', loc: 'any', on: (g, ev, c) => { const r = g.ppv && g.ppv[c.u]; if (r && ev.type === 'summon' && ev.p === r.o && g.turnNo <= r.until) for (const m of ev.cs) if (onField(m) && faceUp(m)) addCtr(g, m, 'A', 1); return false; }, res: function* () {} }] },

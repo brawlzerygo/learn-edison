@@ -185,7 +185,7 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'dsEnd' && ev.t && (ev.a === c || ev.t === c) && (() => { const o = ev.a === c ? ev.t : ev.a; return !!o && onField(o) && o.pos === 'atk'; })(),
       res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (o && onField(o)) toDef(g, o); } }] },
   'Primal Seed': { effs: [{ type: 'act',
-    cond: (g, c, p) => allField(g).some(x => faceUp(x) && ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Emperor Dragon - Envoy of the End'].includes(D(x).n)) && g.p[p].ban.length >= 2,
+    cond: (g, c, p) => allField(g).some(x => faceUp(x) && ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Emperor Dragon - Envoy of the End'].includes(name(x))) && g.p[p].ban.length >= 2,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which 2 of your banished cards to your hand?', g.p[p].ban, 2, 2, 'good'); },
     res: function* (g, c, p, L2) { for (const x of L2.t) if (x.zone === 'ban') { move(g, x, 'hand', { reason: 'effect', by: p }); log(g, `${PN(g, p)} added ${D(x).n} to the hand.`); } } }] },
   // The opponent can't draw outside the Draw Phase, so they can't activate a card or effect whose text has them draw (rulings).
@@ -211,8 +211,8 @@ E.addScripts({
       if (ms.length) log(g, `${PN(g, p)}'s face-up monsters gained ${i ? '500 DEF' : '200 ATK'} this turn.`); } }] },
   'Pyramid of Light': { effs: [actNoop,
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy and banish the Sphinxes',
-      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.from === 'st' && ev.snap && ev.snap.faceUp && monsOf(g, ev.prevCtrl).some(x => faceUp(x) && ['Andro Sphinx', 'Sphinx Teleia'].includes(D(x).n)),
-      res: function* (g, c, p, L2) { const q = L2.ev.prevCtrl; destroy(g, monsOf(g, q).filter(x => faceUp(x) && ['Andro Sphinx', 'Sphinx Teleia'].includes(D(x).n)), { by: q, banish: true }); } }] },
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.from === 'st' && ev.snap && ev.snap.faceUp && monsOf(g, ev.prevCtrl).some(x => faceUp(x) && ['Andro Sphinx', 'Sphinx Teleia'].includes(name(x))),
+      res: function* (g, c, p, L2) { const q = L2.ev.prevCtrl; destroy(g, monsOf(g, q).filter(x => faceUp(x) && ['Andro Sphinx', 'Sphinx Teleia'].includes(name(x))), { by: q, banish: true }); } }] },
   // PARTIAL: the engine has no shared turn count. It moves the counts it can see: Final Countdown (full-08.js),
   // Lightforce Sword (classic-5.js) and Swords of Revealing Light (its 'swords' turn counter; gone at once on its 3rd)
   // go 1 turn further; g.pyroClock counts for any later script that wants it.

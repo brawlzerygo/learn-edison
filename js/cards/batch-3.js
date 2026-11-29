@@ -11,7 +11,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def, num = L.num, isFrog = L.isFrog, isEHERO = L.isEHERO;
 
 /* ---------- shared helpers ---------- */
-const nm = x => D(x).n;
+const nm = x => name(x);   // the name now (Prisma, Phantom of Chaos...)
 const isGB = x => /^Gladiator Beast/.test(name(x));
 const gbMon = x => isMon(x) && isGB(x);
 const isGK = x => isMon(x) && /^Gravekeeper's/.test(nm(x));
@@ -416,7 +416,7 @@ E.addScripts({
   'Ancient Gear Gadjiltron Dragon': { cont: atkLock,
     self: { piercing: (g, c) => !!c.flags.green },
     effs: [
-      { type: 'trig', on: (g, ev, c) => { if (evSummoned(ev, c, ['tribute']) && ev.tribs) for (const t of ev.tribs) { const n = nm(t); if (n === 'Green Gadget') c.flags.green = true; if (n === 'Red Gadget') c.flags.red = true; if (n === 'Yellow Gadget') c.flags.yellow = true; } return false; }, res: function* () {} },
+      { type: 'trig', on: (g, ev, c) => { if (evSummoned(ev, c, ['tribute']) && ev.tribs) for (const t of ev.tribs) { const n = E.lib.was(t).name; if (n === 'Green Gadget') c.flags.green = true; if (n === 'Red Gadget') c.flags.red = true; if (n === 'Yellow Gadget') c.flags.yellow = true; } return false; }, res: function* () {} },
       { type: 'trig', mand: true, on: (g, ev, c) => c.flags.red && ev.type === 'damage' && ev.battle && ev.src === c && ev.p !== c.ctrl, burn: true, res: function* (g, c, p) { damage(g, opp(p), 400, { src: c, srcP: p }); } },
       { type: 'trig', mand: true, on: (g, ev, c) => c.flags.yellow && battleKill(ev, c) && ev.prevCtrl !== c.ctrl, burn: true, res: function* (g, c, p) { damage(g, opp(p), 600, { src: c, srcP: p }); } }] },
   // "Cannot be Special Summoned": the engine's summoning-condition check (forbid, 2026-11-27) applies its text everywhere. "Negate the effects

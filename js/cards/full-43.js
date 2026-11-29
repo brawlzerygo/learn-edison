@@ -376,15 +376,14 @@ E.addScripts({
       res: function* (g, c, p, L2) { const a = L2.ev.a; if (onField(a)) gain(g, a.ctrl, 300); } },
     { type: 'trig', loc: 'fz', mand: true, tags: { destroy: 1 }, label: 'Destroy monsters that did not attack', on: (g, ev) => ev.type === 'phase' && ev.ph === 'end',
       res: function* (g, c, p) { destroy(g, monsOf(g, g.tp).filter(x => x.pos === 'atk' && !x.declared), { by: p, src: c }); } }] },
-  // ENGINE: no name or Attribute change; the Level, ATK and DEF are copied until the End Phase, and it is banished if it leaves
-  // the field while that applies.
+  // name, Attribute, Level, ATK and DEF copied until the End Phase; banished if it leaves the field while that applies.
   'Scanner': { effs: [{ type: 'ign', opt: true, label: 'Copy a banished monster',
     cond: (g, c, p) => g.p[opp(p)].ban.some(isMon),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Copy which of your opponent’s banished monsters?', g.p[opp(p)].ban.filter(isMon), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const x = L2.t[0]; if (!x || x.zone !== 'ban' || !onField(c) || !faceUp(c)) return;
-      c.flags.lv = lv(x); c.flags.lvUntil = true; c.flags.banishOnLeave = true; c.flags.f43scan = g.turnNo;
+      c.flags.lv = lv(x); c.flags.lvUntil = true; E.lib.turnFlag(g, c, 'prismaName', name(x)); E.lib.turnFlag(g, c, 'attrTo', attr(x)); c.flags.banishOnLeave = true; c.flags.f43scan = g.turnNo;
       addMod(g, c, { set: baseAtk(x), which: 'atk', end: true, own: true }); addMod(g, c, { set: num(D(x).def), which: 'def', end: true, own: true }); g.seq++;
-      log(g, `${name(c)} copied ${D(x).n}.`); } },
+      log(g, `Scanner copied ${name(x)}.`); } },
     { type: 'trig', mand: true, res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.f43scan != null) { c.flags.banishOnLeave = false; c.flags.f43scan = null; } return false; } }] },
   'Scarr, Scout of Dark World': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Add a Dark World monster',
     on: (g, ev, c) => fromFieldToGY(ev, c) && ev.battle,

@@ -19,7 +19,7 @@ const noop = function* () {};
 const txt = c => D(c).tx || '';
 const isFlipMon = c => isMon(c) && (!!D(c).flip || /Flip/.test(D(c).ab || ''));
 const isNormalMon = c => isMon(c) && (D(c).k === 'normal' || isGemini(c));
-const baseDef = c => num(D(c).def);
+const baseDef = c => L.baseDef(c);   // the original DEF now (switched by Ojama Country, Laquari...)
 // a monster changes battle position by a card effect (logged and announced, no chain)
 function flipPos(g, c, to) {
   if (!onField(c) || c.zone !== 'm' || !faceUp(c)) return;

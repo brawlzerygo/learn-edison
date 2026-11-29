@@ -350,8 +350,8 @@ E.addScripts({
   'Super-Electromagnetic Voltech Dragon': {
     self: { negTarget: (g, c, L2) => !!c.flags.voltD && isST(L2.c) && (L2.t || []).length === 1 && L2.t[0] === c, piercing: (g, c) => !!c.flags.voltC, atk: (g, c) => c.flags.voltAA ? 1000 : 0 },
     effs: [{ type: 'trig', mand: true, label: 'Gain the Batteryman effect',
-      on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(x => ['Batteryman D', 'Batteryman C', 'Batteryman AA'].includes(D(x).n)),
-      res: function* (g, c, p, L2) { if (!onField(c)) return; for (const x of L2.ev.tribs || []) { const n = D(x).n;
+      on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(x => ['Batteryman D', 'Batteryman C', 'Batteryman AA'].includes(E.lib.was(x).name)),
+      res: function* (g, c, p, L2) { if (!onField(c)) return; for (const x of L2.ev.tribs || []) { const n = E.lib.was(x).name;
         if (n === 'Batteryman D') c.flags.voltD = true; if (n === 'Batteryman C') c.flags.voltC = true; if (n === 'Batteryman AA') c.flags.voltAA = true; }
         log(g, `${name(c)} gained its Batteryman effect.`); } },
     ] },

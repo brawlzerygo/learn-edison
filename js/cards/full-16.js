@@ -89,8 +89,8 @@ function sarcNext(g, c, p) {
 // The Dragon's Bead: the highest Trap link on the chain that targets a face-up Dragon (it may chain above other links,
 // such as its own flip). Resolved Traps can't be negated (rulings): only links still on the chain are looked at.
 const beadLink = g => { for (let i = g.chain.length - 1; i >= 0; i--) { const t = g.chain[i]; if (!t.negated && isTrap(t.c) && !named(t.c, "The Dragon's Bead") && (t.t || []).some(m => onField(m) && m.zone === 'm' && faceUp(m) && race(m) === 'Dragon')) return t; } return null; };
-const isDW = x => isMon(x) && D(x).n.includes('Dark World');
-const isLV = x => isMon(x) && / LV\d/.test(D(x).n);
+const isDW = x => isMon(x) && name(x).includes('Dark World');
+const isLV = x => isMon(x) && / LV\d/.test(name(x));
 const maidenPrey = (g, p) => g.p[p].gy.filter(x => isMon(x) && g.events.some(e => e.type === 'move' && e.c === x && e.turn === g.turnNo && e.battle && e.destroyed && e.to === 'gy' && e.prevCtrl === p));
 const plantUp = x => onField(x) && x.zone === 'm' && faceUp(x) && race(x) === 'Plant';
 // The World Tree costs

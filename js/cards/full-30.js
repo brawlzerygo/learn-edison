@@ -14,7 +14,7 @@ const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const actNoop = { type: 'act', res: noop };
 const isDHERO = x => /^Destiny HERO/.test(name(x));
-const isCB = x => /^Crystal Beast/.test(D(x).n);
+const isCB = x => /^Crystal Beast/.test(name(x));
 const isCBMon = x => isMon(x) && isCB(x);
 const cbST = (g, p) => g.p[p].st.filter(x => x && faceUp(x) && isCB(x)); // "Crystal Beast" cards in your Spell & Trap Zone
 const isCloud = x => /^Cloudian/.test(name(x));
@@ -115,7 +115,7 @@ const cdEquipTrig = { type: 'trig', mand: true, label: 'Equip a Level 3 or lower
   cond: (g, c, p) => g.p[p].gy.some(cdSmall),
   target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip which Level 3 or lower Dragon from your GY?', g.p[p].gy.filter(cdSmall), 1, 1, 'good'); },
   res: function* (g, c, p, L2) { cdEquip(g, c, p, L2.t[0]); } };
-const cdLord = c => isMon(c) && ['Cyberdark Horn', 'Cyberdark Edge', 'Cyberdark Keel'].includes(D(c).n);
+const cdLord = c => isMon(c) && ['Cyberdark Horn', 'Cyberdark Edge', 'Cyberdark Keel'].includes(name(c));
 
 // Cyber Dragon, or a Fusion Monster that lists it as a material (Cybernetic Hidden Technology)
 const listsCyber = x => named(x, 'Cyber Dragon') || name(x) === 'Cyber Dragon' || (D(x).k === 'fusion' && /"Cyber Dragon"/.test((D(x).ps || D(x).tx || '').split('\n')[0]));
@@ -171,7 +171,7 @@ E.addScripts({
       if (x) { const fromDeck = x.zone === 'deck'; ss(g, p, x, 'atk'); if (fromDeck) shuffleDeck(g, p); } } }] },
   'Boot-Up Soldier - Dread Dynamo': { self: { atk: (g, c) => monsOf(g, c.ctrl).some(x => faceUp(x) && /Gadget/.test(name(x))) ? 2000 : 0 }, effs: [] },
   'Change of Hero - Reflector Ray': { effs: [trapTrig({ label: 'Inflict damage equal to its Level x 300',
-    on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.wasField && ev.to === 'gy' && ev.prevCtrl === c.ctrl && D(ev.c).k === 'fusion' && /^Elemental HERO/.test(D(ev.c).n),
+    on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.wasField && ev.to === 'gy' && ev.prevCtrl === c.ctrl && D(ev.c).k === 'fusion' && /^Elemental HERO/.test(ev.snap ? ev.snap.name : D(ev.c).n),
     target: function* (g, c, p, L2) { L2.data.n = num(D(L2.ev.c).lv) * 300; },
     res: function* (g, c, p, L2) { damage(g, opp(p), L2.data.n, { src: c, srcP: p }); } })] },
 
@@ -233,8 +233,8 @@ E.addScripts({
   'Cloudian - Nimbusman': { self: { noBattleDestroy: true, atk: g => 500 * fogOnField(g),
     tributes: (g, c, p) => { const n = monsOf(g, p).filter(x => faceUp(x) && E.lib.isAttr(x, 'WATER')).length; const out = []; for (let i = 2; i <= n; i++) out.push(i); return out; } },
     effs: [cloudDoom,
-      { type: 'trig', mand: true, label: 'Place Fog Counters', on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(x => E.lib.isAttr(x, 'WATER')),
-        res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; const n = (L2.ev.tribs || []).filter(x => E.lib.isAttr(x, 'WATER')).length; addCtr(g, c, 'fog', n); g.seq++; log(g, `${n} Fog Counter${n === 1 ? ' was' : 's were'} placed on ${name(c)}.`); } }] },
+      { type: 'trig', mand: true, label: 'Place Fog Counters', on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(x => E.lib.was(x).attrs.includes('WATER')),
+        res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; const n = (L2.ev.tribs || []).filter(x => E.lib.was(x).attrs.includes('WATER')).length; addCtr(g, c, 'fog', n); g.seq++; log(g, `${n} Fog Counter${n === 1 ? ' was' : 's were'} placed on ${name(c)}.`); } }] },
   'Cloudian - Poison Cloud': { effs: [
     { type: 'trig', faceDownOk: true, res: noop, on: (g, ev, c) => { if (ev.type === 'dsStart' && (ev.a === c || ev.t === c)) c.flags.f30up = faceUp(c); return false; } },
     { type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Destroy the monster that destroyed it',

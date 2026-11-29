@@ -129,12 +129,12 @@ E.addScripts({
     discards: 'opp', res: function* (g, c, p) { const o = opp(p), before = g.p[o].hand.slice(); draw(g, o, 3); const got = g.p[o].hand.filter(x => !before.includes(x));
       if (!got.length) return; log(g, `${PN(g, o)} drew ${got.map(name).join(', ')}.`);
       const sp = got.filter(isSpell); for (const x of sp) move(g, x, 'gy', { reason: 'discard', by: p }); if (sp.length) log(g, `${PN(g, o)} discarded ${sp.map(name).join(', ')}.`); } })] },
-  // ENGINE: no Attribute override; the chosen Attribute is only logged.
+  // the chosen Attribute stays while it is face-up (flags.attrTo, read by attr())
   'Homunculus the Alchemic Being': { effs: [{ type: 'ign', opt: true, label: 'Change its Attribute',
-    res: function* (g, c, p) { if (!onField(c) || !faceUp(c)) return; const as = ['LIGHT', 'DARK', 'EARTH', 'WATER', 'FIRE', 'WIND'].filter(a => a !== (c.flags.f23attr || attr(c)));
-      const i = yield* choose(g, p, 'Change its Attribute to', as); c.flags.f23attr = as[i]; log(g, `${name(c)}'s Attribute became ${as[i]}.`); } }] },
+    res: function* (g, c, p) { if (!onField(c) || !faceUp(c)) return; const as = ['LIGHT', 'DARK', 'EARTH', 'WATER', 'FIRE', 'WIND'].filter(a => a !== attr(c));
+      const i = yield* choose(g, p, 'Change its Attribute to', as); c.flags.attrTo = as[i]; g.seq++; log(g, `${name(c)}'s Attribute became ${as[i]}.`); } }] },
   // PARTIAL: neither player can target them (cantBeTargeted can't tell who is targeting; goat-5.js King Dragun has the same gap).
-  "Horus' Servant": { cont: { grant: (g, src, c, flag) => flag === 'cantBeTargeted' && c.zone === 'm' && faceUp(c) && /^Horus the Black Flame Dragon/.test(D(c).n) } },
+  "Horus' Servant": { cont: { grant: (g, src, c, flag) => flag === 'cantBeTargeted' && c.zone === 'm' && faceUp(c) && /^Horus the Black Flame Dragon/.test(name(c)) } },
   'Hoshiningen': { cont: { atk: (g, src, c) => !faceUp(c) ? 0 : E.lib.isAttr(c, 'LIGHT') ? 500 : E.lib.isAttr(c, 'DARK') ? -400 : 0 } },
   'House of Adhesive Tape': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => !!g.sw && E.lib.swOf(g, 1 - p).length > 0 && ['normal', 'tribute', 'flip'].includes(g.sw.how) && g.sw.cs.some(x => onField(x) && faceUp(x) && stat(g, x, 'def') <= 500),

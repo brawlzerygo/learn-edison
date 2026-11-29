@@ -12,7 +12,7 @@ const atk = L.atk, def = L.def;
 
 /* ----- helpers for this batch ----- */
 const named = (c, n) => name(c) === n;
-const isAssault = c => isMon(c) && / Assault Mode$/.test(D(c).n);
+const isAssault = c => isMon(c) && / Assault Mode$/.test(name(c));
 const ctrlAssault = (g, p) => monsOf(g, p).some(x => faceUp(x) && isAssault(x));
 const isEquipSpell = c => isSpell(c) && D(c).sub === 'Equip';
 const isTuner = c => isMon(c) && !!D(c).tu;
@@ -280,8 +280,8 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'dsEnd' && ev.a && ev.a.ctrl === c.ctrl && !!ev.t && race(ev.a) === 'Reptile' && onField(ev.t) && ev.t.pos !== 'atk',
       res: function* (g, c, p, L2) { const t = L2.ev.t; if (t && onField(t) && t.pos !== 'atk') { if (t.pos === 'set') log(g, `It was ${name(t)}.`); t.pos = 'atk'; g.seq++; log(g, `${name(t)} changed to Attack Position.`); emit(g, { type: 'pos', c: t, p }); } } }] },
   'Attack Reflector Unit': { effs: [{ type: 'act', tags: { ss: 1 },
-    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => D(x).n === 'Cyber Dragon') && [...g.p[p].hand, ...g.p[p].deck].some(x => named(x, 'Cyber Barrier Dragon')),
-    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute 1 Cyber Dragon', E.lib.tribPool(g, p, { known: true }).filter(x => D(x).n === 'Cyber Dragon'), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Cyber Dragon.`); } },
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => name(x) === 'Cyber Dragon') && [...g.p[p].hand, ...g.p[p].deck].some(x => named(x, 'Cyber Barrier Dragon')),
+    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute 1 Cyber Dragon', E.lib.tribPool(g, p, { known: true }).filter(x => name(x) === 'Cyber Dragon'), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Cyber Dragon.`); } },
     res: function* (g, c, p) { yield* ssFrom(g, p, x => named(x, 'Cyber Barrier Dragon'), 'Special Summon Cyber Barrier Dragon', ['hand', 'deck']); } }] },
 
   /* ----- B.E.S. ----- */

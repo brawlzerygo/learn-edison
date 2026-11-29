@@ -12,12 +12,12 @@ const atk = L.atk, def = L.def;
 
 /* ----- shared helpers ----- */
 const IC = "Iron Core of Koa'ki Meiru";
-const isIC = x => D(x).n === IC;
-const isKM = x => /Koa'ki Meiru/.test(D(x).n);
+const isIC = x => name(x) === IC;
+const isKM = x => /Koa'ki Meiru/.test(name(x));
 const isKMMon = x => isMon(x) && isKM(x);
-const isEI = x => isMon(x) && /^Earthbound Immortal/.test(D(x).n);
-const isFL = x => isMon(x) && /^Fortune Lady/.test(D(x).n);
-const isNS = x => isMon(x) && /^Neo-Spacian/.test(D(x).n);
+const isEI = x => isMon(x) && /^Earthbound Immortal/.test(name(x));
+const isFL = x => isMon(x) && /^Fortune Lady/.test(name(x));
+const isNS = x => isMon(x) && /^Neo-Spacian/.test(name(x));
 const isInsect = x => isMon(x) && race(x) === 'Insect';
 const noNormal = { loc: 'hand', forbid: (g, src, a) => (a.type === 'ns' || a.type === 'set') && a.c === src };
 const noFieldSpell = g => ![g.p[0].fz, g.p[1].fz].some(f => f && f.pos !== 'set');
@@ -68,7 +68,7 @@ const eiSelfDestroy = { type: 'trig', mand: true, label: 'No Field Spell: destro
 /* Dark Fusion monsters: their materials, for Dark Calling only (their `mats` block other Fusion cards). */
 const DF = {
   'Evil HERO Dark Gaia': [x => race(x) === 'Fiend', x => race(x) === 'Rock'],
-  'Evil HERO Malicious Fiend': [x => D(x).n === 'Evil HERO Malicious Edge', x => race(x) === 'Fiend' && lv(x) >= 6],
+  'Evil HERO Malicious Fiend': [x => name(x) === 'Evil HERO Malicious Edge', x => race(x) === 'Fiend' && lv(x) >= 6],
 };
 const dfRecipe = fx => DF[D(fx).n] || (D(fx).k === 'fusion' && /Special Summoned with "Dark Fusion"/i.test(D(fx).tx || '') ? L.fusionRecipe(fx) : null);
 const dcPool = (g, p) => [...g.p[p].hand, ...g.p[p].gy].filter(x => isMon(x) && !L.banBlocked(g, x, x.zone, { by: p }));
@@ -108,7 +108,7 @@ E.addScripts({
       fx.flags.darkFusion = true;
       ss(g, p, fx, 'atk', { how: 'fusion', group: grp });
     } }] },
-  'Elemental HERO Terra Firma': { mats: [x => D(x).n === 'Elemental HERO Ocean', x => D(x).n === 'Elemental HERO Woodsman'],
+  'Elemental HERO Terra Firma': { mats: [x => name(x) === 'Elemental HERO Ocean', x => name(x) === 'Elemental HERO Woodsman'],
     effs: [{ type: 'ign', label: 'Tribute a HERO: gain its ATK',
       tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => x !== c && faceUp(x) && /^Elemental HERO/.test(name(x))),
       cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute which Elemental HERO?', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && faceUp(x) && /^Elemental HERO/.test(name(x))), 1, 1, 'cost'); L2.data.a = atk(g, x); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
@@ -132,7 +132,7 @@ E.addScripts({
         for (const x of xs) { const from = x.pos; x.pos = 'atk'; g.seq++; log(g, `${name(x)} was changed to face-up Attack Position.`); if (from !== 'set') emit(g, { type: 'pos', c: x, p: x.ctrl, from, byEffect: true }); }
         for (const x of downs) if (x.zone === 'm') emit(g, { type: 'flip', c: x, p: x.ctrl, byEffect: true }); } }] },
   // "At the end of the Battle Phase, if this card attacked or was attacked" (bpEnd, 2026-11-28 audit, edison-16)
-  'Multiple Piece Golem': { mats: [x => D(x).n === 'Big Piece Golem', x => D(x).n === 'Medium Piece Golem'],
+  'Multiple Piece Golem': { mats: [x => name(x) === 'Big Piece Golem', x => name(x) === 'Medium Piece Golem'],
     effs: [
       { type: 'trig', mand: true, on: (g, ev, c) => { if (evSummoned(ev, c, ['fusion'])) c.flags.mats = g.events.filter(e => e.type === 'move' && e.reason === 'fusion' && e.group === ev.group).map(e => e.c); return false; }, res: function* () {} },
       { type: 'trig', loc: 'any', on: (g, ev, c) => { if (ev.type === 'dsStart' && c.zone === 'm' && (ev.a === c || ev.t === c)) c.flags.mpgBattled = g.turnNo; return false; }, res: function* () {} },
@@ -382,14 +382,14 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'move' && ev.destroyed && ev.wasField && g.coreRein && g.coreRein[c.u] === ev.c.u && ev.phase === 'end' && g.tp === c.ctrl && !ev.linkDestroy && (onField(c) || g.events.some(e => e.type === 'move' && e.c === c && e.wasField && e.group === ev.group)),   // destroyed together (Icarus Attack): still applies (site ruling 5); not when the monster went because Core Reinforcement left (ruling 3, pass2 edison-18)
       burn: true, res: function* (g, c, p, L2) { const n = L2.ev.snap ? L2.ev.snap.atk : 0; if (n) damage(g, p, n, { src: c, srcP: p }); } }] },
   'Iron Core Luster': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p, x) => spellTrapAct(x.top) && x.top.p !== p && !x.top.negated && g.p[p].hand.some(isIC) && !allField(g).some(y => faceUp(y) && (D(y).n === 'Ceremonial Bell' || (D(y).n === 'Respect Play' && g.tp === p))),   // not while your hand is revealed (site ruling 2)
+    cond: (g, c, p, x) => spellTrapAct(x.top) && x.top.p !== p && !x.top.negated && g.p[p].hand.some(isIC) && !allField(g).some(y => faceUp(y) && (E.lib.effName(y) === 'Ceremonial Bell' || (name(y) === 'Respect Play' && g.tp === p))),   // not while your hand is revealed (site ruling 2)
     cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Reveal an Iron Core from your hand', g.p[p].hand.filter(isIC), 1, 1, 'cost'); log(g, `${PN(g, p)} revealed ${name(x)}.`); L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
   // exact names (Toon Summoned Skull is another card; King of the Swamp substitutes only for a named material: pass2 edison-18). The name
   // differs by database: "Summoned Skull (Archfiend)" in Edison, "Summoned Skull" in Goat.
-  'B. Skull Dragon (Archfiend)': { mats: [Object.assign(x => ['Summoned Skull (Archfiend)', 'Summoned Skull'].includes(D(x).n), { named: true }), x => D(x).n === 'Red-Eyes Black Dragon'], effs: [] },
-  'Blue-Eyes Ultimate Dragon': { mats: [0, 1, 2].map(() => x => D(x).n === 'Blue-Eyes White Dragon'), effs: [] },
-  'Flame Swordsman': { mats: [x => D(x).n === 'Flame Manipulator', x => D(x).n === 'Masaki the Legendary Swordsman'], effs: [] },
+  'B. Skull Dragon (Archfiend)': { mats: [Object.assign(x => ['Summoned Skull (Archfiend)', 'Summoned Skull'].includes(name(x)), { named: true }), x => name(x) === 'Red-Eyes Black Dragon'], effs: [] },
+  'Blue-Eyes Ultimate Dragon': { mats: [0, 1, 2].map(() => x => name(x) === 'Blue-Eyes White Dragon'), effs: [] },
+  'Flame Swordsman': { mats: [x => name(x) === 'Flame Manipulator', x => name(x) === 'Masaki the Legendary Swordsman'], effs: [] },
   "Koa'ki Meiru Powerhand": {
     cont: { negates: (g, src, x) => src.flags.pwVs === x.u && src.flags.pwTurn === g.turnNo && g.phase === 'battle' && x.zone === 'm' },
     effs: [maint('Reveal a Normal Trap', x => isTrap(x) && D(x).sub === 'Normal', ICsend),

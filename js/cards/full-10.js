@@ -19,7 +19,7 @@ const noop = function* () {};
 const tx = c => D(c).ps || D(c).tx || '';
 const holder = c => onField(c) ? c.ctrl : c.owner;
 const isIronChain = x => isMon(x) && /Iron Chain/.test(name(x));
-const isLV = x => isMon(x) && / LV\d+$/.test(D(x).n);
+const isLV = x => isMon(x) && / LV\d+$/.test(name(x));
 const isRedEyes = x => /^Red-Eyes B(?:lack|\.) Dragon$/.test(name(x));
 const isSixSam = x => /Six Samurai/.test(name(x));
 const isKoaki = x => /Koa'ki Meiru/.test(name(x));

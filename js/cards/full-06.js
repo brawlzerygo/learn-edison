@@ -18,7 +18,7 @@ const umiOn = g => [g.p[0].fz, g.p[1].fz].some(isUmi);
 const isDHero = c => isMon(c) && /^Destiny HERO/.test(name(c));
 const isGB = c => isMon(c) && /^Gladiator Beast/.test(name(c));
 const sixSam = c => isMon(c) && /Six Samurai/.test(name(c));
-const scorp = c => /Dark Scorpion/.test(D(c).n);
+const scorp = c => /Dark Scorpion/.test(name(c));
 const ATTRS = ['DARK', 'LIGHT', 'EARTH', 'WATER', 'FIRE', 'WIND'];
 const TYPES = ['Aqua', 'Beast', 'Beast-Warrior', 'Dinosaur', 'Dragon', 'Fairy', 'Fiend', 'Fish', 'Insect', 'Machine', 'Plant', 'Psychic',
   'Pyro', 'Reptile', 'Rock', 'Sea Serpent', 'Spellcaster', 'Thunder', 'Warrior', 'Winged Beast', 'Zombie'];
@@ -157,7 +157,7 @@ E.addScripts({
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy',
     res: function* (g, c, p) { const ws = monsOf(g, p).filter(x => faceUp(x) && E.lib.isAttr(x, 'WATER')); for (const x of ws) addMod(g, x, { atk: 500, end: true }); if (ws.length) log(g, `${PN(g, p)}'s WATER monsters gained 500 ATK.`); } }] },
   // The card data's tx spells the second material "TonGYo", so the recipe can't be read and is given here.
-  'Deepsea Shark': { mats: [x => D(x).n === 'Bottom Dweller', x => D(x).n === 'Tongyo'], effs: [] },
+  'Deepsea Shark': { mats: [x => name(x) === 'Bottom Dweller', x => name(x) === 'Tongyo'], effs: [] },
   'Deepsea Warrior': { self: { unaffectedSpells: g => umiOn(g) }, effs: [] },
 
   /* ----- Des cards ----- */

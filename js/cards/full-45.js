@@ -14,7 +14,7 @@ const noop = function* () {};
 const actNoop = { type: 'act', res: noop };
 const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const ATTRS = ['DARK', 'LIGHT', 'EARTH', 'WATER', 'FIRE', 'WIND'];
-const origDef = x => x.flags && x.flags.tokAtk != null ? num(D(x).def) : num(D(x).def);
+const origDef = x => E.lib.baseDef(x);
 // a hidden observer: on() does its work and never triggers
 const watch = fn => ({ type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => { fn(g, ev, c); return false; } });
 // "When this card is destroyed by battle and sent to the GY"
@@ -35,7 +35,7 @@ const byOpp = (g, ev, c) => ev.by != null && ev.by !== c.owner;   // the move's 
 const nsMonster = x => isMon(x) && !['ritual', 'fusion', 'synchro', 'token'].includes(D(x).k) && !/Cannot be Normal Summoned|must (?:first )?be Special Summoned|can only be Special Summoned/i.test(D(x).tx || '');
 const isSix = x => isMon(x) && /Six Samurai/.test(name(x));
 const isGB = x => isMon(x) && /^Gladiator Beast/.test(name(x));
-const isKoaki = x => isMon(x) && /Koa'ki Meiru/.test(D(x).n);
+const isKoaki = x => isMon(x) && /Koa'ki Meiru/.test(name(x));
 
 /* A Trap that answers a moment with no response window in the engine (same as full-26.js): a trigger that only fires while
  the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation at Spell Speed 2,
@@ -220,7 +220,7 @@ E.addScripts({
         on: (g, ev, c) => ev.type === 'afterCalc' && !!ev.t && !!c.equipTo && ev.a.u === c.equipTo,
         res: function* (g, c, p, L2) { const t = L2.ev.t; if (t && onField(t) && faceUp(t)) { addMod(g, t, { atk: -600, def: -600 }); log(g, `${name(t)} lost 600 ATK and DEF.`); } } }] },
   'Tiger Dragon': { effs: [{ type: 'trig', when: true, tags: { destroy: 1 }, label: 'Destroy up to 2 Set Spells/Traps',
-    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(x => isMon(x) && race(x) === 'Dragon'),
+    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(x => isMon(x) && E.lib.was(x).race === 'Dragon'),
     cond: (g, c, p) => stOf(g, opp(p)).some(x => x.pos === 'set'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy up to 2 Set cards', stOf(g, opp(p)).filter(x => x.pos === 'set'), 1, 2, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2).filter(x => x.pos === 'set'), { by: p }); } }] },
@@ -422,7 +422,7 @@ E.addScripts({
     self: { atk: (g, c) => c.flags.f45tur || 0 },
     proc: { label: 'Special Summon (Tribute a Warrior)', cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => race(x) === 'Warrior' && !E.lib.noTribCost(x)),
       cost: function* (g, c, p, grp) { const [t] = yield* pick(g, p, 'Tribute which Warrior?', E.lib.tribPool(g, p, { known: true }).filter(x => race(x) === 'Warrior' && !E.lib.noTribCost(x)), 1, 1, 'cost'); if (!t) return;
-        const a = t.flags.tokAtk != null ? t.flags.tokAtk : num(D(t).atk); move(g, t, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`); c.flags.f45tur = a; } } },
+        const a = t.flags.tokAtk != null ? t.flags.tokAtk : baseAtk(t); move(g, t, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`); c.flags.f45tur = a; } } },
   'Twilight Rose Knight': {
     cont: { grant: (g, src, m, flag) => flag === 'noAttackTarget' && m.zone === 'm' && m.ctrl === src.ctrl && faceUp(m) && race(m) === 'Plant' && !negd(g, src),
       forbid: (g, src, a) => !negd(g, src) && attackLock(g, src, a) },
@@ -444,12 +444,12 @@ E.addScripts({
     res: function* (g, c, p) { if (freeM(g, p) < 0) return; const xs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Machine' && baseAtk(x) <= 1500 && canSS(g, p, x)); if (!xs.length) return;
       const [x] = yield* pick(g, p, 'Special Summon which Machine?', xs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
   // ATK/DEF = the 2 Fusion Materials' original ATK, set when it is Fusion Summoned (0 when summoned another way, ruling).
-  'UFOroid Fighter': { mats: [x => D(x).n === 'UFOroid' || name(x) === 'UFOroid', x => race(x) === 'Warrior'],
+  'UFOroid Fighter': { mats: [x => name(x) === 'UFOroid', x => race(x) === 'Warrior'],
     self: { atk: (g, c) => c.flags.f45ufo || 0, def: (g, c) => c.flags.f45ufo || 0 },
     effs: [watch((g, ev, c) => {
       if (!evSummoned(ev, c, ['fusion'])) return;
       const ms = g.events.filter(e => e.type === 'move' && e.group === ev.group && e.reason === 'fusion' && e.c !== c).map(e => e.c);
-      const n = ms.reduce((s, x) => s + (x.flags && x.flags.tokAtk != null ? x.flags.tokAtk : num(D(x).atk)), 0);
+      const n = ms.reduce((s, x) => s + (x.flags && x.flags.tokAtk != null ? x.flags.tokAtk : baseAtk(x)), 0);
       c.flags.f45ufo = n; g.seq++; log(g, `UFOroid Fighter's ATK and DEF became ${n}.`); })] },
   'Umbral Soul': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Destroy face-down and non-DARK monsters',
     on: (g, ev, c) => battleToGY(ev, c),

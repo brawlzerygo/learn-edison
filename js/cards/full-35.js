@@ -39,7 +39,7 @@ const randomDiscard = (g, q) => { const h = g.p[q].hand; if (!h.length) return; 
 const isXSaber = x => /X-Saber/.test(name(x));
 const isSixSam = x => isMon(x) && /Six Samurai/.test(name(x));
 const isFL = x => isMon(x) && /^Fortune Lady/.test(name(x));
-const isBoss = x => isMon(x) && (/^B\.E\.S\./.test(D(x).n) || D(x).n === 'Big Core');
+const isBoss = x => isMon(x) && (/^B\.E\.S\./.test(name(x)) || name(x) === 'Big Core');
 const spellHolder = (x, self) => faceUp(x) && x !== self && /Spell Counter/.test(D(x).ps || D(x).tx || '') && !named(x, 'Alchemist of Black Spells');
 // a discard by the hand size limit (End Phase, empty chain, the turn player left with 6 or more cards) is the game rule
 const ruleDiscard = (g, ev) => g.phase === 'end' && !g.chain.length && ev.c.owner === g.tp && g.p[g.tp].hand.length >= 6;
@@ -139,7 +139,7 @@ E.addScripts({
     res: function* (g, c, p, L2) { if (g.attackNegated) return; const a = L2.data.a; endBattle(g);
       if (a && onField(a)) { addCtr(g, a, 'venom', 1); log(g, `${name(a)} got a Venom Counter.`); } } }] },
   // The listed material Defender of the Sea matches no card in the pool. The TCG printing reads Ground Attacker Bugroth + Mother Grizzly.
-  'Amphibious Bugroth': { mats: [c => D(c).n === 'Ground Attacker Bugroth', c => ['Mother Grizzly', 'Defender of the Sea'].includes(D(c).n)], effs: [] },
+  'Amphibious Bugroth': { mats: [c => name(c) === 'Ground Attacker Bugroth', c => ['Mother Grizzly', 'Defender of the Sea'].includes(name(c))], effs: [] },
   'Amulet of Ambition': {
     cont: { atk: (g, src, m) => { if (src.equipTo !== m.u || !E.lib.dcalc(g)) return 0; const o = foe(g, m); return o && lv(o) > lv(m) ? 500 * (lv(o) - lv(m)) : 0; } },
     effs: [equipAct(normalNow, 'Equip to which Normal Monster?'),
