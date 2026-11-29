@@ -89,11 +89,11 @@ T('The Dragon Dwelling in the Deep: Ocean Counters power up Fish and Sea Serpent
   const d2 = on(g, 1, 'The Dragon Dwelling in the Deep'); ok(d2 && E.atk(g, d2) === 1700 + 600, `the other one has ${d2 && E.atk(g, d2)} (2300)`);
 });
 T("The Dragon's Bead negates a Trap that targets a Dragon", () => {
-  const g = duel({ board: [{ hand: ['Celtic Guardian'], m: ['Luster Dragon'], st: ["The Dragon's Bead"], turn: 2 }, { st: ['Dimensional Prison'] }] });
+  const g = duel({ board: [{ hand: ['Celtic Guardian'], m: ['Luster Dragon'], st: [{ n: "The Dragon's Bead", pos: 'up' }], turn: 2 }, { st: ['Dimensional Prison'] }] });
   choose(g, 'bp'); passAll(g); choose(g, 'Attack directly');
   choose(g, 'Dimensional Prison', 1);
-  choose(g, "Dragon's Bead", 0); // flip it (no effect yet)
-  ok(hasOpt(g, 'negate a Trap'), 'the effect is offered above its own flip'); choose(g, 'negate a Trap', 0); choose(g, 'Celtic Guardian', 0);
+  // face-up already: its effect can't be used in the chain of its own activation (ruling 1; pool wave 1, P2d)
+  ok(hasOpt(g, 'negate a Trap'), 'the face-up Bead\'s effect is offered'); choose(g, 'negate a Trap', 0); choose(g, 'Celtic Guardian', 0);
   passAll(g); passAll(g); passAll(g); passAll(g);
   ok(on(g, 0, 'Luster Dragon') && inZ(g, 1, 'gy', 'Dimensional Prison') && inZ(g, 0, 'gy', 'Celtic Guardian'), 'Luster Dragon stays, Dimensional Prison destroyed, 1 card discarded');
 });

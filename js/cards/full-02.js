@@ -93,15 +93,6 @@ function* ssFrom(g, p, filter, text, zones) {
   const [x] = yield* pick(g, p, text, cands, 1, 1, 'good'); const fromDeck = x && x.zone === 'deck';
   if (x) ss(g, p, x, 'atk'); if (fromDeck || zones.includes('deck')) shuffleDeck(g, p); return x;
 }
-// Armored Glass: the ATK/DEF an Equip Card gives the monster it is equipped to
-let GLASS_DEPTH = 0;
-function eqSum(g, m, which) {
-  if (GLASS_DEPTH) return 0; GLASS_DEPTH++;
-  try { let s = 0; for (const e of allField(g)) { if (e.zone !== 'st' || e.equipTo !== m.u || !faceUp(e)) continue; const sc = E.lib.SC(e);
-    if (sc && sc.cont && sc.cont[which]) s += sc.cont[which](g, e, m) || 0; } return s; }
-  finally { GLASS_DEPTH--; }
-}
-
 E.addScripts({
   /* ----- Aqua ----- */
   // "If there are monsters with the same name on the field, those monsters gain 500 ATK and DEF."
@@ -180,9 +171,7 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'afterCalc' && (ev.a === c || ev.t === c) && (() => { const o = ev.a === c ? ev.t : ev.a; return !!o && L.isEffectMon(o); })(),
       cond: (g, c, p) => monsOf(g, p).some(x => x !== c && faceUp(x) && E.lib.isAttr(x, 'WATER')),
       res: function* (g, c, p, L2) { if (!monsOf(g, p).some(x => x !== c && faceUp(x) && E.lib.isAttr(x, 'WATER'))) return; const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (!o) return;
-        if (onField(o)) { o.flags.negated = true; g.seq++; }
-        addRule(g, (g2, a) => a.type === 'activate' && a.c === o && a.c.zone === 'gy');
-        log(g, `${D(o).n}'s effects were negated.`); } }] },
+        E.lib.negKill(g, o); } }] },   // negated on the field and for this visit to the GY (it no longer stays locked for the duel)
   // ported from goat-4.js: one more attack per Equip Card on it
   'Armed Samurai - Ben Kei': { self: { maxAttacks: (g, c) => 1 + allField(g).filter(x => x.zone === 'st' && x.equipTo === c.u).length }, effs: [] },
   'Armor Break': { effs: [{ type: 'act', label: 'Negate an Equip Spell',
@@ -223,10 +212,11 @@ E.addScripts({
         destroy(g, live(L2).filter(faceUp), { by: p, src: c }); } }] },
   // "Activate only when a monster is equipped with an Equip Card. Negate the effects of all Equip Cards on the field this turn."
   // PARTIAL: ATK/DEF changes and activated effects of Equip Cards are negated; other kept effects (piercing) are not.
+  // "Negate the effects of all Equip Cards on the field during the turn this card is activated": the cards are negated (control from Snatch
+  // Steal goes back, Premature Burial destroyed that turn keeps its monster: Netrep; pool wave 1, P2d, goat-h01), not only their ATK/DEF
   'Armored Glass': {
     cont: { loc: 'gy', lasting: true,
-      atk: (g, src, m) => glassOn(g) && ST(g).glassU === src.u ? -eqSum(g, m, 'atk') : 0,
-      def: (g, src, m) => glassOn(g) && ST(g).glassU === src.u ? -eqSum(g, m, 'def') : 0,
+      negates: (g, src, c) => glassOn(g) && ST(g).glassU === src.u && c.zone === 'st' && (!!c.equipTo || (isSpell(c) && D(c).sub === 'Equip')),
       forbid: (g, src, a) => glassOn(g) && a.type === 'activate' && !!a.c && a.c.zone === 'st' && !!a.c.equipTo },
     effs: [{ type: 'act', cond: g => allField(g).some(x => x.zone === 'st' && x.equipTo && faceUp(x)),
       res: function* (g, c, p) { if (ST(g).glass !== g.turnNo) { ST(g).glass = g.turnNo; ST(g).glassU = c.u; } g.seq++; log(g, 'The effects of all Equip Cards are negated this turn.'); } }] },

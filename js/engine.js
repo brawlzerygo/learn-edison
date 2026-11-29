@@ -344,15 +344,18 @@ function uniqOf(c) {
 function uniqBlocked(g, a) {
   if (!['ns', 'ss', 'flip'].includes(a.type) || !a.c || !a.c.id) return false;
   const u = uniqOf(a.c); if (!u) return false; const p = a.p != null ? a.p : a.c.ctrl;
-  return fieldMons(g).some(x => x !== a.c && faceUp(x) && u.match(x) && (u.side === 'field' || x.ctrl === p));
+  return fieldMons(g).some(x => x !== a.c && faceUp(x) && u.match(x) && (u.side === 'field' || x.ctrl === p) && !uniqOff(g, x));
 }
+// Goat: Skill Drain lifts Gravekeeper's Chief's "only 1" (Netrep: with Skill Drain gone, one of 2 face-up Chiefs is sent to the GY; pool
+// wave 1, P2d, goat-h04), so a negated Chief doesn't count
+const uniqOff = (g, x) => FMT === 'goat' && D(x).n === "Gravekeeper's Chief" && negd(g, x);
 function uniqSweep(g) {
   if (g.uqBusy) return; const ms = fieldMons(g).filter(x => faceUp(x) && uniqOf(x)); if (ms.length < 2) return;
   g.uqBusy = true;
   try { const kill = [];
     // a monster flipped face-up by an attack is checked after damage calculation (Amazoness Tiger ruling; pool review goat-h01)
     const held = c => g.inDS && g.battle && g.battle.flipped === c && !g.dsCalcDone;
-    for (const c of ms) { if (held(c)) continue; const u = uniqOf(c); const same = ms.filter(x => u.match(x) && (u.side === 'field' || x.ctrl === c.ctrl)).sort((a, b) => (a.flags.upAt || a.moved || 0) - (b.flags.upAt || b.moved || 0));
+    for (const c of ms) { if (held(c)) continue; const u = uniqOf(c); const same = ms.filter(x => u.match(x) && (u.side === 'field' || x.ctrl === c.ctrl) && !uniqOff(g, x)).sort((a, b) => (a.flags.upAt || a.moved || 0) - (b.flags.upAt || b.moved || 0));
       if (same.length > 1 && same[0] !== c && !kill.includes(c)) kill.push(c); }
     if (kill.length) { log(g, `Only one ${kill.map(name).join(', ')} can be face-up.`); destroy(g, kill, { rule: true }); } }
   finally { g.uqBusy = false; }
@@ -789,7 +792,7 @@ function eqKillSweep(g) {
 }
 function emit(g, ev, group) {
   eqKillSweep(g);
-  g.seq++; dropOwnWhenNegated(g); raptinusSweep(g); trapMonSweep(g); equipSweep(g); uniqSweep(g); reaperSweep(g); defSweep(g); ctrlSweep(g);   // the sweeps read the state as it is now (fresh statics)
+  g.seq++; dropOwnWhenNegated(g); raptinusSweep(g); trapMonSweep(g); equipSweep(g); uniqSweep(g); reaperSweep(g); defSweep(g); stateDestroySweep(g); ctrlSweep(g);   // the sweeps read the state as it is now (fresh statics)
   if (g.flipWatch && ev.c && (ev.type === 'flip' || ev.type === 'move')) g.flipWatch.push(ev.c.u);
   if (g.posWatch && ev.c && ev.type === 'pos') g.posWatch.push(ev.c.u);
   ev.group = group != null ? group : g.group; ev.seq = ++g.seq; ev.turn = g.turnNo; ev.phase = g.phase;
@@ -1200,6 +1203,39 @@ function wouldDestroy(g, L, o = {}) {
 // Will the link certainly destroy at least one card that passes f (default: any card)? Counts a "the 1 monster with the lowest ATK" pick
 // when every card it could pick passes f.
 function destroysSome(g, L, f = () => true) { const r = wouldDestroy(g, L); return r.some(f) || !!(r.maybe && r.n > 0 && r.maybe.length && r.maybe.every(f)); }
+// could a non-targeting Spell/Trap effect destroy any of ms? Not when each is face-up and shielded from it (self.nonTargetSafe, Different
+// Dimension Dragon ruling 2: "if it is your only monster, your opponent cannot activate Raigeki, Fissure, Mirror Force"; pool wave 1, P2d)
+const someDestroyable = (g, ms) => ms.some(m => !(faceUp(m) && has(g, m, 'nonTargetSafe')));
+/* Rivalry of Warlords (Type) and Gozen Match (Attribute), both formats (pool wave 1, P2d, goat-h07; archive and site rulings): no face-up
+ Summon or Flip Summon of another one while you control face-up monsters of one (Sets and face-down Special Summons are fine); a Tribute
+ Summon of another one only when the Tributes take all of your face-up monsters; a monster of another one that arrives anyway (flipped,
+ taken with Snatch Steal) goes, the one already there stays (g.oneKind remembers it), after damage calculation when an attack flipped it,
+ with no chain. key(c): the Type or Attribute. */
+const oneKindTribs = c => (lv(c) >= 7 ? 2 : lv(c) >= 5 ? 1 : 0);
+function oneKindForbid(g, a, key) {
+  if (!['ns', 'ss', 'flip'].includes(a.type) || !a.c || !a.c.id || !isMon(a.c) || a.probe || (a.type === 'ss' && a.pos === 'set')) return false;
+  const p = a.p != null ? a.p : a.c.ctrl; const mine = monsOf(g, p).filter(x => faceUp(x) && x !== a.c); const ks = new Set(mine.map(key));
+  if (ks.size !== 1 || ks.has(key(a.c))) return false;
+  return !(a.type === 'ns' && oneKindTribs(a.c) >= mine.length);
+}
+function oneKindNote(g, tag, key) { const m = g.oneKind || (g.oneKind = {}); for (const p of [0, 1]) { const ks = new Set(monsOf(g, p).filter(faceUp).map(key)); if (ks.size <= 1) m[tag + p] = ks.size ? [...ks][0] : null; } }
+const oneKindHeld = (g, c) => !!(g.inDS && g.battle && g.battle.flipped === c && !g.dsCalcDone);
+const oneKindMixed = (g, key) => [0, 1].some(p => { const ms = monsOf(g, p).filter(x => faceUp(x) && !oneKindHeld(g, x)); return new Set(ms.map(key)).size > 1; });
+function* oneKindApply(g, tag, key, card, choosing) {
+  for (const p of [g.tp, 1 - g.tp]) {
+    const ms = monsOf(g, p).filter(x => faceUp(x) && !oneKindHeld(g, x)), ks = [...new Set(ms.map(key))]; if (ks.length < 2) continue;
+    let keep = !choosing && g.oneKind && g.oneKind[tag + p];
+    if (!keep || !ks.includes(keep)) keep = ks[yield* choose(g, p, `${card}: keep which ${tag}?`, ks)];
+    const out = ms.filter(x => key(x) !== keep); for (const x of out) move(g, x, 'gy', { reason: 'rule' });
+    log(g, `${PN(g, p)} sent ${out.map(x => D(x).n).join(', ')} to the GY (${card}).`);
+  }
+  oneKindNote(g, tag, key);
+}
+const oneKindCard = (card, tag, key) => ({
+  cont: { forbid: (g, src, a) => oneKindForbid(g, a, key) },
+  effs: [{ type: 'act', res: function* (g) { yield* oneKindApply(g, tag, key, card, true); } },
+    { type: 'trig', loc: 'st', mand: true, noChain: true, label: `Only 1 ${tag} each`, on: (g, ev, c) => { if (!faceUp(c)) return false; if (oneKindMixed(g, key)) return true; oneKindNote(g, tag, key); return false; },
+      res: function* (g) { yield* oneKindApply(g, tag, key, card, false); } }] });
 function cantBattleDestroy(g, c) {
   if (!faceUp(c) && c.pos !== 'def') return false;
   const n = D(c).n, neg = negd(g, c);
@@ -1325,7 +1361,7 @@ const ssOk = (g, p, c) => !!c && isMon(c) && !forbid(g, { type: 'ss', c, p, how:
 const rawRitual = c => D(c).k === 'ritual' && (c.zone === 'hand' || c.zone === 'deck');
 function ss(g, p, c, pos = 'atk', o = {}) { // Special Summon by an effect (no negation window of its own)
   const zi = freeM(g, p); if (zi < 0) return false;
-  if (forbid(g, { type: 'ss', c, p, how: o.how || 'special', src: o.src, proper: o.proper })) { log(g, `${name(c)} can\u2019t be Special Summoned right now.`); return false; }
+  if (forbid(g, { type: 'ss', c, p, pos, how: o.how || 'special', src: o.src, proper: o.proper })) { log(g, `${name(c)} can\u2019t be Special Summoned right now.`); return false; }
   const proper = properSummon(g, c, o);
   if (pos === 'set' && faceDownLocked(g)) pos = 'def';   // Light of Intervention ruling 4 (Cyber Jar, Nimble Momonga)
   if (pos === 'set' && !canSetBy(g, p, c)) { log(g, `${name(c)} can't be Set, so it isn't Special Summoned.`); return false; }   // Dark Simorgh
@@ -1966,7 +2002,10 @@ function* resolveChain(g) {
       // (2026-11-28 audit, edison-12: Ultimate Offering and Mausoleum of the Emperor after a chained MST)
       const stillThere = L.eff.type !== 'act' ? !(['st', 'fz'].includes(L.eff.loc) && !onField(L.c) && !L.offAtAct) : onField(L.c) || !['Continuous', 'Equip', 'Field'].includes(d.sub);
       const monGone = isMonD(d) && L.eff.type !== 'trig' && L.eff.needsSelf && !onField(L.c);
-      if (stillThere && !monGone && !(isMonD(d) && onField(L.c) && negd(g, L.c) && L.eff.loc !== 'gy' && L.eff.loc !== 'hand')) { const prevPlan = g.replPlan, wd = wouldDestroy(g, L); g.replPlan = (wd.length || (wd.maybe && wd.maybe.length)) ? yield* askReplace(g, [...wd, ...(wd.maybe || [])], { by: L.p, src: L.c, batch: [...wd], banish: DESBAN_RE.test(String(D(L.c).ps || D(L.c).tx || '')) }) : null; const prevR = g.resolvingL, prevW = g.flipWatch, downs = fieldMons(g).filter(x => x.pos === 'set'), posAt = fieldMons(g).filter(x => x.pos !== 'set').map(x => [x, x.pos, x.moved]), prevP = g.posWatch; g.flipWatch = []; g.posWatch = []; g.resolvingL = L; const prevB = g.ssBatch, bat = g.ssBatch = { L, parts: [], cs: [], group: null }; try { yield* L.eff.res(g, L.c, L.p, L); } finally { g.ssBatch = prevB; } ssBatchFlush(g, bat); g.replPlan = prevPlan; g.resolvingL = prevR; if (!prevR && g.hwPend) { const ps = [...new Set(g.hwPend)]; g.hwPend = null; for (const q of ps) handWin(g, q); } if (!prevR && g.drawPend) { const ds = g.drawPend; g.drawPend = null; drawnCheck(g, ds); } const seen = g.flipWatch; g.flipWatch = prevW; flipsByEffect(g, L, downs, seen); const pw = g.posWatch; g.posWatch = prevP; posByEffect(g, posAt, pw, L); yield* askPositions(g); }
+      if (stillThere && !monGone && !(isMonD(d) && onField(L.c) && negd(g, L.c) && L.eff.loc !== 'gy' && L.eff.loc !== 'hand')) { const prevPlan = g.replPlan, wd = wouldDestroy(g, L); g.replPlan = (wd.length || (wd.maybe && wd.maybe.length)) ? yield* askReplace(g, [...wd, ...(wd.maybe || [])], { by: L.p, src: L.c, batch: [...wd], banish: DESBAN_RE.test(String(D(L.c).ps || D(L.c).tx || '')) }) : null; const prevR = g.resolvingL, prevW = g.flipWatch, downs = fieldMons(g).filter(x => x.pos === 'set'), posAt = fieldMons(g).filter(x => x.pos !== 'set').map(x => [x, x.pos, x.moved]), prevP = g.posWatch; g.flipWatch = []; g.posWatch = []; g.resolvingL = L; const prevB = g.ssBatch, bat = g.ssBatch = { L, parts: [], cs: [], group: null }; const wasNeg = !g.attempt || g.attempt.negated; try { yield* L.eff.res(g, L.c, L.p, L); } finally { g.ssBatch = prevB; }
+        // who destroys a monster whose Summon this link negated: the negating card's controller (Royal Oppression ruling 8: your own Oppression
+        // used by your opponent isn't "destroyed by an opponent's card" for Dark Necrofear)
+        if (!wasNeg && g.attempt && g.attempt.negated) g.attempt.negBy = L.c.ctrl; ssBatchFlush(g, bat); g.replPlan = prevPlan; g.resolvingL = prevR; if (!prevR && g.hwPend) { const ps = [...new Set(g.hwPend)]; g.hwPend = null; for (const q of ps) handWin(g, q); } if (!prevR && g.drawPend) { const ds = g.drawPend; g.drawPend = null; drawnCheck(g, ds); } const seen = g.flipWatch; g.flipWatch = prevW; flipsByEffect(g, L, downs, seen); const pw = g.posWatch; g.posWatch = prevP; posByEffect(g, posAt, pw, L); yield* askPositions(g); }
     }
     // an Equip the link put on Gearfried the Iron Knight is destroyed as the link finishes, inside the chain (Netrep Trap Hole Q&A: Blast with
     // Chain chained to Trap Hole is destroyed before Trap Hole resolves; pass2 goat-09), not at the next event
@@ -2007,6 +2046,12 @@ function reapSpirit(g, xs) { const all = (xs || []).filter(t => onField(t) && fa
  and Ring's effect disappears; pass2 goat-05). Its own effect (Skill Drain stops it). */
 function defSweep(g) { if (g.defBusy) return; const ts = fieldMons(g).filter(c => faceUp(c) && c.pos === 'def' && !c.flags.battleDoomed && has(g, c, 'destroyInDef')); if (!ts.length) return;
   g.defBusy = true; try { for (const c of ts) { log(g, `${name(c)} is in face-up Defense Position: it is destroyed.`); destroy(g, [c], { by: c.ctrl, src: c }); } } finally { g.defBusy = false; } }
+/* "Destroy this card unless/when ..." as a state of the game (self.destroyWhen(g, c); pool wave 1, P2d): applied as soon as it is true, even
+ in the middle of a chain (Falling Down ruling 1; the Talismans, "destroyed immediately when Sealmaster Meisei is not on the field"), not
+ while the card's effects are negated (it is destroyed once the negation stops: the Talisman rulings) or its own activation is on the chain.
+ A destruction by its own effect (Imperial Custom keeps it). */
+function stateDestroySweep(g) { if (g.dwBusy) return; const ts = allField(g).filter(c => { if (!faceUp(c)) return false; const sc = SC(c); return !!(sc && sc.self && sc.self.destroyWhen) && !g.chain.some(L => L.c === c && L.cardAct) && !negd(g, c) && sc.self.destroyWhen(g, c); });
+  if (!ts.length) return; g.dwBusy = true; try { for (const c of ts) if (onField(c)) destroy(g, [c], { by: c.ctrl, src: c }); } finally { g.dwBusy = false; } }
 function reaperSweep(g) { if (g.reapBusy || g.resolvingL) return; const ts = fieldMons(g).filter(t => t.flags.reapLater && faceUp(t) && reapOnTarget(t) && !negd(g, t)); if (!ts.length) return;
   g.reapBusy = true; try { for (const t of ts) delete t.flags.reapLater; log(g, `${ts.map(name).join(', ')} ${ts.length > 1 ? 'are' : 'is'} destroyed: targeted while negated.`); destroy(g, ts); } finally { g.reapBusy = false; } }
 /* Effects that can't share a chain (2026-11-27 audit): only one effect that Special Summons a card from the hand by itself (Gorz,
@@ -2124,14 +2169,14 @@ function dropMatTrigs(g, group) {
 function* summonAttempt(g, p, cs, how, matGroup) {
   g.attempt = { cs, how, p, negated: false, matGroup };
   yield* openWindow(g, 1 - p, { text: `${PN(g, p)} is summoning ${cs.map(name).join(', ')}. Negate it?` });
-  const neg = g.attempt.negated; g.attempt = null;
+  const neg = g.attempt.negated, negBy = g.attempt.negBy; g.attempt = null;
   if (neg) {
     dropMatTrigs(g, matGroup);
     // the Summon never happened, so the monster wasn't on the field: "sent from the field" and "leaves the field" effects don't activate
     // (2026-11-27 audit, Sangan ruling: "If the Summon of this card is negated with Horn of Heaven or Solemn Judgment you do not get its
     // effect"; Witch of the Black Forest, Absolute Zero alike). It is destroyed, so "destroyed"/"sent to the GY" effects still can.
     const grp = g.group, out = cs.filter(onField);
-    for (const c of out) move(g, c, 'gy', { reason: 'effect', destroyed: true, by: 1 - p, group: grp, noLater: true, wasField: false, from: 'summon', negSummon: true });
+    for (const c of out) move(g, c, 'gy', { reason: 'effect', destroyed: true, by: negBy != null ? negBy : 1 - p, group: grp, noLater: true, wasField: false, from: 'summon', negSummon: true });
     flushLater(g, grp); if (out.length) log(g, `${out.map(name).join(', ')} ${out.length > 1 ? 'were' : 'was'} destroyed.`);
     return false;
   }
@@ -2781,7 +2826,7 @@ const SCRIPTS = {
   'Legacy of Yata-Garasu': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 1,
     target: function* (g, c, p, L) { L.data.n = 1; if (oppFaceUp(g, p).some(x => /\bSpirit\b/.test(D(x).ab || '')) && g.p[p].deck.length >= 2 && (yield* choose(g, p, 'Legacy of Yata-Garasu: which effect?', ['Draw 1 card', 'Draw 2 cards (your opponent controls a Spirit)'])) === 1) L.data.n = 2; },
     res: function* (g, c, p, L) { draw(g, p, L.data.n || 1); } }] },
-  'Mirror Force': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => g.aw && g.aw.a.ctrl !== p,
+  'Mirror Force': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => g.aw && g.aw.a.ctrl !== p && someDestroyable(g, monsOf(g, g.aw.a.ctrl).filter(m => m.pos === 'atk')),
     res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)).filter(x => x.pos === 'atk'), { by: p }); } }] },
   'Solemn Judgment': { effs: [{ type: 'act', negSummon: true,
     cond: (g, c, p, x) => (!x.top && g.attempt) || spellTrapAct(x.top),
@@ -2898,7 +2943,7 @@ const SCRIPTS = {
   'Compulsory Evacuation Device': { effs: [{ type: 'act', cond: (g) => fieldMons(g).some(m => !(isExtraD(D(m)) && toDeckBlocked(g, m))),   // G.B. Hunter ruling 1: not an Extra Deck monster
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Return which monster to the hand?', fieldMons(g).filter(m => !(isExtraD(D(m)) && toDeckBlocked(g, m))), 1, 1, 'bad'); },
     res: function* (g, c, p, L) { const t = live(L)[0]; if (t) { move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the ${isExtraD(D(t)) ? 'Extra Deck' : 'hand'}.`); } } }] },
-  'Torrential Tribute': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g) => !!g.sw,
+  'Torrential Tribute': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g) => !!g.sw && someDestroyable(g, fieldMons(g)),
     res: function* (g, c, p) { destroy(g, fieldMons(g), { by: p }); } }] },
   'Dark Bribe': { effs: [{ type: 'act', cond: (g, c, p, x) => spellTrapAct(x.top) && x.top.p !== p && g.p[x.top.p].deck.length > 0,   // not when they can't draw (site ruling 2)
     target: function* (g, c, p, L) { L.data.L = g.chain[g.chain.length - 1]; },
@@ -3219,7 +3264,7 @@ E.lib = {
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, fusionRecipe, ritualSummon, canRitual,
   damageMany, origStat, dmgBecomesGain, stat, atk: (g, c) => stat(g, c, 'atk'), def: (g, c) => stat(g, c, 'def'), name, D, isMon, isMonD, isST, isSpell, isTrap, isExtraD, onField, faceUp, attr, race, lv, baseAtk,
   monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, forbid, negd, num, shown, emit, beginOp,
-  noTribOf, canSS, ssOk, rawRitual, canTokens, holdControl, swapControl, canFaceDown, lockBP, bpLocked, ssCond, wouldDestroy, destroysSome, attackEach, attackingNow, attackWent, canTarget, banishesFromGY, winDuel, coin, flips, dice, roll, spellLPFree, canPay, lpPayable, isBW, isFrog, isHERO, isEHERO, isGemini, evSummoned, fromFieldToGY, battleKill, oppFaceUp, stOnField, spellTrapAct, live, opp, tributeCands, tribPool, cantBattleDestroy, synCombos, swOf, synOk, synReq, matLine, ssable, costTributes, noTribCost,
+  noTribOf, canSS, ssOk, rawRitual, canTokens, holdControl, swapControl, canFaceDown, lockBP, bpLocked, ssCond, wouldDestroy, destroysSome, someDestroyable, oneKindCard, attackEach, attackingNow, attackWent, canTarget, banishesFromGY, winDuel, coin, flips, dice, roll, spellLPFree, canPay, lpPayable, isBW, isFrog, isHERO, isEHERO, isGemini, evSummoned, fromFieldToGY, battleKill, oppFaceUp, stOnField, spellTrapAct, live, opp, tributeCands, tribPool, cantBattleDestroy, synCombos, swOf, synOk, synReq, matLine, ssable, costTributes, noTribCost,
 };
 E.lib.tgt = tgt;
 E.lib.declareName = declareName; E.lib.revealTo = revealTo;   // a searchable declared name; cards shown to one player only

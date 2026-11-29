@@ -203,3 +203,10 @@ From `learn-edison/`:
 - `forbid({ type: 'costUse', c, p })`: c in the hand can't pay a cost (Vicious Claw); cost picks leave it out.
 - `replaceAsk.once`: one question covers every card of the same destruction (Telekinetic Shocker).
 - `script.boundEquip`: an Equip bound to the monster it summoned or took; Tailor of the Fickle can't move it.
+
+## Hooks added in pool wave 1, P2d (2026-11-28)
+- `self.destroyWhen(g, c)`: a state self-destruction (Falling Down, the Talismans): applied as soon as true, mid-chain included; not while negated or its own activation is on the chain.
+- `self.nonTargetSafe` + `E.lib.someDestroyable(g, ms)`: a destroy-all / non-targeting destruction can't be activated if it could destroy nothing (Different Dimension Dragon).
+- `E.lib.oneKindCard(name, 'Type'|'Attribute', key)`: Rivalry of Warlords / Gozen Match.
+- `forbid({ type: 'ss', pos })`: an effect's Special Summon carries its position ('set' = face-down).
+- `g.attempt.negBy`: the controller of the card that negated a Summon (the monster is destroyed "by" them).

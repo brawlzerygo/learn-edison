@@ -214,19 +214,19 @@ E.addScripts({
       on: (g, ev, c) => battleKill(ev, c) && ev.snap && ev.snap.attr === 'LIGHT' && !!g.battle && g.battle.a === c,
       res: function* (g, c) { if (onField(c) && faceUp(c)) { c.flags.maxAttacks = c.attacks + 1; c.flags.maxAttacksTurn = g.turnNo; log(g, `${name(c)} can attack once again.`); } } }] },
   // The control lasts while it is equipped (c.used.bjack keeps the monster's id across its moves).
-  'Brain Jacker': { effs: [
+  'Brain Jacker': { cont: { setCtrl: (g, src) => { const t = src.used.bjack && L.equippedTo(g, src); return t ? { t, p: src.ctrl } : null; } }, effs: [
     { type: 'trig', mand: true, faceDownOk: true, label: 'Equip and take control',
       on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
       cond: (g, c, p) => !c.flags.battleDoomed && monsOf(g, opp(p)).length > 0 && freeST(g, p) >= 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Brain Jacker to which of their monsters?', monsOf(g, opp(p)), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.zone !== 'm' || t.ctrl === p || c.zone !== 'm' || freeST(g, p) < 0) return;
-        move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'equip', by: p }); c.equipTo = t.u; c.used.bjack = t.u; log(g, `Brain Jacker was equipped to ${name(t)}.`); takeControl(g, p, t, false); } },
+        const from = t.flags.ctrlUntil != null ? t.flags.ctrlFrom : t.flags.ctrlBase != null ? t.flags.ctrlBase : t.ctrl;
+        move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'equip', by: p }); log(g, `Brain Jacker was equipped to ${name(t)}.`);
+        if (takeControl(g, p, t, false, { cont: true })) t.flags.ctrlBase = from; c.equipTo = t.u; c.used.bjack = t.u; g.seq++; } },
     { type: 'trig', loc: 'st', mand: true, label: 'Opponent gains 500 LP',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && !!c.used.bjack && !!c.equipTo && ev.tp !== c.ctrl,
       res: function* (g, c) { gain(g, opp(c.ctrl), 500); } },
-    { type: 'trig', loc: 'any', mand: true, label: 'Control returns',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.from === 'st' && ev.wasField && !!c.used.bjack,
-      res: function* (g, c) { const u = c.used.bjack; c.used.bjack = null; const m = fieldMons(g).find(x => x.u === u); if (m && m.ctrl !== m.owner) { if (!takeControl(g, m.owner, m, false)) move(g, m, 'gy', { reason: 'rule' }); } } }] },
+    { type: 'trig', loc: 'any', res: function* () {}, on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.from === 'st') c.used.bjack = null; return false; } }] },
   'Bubble Blaster': {
     cont: { ...eqBonus(800, 0),
       replaceDestroy: (g, src, c, o) => { if (!o.battle || src.equipTo !== c.u || !onField(src)) return false; log(g, `Bubble Blaster was destroyed instead of ${name(c)}.`); destroy(g, [src], { quietLog: true }); return true; },

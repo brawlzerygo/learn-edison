@@ -150,7 +150,7 @@ const S = {
   'Dragon Manipulator': { effs: [flip('Take control of a Dragon', {
     cond: (g, c, p) => oppFaceUp(g, p).some(x => isDragon(g, x)),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Take control of which Dragon until the End Phase?', oppFaceUp(g, p).filter(x => isDragon(g, x)), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl !== p && isDragon(g, t)) takeControl(g, p, t, true); } })] },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl !== p) takeControl(g, p, t, true); } })] },   // a Type changed in the chain still moves (Netrep)
   'Dragon Master Knight': {
     self: { atk: (g, c) => 500 * monsOf(g, c.ctrl).filter(x => x !== c && faceUp(x) && isDragon(g, x)).length }, effs: [] },
   // Ported from classic-2.js.

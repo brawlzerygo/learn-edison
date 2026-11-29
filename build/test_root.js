@@ -81,6 +81,7 @@
 // 185- (Pool wave 1, Group P2a, 2026-11-28): card by card, pool review edison-h01 to h08 (each scenario plays the case).
 // 195- (Pool wave 1, Group P2b, 2026-11-28): card by card, pool review edison-h09 to h16 (195-202 by batch, 203 the smaller cases).
 // 204- (Pool wave 1, Group P2c, 2026-11-28): card by card, pool review edison-h17 to h24 (one guard per batch, h19 and h20 together).
+// 211- (Pool wave 1, Group P2d, 2026-11-28): card by card, pool review goat-h01 to h09 (211-218).
 const { E, C } = require('./load')();
 const id = n => { const c = C.find(x => x.n === n); if (!c) throw new Error('no card ' + n); return c.id; };
 const FILL = 'Gene-Warped Warwolf';
@@ -3519,6 +3520,133 @@ T('210. Pool cards h24 (pool wave 1, P2c): Zeta Reticulant summons its Token aft
   const L = { c: stb, p: 0, eff: { type: 'trig' }, t: [], data: {}, cardAct: false, negated: false };
   g.chain = [L]; for (const x of E.SCRIPTS["Vanity's Call"].effs[0].res(g, vc, 1)) void x; g.chain = [];
   ok(!L.negated && stb.zone === 'st', 'Stumbling\'s effect on the chain is left alone');
+});
+// P2d helpers: Goat boards (goatEngine), refresh the idle options, activate a card if offered
+const goatB = board => { const { G, mk } = goatEngine(); return { G, g: mk(board) }; };
+const gIdle = (P, g) => { g.prompt = { ...g.prompt, opts: P.idleOpts(g) }; return g; };
+const gKey = (g, c) => g.prompt && g.prompt.opts.find(o => o.key.startsWith('a:' + c.u + ':'));
+// activate c, answer picks matching re (else the first), yes to questions; respond(pr) may chain
+const gPlay = (P, g, c, re, respond) => { const o = gKey(g, c); if (!o) return false; P.act(g, [o.key]); gDrive(g, re || /./, respond, P); return true; };
+const chain = c => pr => { const o = pr.p === c.ctrl && pr.opts.find(o => o.key.startsWith('a:' + c.u + ':')); return o && o.key; };
+const gPut = (P, g, p, n, zone, pos) => { const x = g.p[p].deck[0]; x.id = gId(P, n); P.lib.move(g, x, zone, { pos: pos || (zone === 'm' ? 'atk' : zone === 'st' ? 'set' : 'up') }); if (zone === 'st') x.turnIn = 0; g.seq++; return x; };
+
+T('211. Pool cards goat-h01 (pool wave 1, P2d): Astral Barrier can\'t make a Magical Scientist Fusion\'s attack direct', () => {
+  let { G, g } = goatB([{ m: ['Magical Scientist'], turn: 3 }, { m: ['Sangan'], st: [{ n: 'Astral Barrier', pos: 'up' }] }]);
+  const ms = gFind(G, g, 0, 'Magical Scientist'), fu = g.p[0].deck.pop(); fu.id = gId(G, 'Flame Swordsman'); fu.zone = 'extra'; g.p[0].extra.push(fu); g.seq++; gIdle(G, g);
+  gPlay(G, g, ms); let asked = false; const bp = g.prompt.opts.find(o => /^Battle Phase/.test(o.label)); G.act(g, [bp.key]); gDrive(g, /./, null, G);
+  const k = g.prompt.opts.find(o => o.key === 'atk:' + fu.u + ':' + gFind(G, g, 1, 'Sangan').u);
+  if (k) { G.act(g, [k.key]); for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; if (/Astral Barrier/.test(pr.text || '') || pr.opts.some(o => /Astral|direct attack/i.test(o.label))) asked = true; G.act(g, pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['n'] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); } }
+  ok(!!k && !asked, 'Astral Barrier isn\'t offered to make Magical Scientist\'s Fusion attack directly');
+});
+T('212. Pool cards goat-h01/h02 (pool wave 1, P2d): Armored Glass returns a Snatch Steal monster; Behemoth chooses 2000 or 2700 with Cost Down; Brain Jacker\'s control returns with no chain; Battery Charger targets; Royal Oppression used by the opponent on your own card still destroys by your card', () => {
+  let { G, g } = goatB([{ hand: ['Snatch Steal', 'Rush Recklessly'], turn: 3 }, { m: ['Sangan'], st: [{ n: 'Armored Glass', pos: 'set' }] }]);
+  const sg = gFind(G, g, 1, 'Sangan'), ag = g.p[1].st[0]; gPlay(G, g, gFind(G, g, 0, 'Snatch Steal'), /Sangan/);
+  const taken = sg.ctrl; gPlay(G, g, gFind(G, g, 0, 'Rush Recklessly'), /Sangan/, chain(ag));
+  ok(taken === 0 && sg.ctrl === 1, `Armored Glass: control goes back for the turn (${taken} -> ${sg.ctrl})`);
+  ({ G, g } = goatB([{ hand: ['Sangan', 'Cost Down', 'Behemoth the King of All Animals'], m: ['Sangan'], turn: 3 }, {}]));
+  gPlay(G, g, gFind(G, g, 0, 'Cost Down')); const be = g.p[0].hand.find(c => G.name(c) === 'Behemoth the King of All Animals');
+  gIdle(G, g); G.act(g, [g.prompt.opts.find(o => o.key === 'ns:' + be.u).key]); let asked = false;
+  for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; if (/original ATK/.test(pr.text)) asked = true; G.act(g, pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['n'] : pr.type === 'choose' ? [pr.opts[0].key] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(asked && G.atk(g, be) === 2700, `Cost Down: a proper 1-Tribute Summon picks 2700 (${asked}, ${G.atk(g, be)})`);
+  ({ G, g } = goatB([{ m: [{ n: 'Brain Jacker', pos: 'set' }], turn: 3 }, { m: ['Sangan'] }]));
+  const bj = g.p[0].m[0], s2 = gFind(G, g, 1, 'Sangan'); bj.turnIn = 1; g.seq++; gIdle(G, g);
+  G.act(g, [g.prompt.opts.find(o => o.key === 'flip:' + bj.u).key]); gDrive(g, /./, null, G);
+  const had = s2.ctrl; const n = g.log.length; G.lib.destroy(g, [bj], { by: 1 });
+  ok(had === 0 && s2.ctrl === 1 && !g.log.slice(n).some(l => /activated Brain Jacker/.test(l)), `Brain Jacker leaves: control returns at once (${had} -> ${s2.ctrl})`);
+  ({ G, g } = goatB([{ hand: ['Battery Charger'], gy: ['Batteryman AA'], turn: 3 }, { st: [{ n: 'Jar of Greed', pos: 'set' }] }]));
+  let targeted = false; const bc = gFind(G, g, 0, 'Battery Charger');
+  G.act(g, [gKey(g, bc).key]); for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'idle'; i++) { if (g.chain.length && g.chain[0].c === bc) targeted = (g.chain[0].t || []).length === 1; G.act(g, g.prompt.type === 'respond' ? ['pass'] : g.prompt.opts.slice(0, g.prompt.min || 1).map(o => o.key)); }
+  ok(!!targeted, 'Battery Charger has its target at activation');
+  ({ G, g } = goatB([{ hand: ['Dark Necrofear'], gy: ['Sangan', 'Sangan', 'Sangan'], st: [{ n: 'Royal Oppression', pos: 'up' }], turn: 3 }, { m: ['Giant Soldier of Stone'] }]));
+  const ro = g.p[0].st[0], dn = gFind(G, g, 0, 'Dark Necrofear'); for (const x of g.p[0].gy) { x.id = gId(G, 'Archfiend Soldier'); } g.seq++; gIdle(G, g);
+  const sp = g.prompt.opts.find(o => o.key === 'sp:' + dn.u); let used = false;
+  if (sp) { G.act(g, [sp.key]); gDrive(g, /./, pr => { const o = pr.p === 1 && pr.opts.find(o => o.key.startsWith('a:' + ro.u + ':')); if (o) used = true; return o && o.key; }, G); }
+  ok(used && dn.zone === 'gy' && !dn.flags.necro, `your Oppression used by the opponent: Necrofear doesn't equip (${used}, ${dn.flags.necro})`);
+});
+T('213. Pool cards goat-h03/h04 (pool wave 1, P2d): Raigeki not offered against a lone Different Dimension Dragon, Dragon Manipulator takes a target whose Type changed, Falling Down is destroyed mid-chain, Necrovalley + the opponent\'s Chief lets Monster Reborn reach their GY, Skill Drain lifts the Chief limit', () => {
+  let { G, g } = goatB([{ hand: ['Raigeki'], turn: 3 }, { m: ['Different Dimension Dragon'] }]);
+  ok(!gKey(g, gFind(G, g, 0, 'Raigeki')), 'Raigeki can\'t be activated against a lone DDD');
+  ({ G, g } = goatB([{ m: [{ n: 'Dragon Manipulator', pos: 'set' }], turn: 3 }, { m: ['Blue-Eyes White Dragon'], st: [{ n: 'DNA Surgery', pos: 'set' }] }]));
+  const dm = g.p[0].m[0], be = gFind(G, g, 1, 'Blue-Eyes White Dragon'), dna = g.p[1].st[0]; dm.turnIn = 1; g.seq++; gIdle(G, g);
+  G.act(g, [g.prompt.opts.find(o => o.key === 'flip:' + dm.u).key]); gDrive(g, /Zombie|Blue-Eyes/, chain(dna), G);
+  ok(dna.pos === 'up' && G.lib.race(be) !== 'Dragon' && be.ctrl === 0, `DNA Surgery chained: still taken (${G.lib.race(be)}, ctrl ${be.ctrl})`);
+  ({ G, g } = goatB([{ m: ['Sangan'], st: [{ n: 'Falling Down', pos: 'set' }], turn: 3 }, { m: ['Giant Soldier of Stone'] }]));
+  const fd = g.p[0].st[0], axe = gPut(G, g, 0, 'Axe of Despair', 'st', 'up'); gIdle(G, g);
+  gPlay(G, g, fd, /Giant Soldier/); const gs = gFind(G, g, 0, 'Giant Soldier of Stone');
+  G.lib.destroy(g, [axe], { by: 1 });
+  ok(!!gs && fd.zone === 'gy', `the last Archfiend card leaves: destroyed at once (${fd.zone})`);
+  ({ G, g } = goatB([{ hand: ['Monster Reborn'], turn: 3 }, { m: ['Gravekeeper\'s Chief'], gy: ['Sangan'], fz: 'Necrovalley' }]));
+  ok(!!gKey(g, gFind(G, g, 0, 'Monster Reborn')), 'Monster Reborn on the Chief owner\'s GY under Necrovalley');
+  ({ G, g } = goatB([{ m: [{ n: 'Fiber Jar', pos: 'set' }], hand: ['Sangan'], turn: 3 }, { m: ['Gravekeeper\'s Chief'], fz: 'Necrovalley' }]));
+  const fj = g.p[0].m[0]; fj.turnIn = 1; g.seq++; gIdle(G, g); G.act(g, [g.prompt.opts.find(o => o.key === 'flip:' + fj.u).key]); gDrive(g, /./, null, G);
+  ok(fj.zone === 'm' && g.p[1].m.some(Boolean), 'with only one Chief, Fiber Jar\'s effect disappears');
+  ({ G, g } = goatB([{ hand: ['Gravekeeper\'s Chief'], m: ['Gravekeeper\'s Chief', 'Sangan'], st: [{ n: 'Skill Drain', pos: 'up' }], turn: 3 }, {}]));
+  const ns = g.prompt.opts.some(o => o.key === 'ns:' + g.p[0].hand[0].u || o.key === 'setst:none');
+  const c2 = gPut(G, g, 0, 'Gravekeeper\'s Chief', 'm'); G.lib.emit(g, { type: 'probe' });
+  const two = g.p[0].m.filter(x => x && G.name(x) === "Gravekeeper's Chief").length;
+  G.lib.destroy(g, [g.p[0].st[0]], { by: 1 }); G.lib.emit(g, { type: 'probe' });
+  const after = g.p[0].m.filter(x => x && G.name(x) === "Gravekeeper's Chief").length;
+  ok(two === 2 && after === 1, `Skill Drain: 2 Chiefs; when it leaves, one goes (${two} -> ${after}, NS ${ns})`);
+});
+T('214. Pool cards goat-h05 (pool wave 1, P2d): Kaiser Glider destroyed from the hand, Maryokutai in its own battle', () => {
+  let { G, g } = goatB([{ hand: ['Kaiser Glider'], turn: 3 }, { m: ['Sangan'] }]);
+  const kg = gFind(G, g, 0, 'Kaiser Glider'); const eff = G.lib.SC(kg).effs[0];
+  ok(eff.on(g, { type: 'move', c: kg, from: 'hand', to: 'gy', destroyed: true, wasField: false }, kg), 'destroyed in the hand: its effect activates');
+  ({ G, g } = goatB([{ hand: ['Rush Recklessly'], m: ['Sangan'], turn: 3 }, { m: ['Maryokutai'] }]));
+  const sg = gFind(G, g, 0, 'Sangan'), my = gFind(G, g, 1, 'Maryokutai'), rr = gFind(G, g, 0, 'Rush Recklessly'); let used = false, off = false;
+  gAttack(G, g, sg, my, pr => { if (pr.p === 0 && g.inDS) { const o = pr.opts.find(o => o.key.startsWith('a:' + rr.u + ':')); if (o && !used) { used = true; return o.key; } } if (pr.p === 1 && g.chain.length && pr.opts.some(o => o.key.startsWith('a:' + my.u + ':'))) off = true; return null; });
+  ok(used && !off, `Maryokutai in that battle can't be Tributed in the Damage Step (${used}, ${off})`);
+});
+T('215. Pool cards goat-h06/h07 (pool wave 1, P2d): Ninjitsu Art of Decoy isn\'t re-applied after Royal Decree, Sasuke Samurai #2\'s lock ends in the End Phase, Spear Cretin picks at activation and not a monster destroyed with it', () => {
+  let { G, g } = goatB([{ m: ['Armed Ninja'], st: [{ n: 'Ninjitsu Art of Decoy', pos: 'set' }], turn: 3 }, { st: [{ n: 'Royal Decree', pos: 'set' }] }]);
+  const sa = gFind(G, g, 0, 'Armed Ninja'), dc = g.p[0].st[0]; gPlay(G, g, dc);
+  const on = G.lib.has(g, sa, 'noBattleDestroy'); const rd = g.p[1].st[0]; rd.pos = 'up'; g.seq++; G.lib.emit(g, { type: 'probe' }); G.lib.destroy(g, [rd], { by: 0 }); G.lib.emit(g, { type: 'probe' });
+  ok(on && !G.lib.has(g, sa, 'noBattleDestroy'), 'protected, then not again after Royal Decree');
+  ({ G, g } = goatB([{ m: ['Sasuke Samurai #2'], st: [{ n: 'Swords of Revealing Light', pos: 'up' }], turn: 3 }, { st: [{ n: 'Mystical Space Typhoon', pos: 'set' }] }]));
+  const mst = g.p[1].st[0]; gPlay(G, g, gFind(G, g, 0, 'Sasuke Samurai #2')); let endChain = false;
+  G.act(g, ['end']); for (let i = 0; i < 20 && g.prompt && g.turnNo === 3; i++) { const pr = g.prompt; if (g.phase === 'end' && pr.p === 1 && pr.opts.some(o => o.key.startsWith('a:' + mst.u + ':'))) endChain = true; G.act(g, pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['n'] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(endChain, 'Mystical Space Typhoon can be used in the End Phase');
+  ({ G, g } = goatB([{ m: [{ n: 'Spear Cretin', pos: 'up' }, 'Gemini Elf'], hand: ['Dark Hole'], gy: ['Sangan'], turn: 3 }, {}]));
+  const sc = g.p[0].m[0]; sc.f27fl = true; let offered = [], targeted = false;
+  G.act(g, [gKey(g, gFind(G, g, 0, 'Dark Hole')).key]);
+  for (let i = 0; i < 30 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; if (pr.type === 'pick' && /Special Summon a monster/.test(pr.text)) { offered = pr.opts.map(o => o.label); targeted = !g.resolvingL; } G.act(g, pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['y'] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(offered.some(l => /Sangan/.test(l)) && !offered.some(l => /Gemini Elf/.test(l)) && targeted, `Spear Cretin: ${offered} at activation`);
+});
+T('216. Rivalry of Warlords (Goat and Edison; pool wave 1, P2d, goat-h07): face-down Special Summon of another Type, no Flip Summon of one, no 1-of-2 Tribute for another, a stolen monster of another Type goes', () => {
+  for (const [lbl, P, mkx] of gFmts()) {
+    let g = mkx([{ m: ['Sangan', 'Sangan', { n: 'Gemini Elf', pos: 'set' }], hand: ['Jinzo', 'Snatch Steal'], st: [{ n: 'Rivalry of Warlords', pos: 'up' }], turn: 3 }, { m: ['Giant Soldier of Stone'] }]);
+    const sg = gFind(P, g, 0, 'Sangan'); const ge = g.p[0].m[2]; ge.turnIn = 1; g.seq++; gIdle(P, g);
+    const jz = gFind(P, g, 0, 'Jinzo'), x = { type: 'ss', c: gPut(P, g, 0, 'Gemini Elf', 'gy'), p: 0, pos: 'set' };
+    ok(!P.lib.forbid(g, x) && !g.prompt.opts.some(o => o.key === 'flip:' + ge.u) && !g.prompt.opts.some(o => o.key === 'ns:' + jz.u),
+      lbl + ': Set SS fine, no Flip Summon of a Spellcaster, no Jinzo over 1 of 2 Fiends');
+    gIdle(P, g); gPlay(P, g, gFind(P, g, 0, 'Snatch Steal'), /Giant Soldier/);
+    const gs = g.p[1].gy.find(c => P.name(c) === 'Giant Soldier of Stone');
+    ok(!!gs && sg.zone === 'm', lbl + ': the stolen Rock goes, the Fiends stay');
+  }
+});
+T('217. Pool cards goat-h08 (pool wave 1, P2d): a Talisman is destroyed once nothing negates it and no Meisei is on the field, The Dragon\'s Bead isn\'t used in its own activation\'s chain, Spirit Caller targets', () => {
+  let { G, g } = goatB([{ m: ['Sealmaster Meisei'], st: [{ n: 'Talisman of Spell Sealing', pos: 'set' }], turn: 3 }, { st: [{ n: 'Royal Decree', pos: 'up' }] }]);
+  const tl = g.p[0].st[0]; gPlay(G, g, tl); const rd = g.p[1].st[0];
+  G.lib.destroy(g, [gFind(G, g, 0, 'Sealmaster Meisei')], { by: 1 }); const kept = tl.zone; G.lib.destroy(g, [rd], { by: 0 }); G.lib.emit(g, { type: 'probe' });
+  ok(kept === 'st' && tl.zone === 'gy', `stays under Royal Decree, destroyed when Decree leaves (${kept} -> ${tl.zone})`);
+  ({ G, g } = goatB([{ hand: ['Trap Hole'], m: ['Blue-Eyes White Dragon'], st: [{ n: 'Ring of Destruction', pos: 'set' }], turn: 3 }, { m: [], hand: ['Sangan'], st: [{ n: "The Dragon's Bead", pos: 'set' }] }]));
+  const bead = g.p[1].st[0], ring = g.p[0].st[0]; let flipped = false, again = false;
+  G.act(g, [gKey(g, ring).key]); gDrive(g, /Blue-Eyes/, pr => { if (pr.p !== 1) return null; const o = pr.opts.find(o => o.key.startsWith('a:' + bead.u + ':')); if (!o) return null; if (!flipped) { flipped = true; return o.key; } if (g.chain.some(L => L.c === bead && L.cardAct)) again = true; return null; }, G);
+  ok(flipped && !again, `The Dragon's Bead's effect isn't offered in the chain of its activation (${flipped}, ${again})`);
+  ({ G, g } = goatB([{ m: [{ n: 'Spirit Caller', pos: 'set' }], gy: ['Petit Dragon', 'Petit Angel'], turn: 3 }, {}]));
+  const sc = g.p[0].m[0]; sc.turnIn = 1; g.seq++; gIdle(G, g); let tg = false;
+  G.act(g, [g.prompt.opts.find(o => o.key === 'flip:' + sc.u).key]);
+  for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; if (pr.type === 'pick' && !g.resolvingL) tg = true; G.act(g, pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['y'] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(tg && G.fieldOf(g, 0).some(c => /Petit/.test(G.name(c))), 'Spirit Caller picks its target at activation');
+});
+T('218. Pool cards goat-h09 (pool wave 1, P2d): two Vilepawns cover each other (Goat), Armed Sea Hunter\'s negation doesn\'t outlast the GY visit', () => {
+  let { G, g } = goatB([{ m: ['Sangan'], turn: 3 }, { m: ['Vilepawn Archfiend', 'Vilepawn Archfiend'] }]);
+  G.act(g, [g.prompt.opts.find(o => /^Battle Phase/.test(o.label)).key]); gDrive(g, /./, null, G);
+  ok(!g.prompt.opts.some(o => o.key.startsWith('atk:')), 'neither Vilepawn can be attacked');
+  let h = duel([{ m: ['Armed Sea Hunter', 'Mother Grizzly'], turn: 3 }, { m: ['Sangan'] }]);
+  const sg = fld(h, 1, 'Sangan'); atkOn(h, fld(h, 0, 'Armed Sea Hunter'), sg);
+  E.lib.move(h, sg, 'hand', { reason: 'effect' }); E.lib.move(h, sg, 'm', { pos: 'atk' }); E.lib.move(h, sg, 'gy', { reason: 'effect', destroyed: true });
+  ok(!E.lib.forbid(h, { type: 'activate', c: sg, p: 1 }), 'a later visit to the GY isn\'t locked');
 });
 
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');

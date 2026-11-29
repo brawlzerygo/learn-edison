@@ -162,28 +162,8 @@ E.addScripts({
   'Gonogo': { effs: [{ type: 'trig', mand: true, label: 'Turn the monster face-down',
     on: (g, ev, c) => { if (ev.type !== 'dsEnd' || !(ev.a === c || ev.t === c)) return false; const o = ev.a === c ? ev.t : ev.a; return !!o && onField(o) && o.zone === 'm' && o.ctrl !== c.ctrl && faceUp(o); },
     res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (o && onField(o) && o.zone === 'm' && faceUp(o)) setFaceDown(g, o); } }] },
-  // Each player keeps 1 Attribute of face-up monsters. Summons of a monster with another Attribute are blocked; a monster that
-  // still arrives with the wrong Attribute (flipped face-up, several at once) is destroyed.
-  // PARTIAL: a Tribute Summon is allowed whenever the monster needs Tributes; a face-down Special Summon with the wrong Attribute
-  // is blocked; control changes are not checked; the later destruction uses a chain link.
-  'Gozen Match': {
-    cont: { forbid: (g, src, a) => {
-      if (!['ns', 'ss'].includes(a.type) || !a.c || !a.c.id) return false;
-      const at = attr(a.c); const mine = monsOf(g, a.p).filter(x => faceUp(x) && x !== a.c); if (!mine.length || mine.every(x => attr(x) === at)) return false;
-      if (a.type === 'ns' && lv(a.c) >= 5) return false;
-      return true; } },
-    effs: [{ type: 'act',
-      res: function* (g, c, p) {
-        for (const q of [p, opp(p)]) {
-          const ms = monsOf(g, q).filter(faceUp); const ats = [...new Set(ms.map(attr))]; if (ats.length < 2) continue;
-          const i = yield* choose(g, q, 'Gozen Match: keep which Attribute?', ats); const keep = ats[i];
-          const out = ms.filter(x => attr(x) !== keep); const grp = g.group;
-          for (const x of out) move(g, x, 'gy', { reason: 'effect', by: p, group: grp });
-          log(g, `${PN(g, q)} kept ${keep} monsters and sent ${out.map(x => D(x).n).join(', ')} to the GY.`);
-        } } },
-      { type: 'trig', loc: 'st', mand: true, label: 'Destroy monsters with the wrong Attribute',
-        on: (g, ev, c) => wrongAttr(g, ev).length > 0,
-        res: function* (g, c, p, L2) { const xs = wrongAttr(g, L2.ev); if (xs.length) destroy(g, xs, { rule: true }); } }] },
+  // the shared "only 1 per side" rule (engine oneKindCard)
+  'Gozen Match': E.lib.oneKindCard('Gozen Match', 'Attribute', c => attr(c)),
   'Gragonith, Lightsworn Dragon': {
     self: { piercing: true, atk: (g, c) => 300 * new Set(g.p[c.ctrl].gy.filter(isLS).map(x => D(x).n)).size, def: (g, c) => 300 * new Set(g.p[c.ctrl].gy.filter(isLS).map(x => D(x).n)).size },
     effs: [{ type: 'trig', mand: true, label: 'Send the top 3 cards to the GY',
@@ -509,17 +489,4 @@ E.addScripts({
       res: function* (g, c, p, L2) { if (c.zone !== 'gy' || !allField(g).some(x => faceUp(x) && named(x, 'Pandemonium'))) return; const t = live(L2)[0]; if (t && faceUp(t)) { addMod(g, t, { atk: 1000, end: true }); log(g, `${name(t)} gained 1000 ATK.`); } } }] },
 });
 
-// Gozen Match: monsters that just arrived face-up with an Attribute their controller already has none of.
-function wrongAttr(g, ev) {
-  let news = [];
-  if (ev.type === 'summon') news = ev.cs; else if (ev.type === 'flip') news = [ev.c]; else return [];
-  news = news.filter(x => onField(x) && x.zone === 'm' && faceUp(x)); if (!news.length) return [];
-  const out = [];
-  for (const q of [0, 1]) {
-    const mine = monsOf(g, q).filter(faceUp); const arrived = news.filter(x => x.ctrl === q); if (!arrived.length) continue;
-    const old = mine.filter(x => !arrived.includes(x)); const keep = old.length ? attr(old[0]) : attr(arrived[0]);
-    for (const x of arrived) if (attr(x) !== keep) out.push(x);
-  }
-  return out;
-}
 })();

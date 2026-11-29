@@ -393,7 +393,7 @@ E.addScripts({
       res: function* (g, c, p) { const fx = yield* fusionSummon(g, p, { filter: x => race(x) === 'Fiend' }); if (fx && onField(fx)) { fx.flags.cantBeTargeted = true; fx.flags.darkFusion = g.turnNo; log(g, `${name(fx)} can't be targeted this turn.`); } } },
     { type: 'trig', loc: 'any', res: function* () {},
       on: (g, ev) => { if (ev.type === 'phase' && ev.ph === 'end') for (const m of fieldMons(g)) if (m.flags.darkFusion === g.turnNo) { m.flags.cantBeTargeted = false; m.flags.darkFusion = null; } return false; } }] },
-  'Dark Hole': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).length > 0,
+  'Dark Hole': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => E.lib.someDestroyable(g, fieldMons(g)),
     res: function* (g, c, p) { destroy(g, fieldMons(g), { by: p, src: c }); } }] },
   'Dark Magic Attack': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && named(x, 'Dark Magician')) && stOf(g, opp(p)).length > 0,

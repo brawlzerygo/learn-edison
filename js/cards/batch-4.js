@@ -45,14 +45,18 @@ const nvTargetsGY = (c, eff) => !!eff.target && /gy/.test(String(eff.target)) &&
 // negated by the effect of Necrovalley")
 const nvImmune = c => !!c && /(?:unaffected by|(?:can't|cannot) be negated by(?: the effect of)?) "?Necrovalley/i.test(D(c).ps || D(c).tx || '');
 const nvSafe = (g, q) => q != null && monsOf(g, q).some(x => faceUp(x) && nm(x) === "Gravekeeper's Chief" && !negd(g, x));
+// Goat: a card that can target either GY may target the Chief owner's (ruling 3: the opponent can use Monster Reborn on the Chief owner's GY)
+const nvChiefTarget = (g, a) => a.p != null && nvSafe(g, 1 - a.p) && g.p[1 - a.p].gy.length > 0 && /\b(?:either|any|your opponent's|their)\s*(?:player's )?(?:Graveyards?|GYs?)\b/i.test(D(a.c).ps || D(a.c).tx || '');
 L.nvRules = (on = () => true) => ({
   forbid: (g, src, a) => on(g, src) && (((a.type === 'banish' && a.from === 'gy') && !(a.c && nvSafe(g, a.c.owner)))
     // Goat: an effect that targets the GY can't even be activated (archive: "neither player may activate Book of Life"; Netrep: it "will
     // negate and prevent the activation of any effects that target the Graveyard"); read from the text and the script's target step
-    || (E.format() === 'goat' && a.type === 'activate' && !!a.c && !!a.eff && !nvImmune(a.c) && !nvSafe(g, a.p) && nvTargetsGY(a.c, a.eff))
+    || (E.format() === 'goat' && a.type === 'activate' && !!a.c && !!a.eff && !nvImmune(a.c) && !nvSafe(g, a.p) && nvTargetsGY(a.c, a.eff) && !nvChiefTarget(g, a))
     || (a.type === 'activate' && GY_BANISH(a) && !nvSafe(g, a.p))
     || (a.type === 'ss' && a.proc && !!a.c && L.banishesFromGY(a.c, 'proc') && !nvSafe(g, a.p))),
-  gyNegate: (g, src, Lk) => on(g, src) && !nvImmune(Lk.c) && ((Lk.tGY || []).some(x => !nvSafe(g, x.owner)) || (E.format() !== 'goat' && NV_ALSO.includes(nm(Lk.c)))),
+  gyNegate: (g, src, Lk) => on(g, src) && !nvImmune(Lk.c) && ((Lk.tGY || []).some(x => !nvSafe(g, x.owner)) || (E.format() !== 'goat' && NV_ALSO.includes(nm(Lk.c)))
+    // Goat: Fiber Jar resolves only with a Chief on both sides, else its whole effect disappears (ruling; pool wave 1, P2d, goat-h04)
+    || (E.format() === 'goat' && nm(Lk.c) === 'Fiber Jar' && !(nvSafe(g, 0) && nvSafe(g, 1)))),
   // only a card that was already in the GY when the effect was activated, and not the card whose arrival set the effect off (Winged Sage
   // Falcos, Mystical Knight of Jackal: the monster they destroyed goes to the Deck, archive)
   gyHold: (g, src, c, to, o) => { const R = g.resolvingL; return E.format() === 'goat' && on(g, src) && !!R && R.c !== c && !nvImmune(R.c) && o.reason !== 'cost' && !nvSafe(g, c.owner)
@@ -316,13 +320,7 @@ E.addScripts({
     cont: { atk: (g, src, c) => { if (c.ctrl !== src.ctrl) return 0; const ts = new Set(g.p[src.ctrl].gy.filter(isMon).map(x => D(x).r)); return ts.size === 1 && ts.has(race(c)) ? 800 : 0; } } },
   // PARTIAL: wrong-Type monsters are sent to the GY by a mandatory trigger (a chain link) after summons, not as a pure rule,
   // and Flip Summons of the wrong Type aren't blocked.
-  'Rivalry of Warlords': {
-    effs: [{ type: 'act', res: function* (g, c, p) { touch(g); yield* warlords(g); } },
-      { type: 'trig', loc: 'st', mand: true,
-        on: (g, ev, c) => faceUp(c) && (ev.type === 'summon' || ev.type === 'flip' || (ev.type === 'move' && ev.to === 'm')) && warMixed(g),
-        res: function* (g) { yield* warlords(g); } }],
-    // a per-Type lock, not a blanket "can't Special Summon": ssBlanket's stand-ins pass (tag outs, Test Tiger, Geartown stay on; pass2 edison-11)
-    cont: { forbid: (g, src, a) => { if (!['ns', 'ss'].includes(a.type) || !a.c || !isMon(a.c) || a.probe) return false; const ts = new Set(monsOf(g, a.p).filter(faceUp).map(race)); if (ts.size !== 1) return false; if (a.type === 'ns' && tribFor(a.c) > 0) return false; return !ts.has(race(a.c)); } } },
+  'Rivalry of Warlords': E.lib.oneKindCard('Rivalry of Warlords', 'Type', c => race(c)),
 
   /* ----- Machina Roid ----- */
   'Expressroid': { effs: [{ type: 'trig', when: true, label: 'Add 2 "roid" monsters',
@@ -478,16 +476,6 @@ E.addScripts({
     cont: { forbid: (g, src, a) => ['pos', 'flip'].includes(a.type) && a.c && a.c.ctrl !== src.ctrl } },   // no position change and no Flip Summon (its text)
 });
 
-/* Rivalry of Warlords: does any player control face-up monsters of more than one Type? */
-function warMixed(g) { return [0, 1].some(p => new Set(monsOf(g, p).filter(faceUp).map(race)).size > 1); }
-function* warlords(g) {
-  for (const p of [g.tp, 1 - g.tp]) {
-    const ms = monsOf(g, p).filter(faceUp), ts = [...new Set(ms.map(race))]; if (ts.length < 2) continue;
-    const keep = ts[yield* choose(g, p, 'Rivalry of Warlords: keep which Type?', ts)];
-    const out = ms.filter(x => race(x) !== keep); for (const x of out) move(g, x, 'gy', { reason: 'rule' });
-    log(g, `${PN(g, p)} sent ${out.map(x => D(x).n).join(', ')} to the GY (Rivalry of Warlords).`);
-  }
-}
 /* Alien Telepath / Alien Warrior: -300 ATK/DEF per A-Counter on a monster battling an "Alien" monster. */
 function aBattle(g, c) {
   const n = ctr(c, 'A'); if (!n || !L.dcalc(g) || !g.battle) return 0;

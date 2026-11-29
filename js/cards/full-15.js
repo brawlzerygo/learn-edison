@@ -207,7 +207,9 @@ E.addScripts({
   'Spirit Caller': { effs: [{ type: 'trig', faceDownOk: true, tags: { ss: 1 }, label: 'Special Summon a Level 3 or lower Normal Monster',
     on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => D(x).k === 'normal' && lv(x) <= 3),
-    res: function* (g, c, p) { const cs = g.p[p].gy.filter(x => D(x).k === 'normal' && lv(x) <= 3); if (!cs.length) return; const [x] = yield* pick(g, p, 'Special Summon which Normal Monster?', cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
+    // it targets (no ruling; EDOPro; pool wave 1, P2d, goat-h08)
+    target: function* (g, c, p, L2) { yield* E.lib.tgt(g, p, L2, 'Special Summon which Normal Monster?', g.p[p].gy.filter(x => D(x).k === 'normal' && lv(x) <= 3 && E.lib.ssable(g, p, x)), 1, 1, 'good'); },
+    res: function* (g, c, p, L2) { const x = L2.t[0]; if (x && x.zone === 'gy') ss(g, p, x, 'atk'); } }] },
   // ENGINE: banishing from the GY has no replacement hook, so the substitutes on the field are not used.
   // PARTIAL: the card resolves and is logged, with no effect.
   // PARTIAL: the engine has no hook to swap a banish as it happens, so the swap is made right after: the monster banished

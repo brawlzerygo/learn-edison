@@ -100,7 +100,7 @@ const lvFour = (g, p, x) => isMon(x) && lv(x) === 4 && !isExtraD(D(x)) && !['rit
 const sasuke2 = { effs: [{ type: 'ign', opt: true, label: 'Pay 800: no Spells or Traps this turn',
   cond: (g, c, p) => E.lib.canPay(g, p, 800),
   cost: function* (g, c, p) { pay(g, p, 800); },
-  res: function* (g, c, p) { addRule(g, (g2, a) => a.type === 'activate' && a.c && isST(a.c), { end: g.turnNo }); log(g, 'Spell and Trap Cards can’t be activated until the End Phase.'); } }] };
+  res: function* (g, c, p) { addRule(g, (g2, a) => g2.phase !== 'end' && a.type === 'activate' && a.c && isST(a.c), { end: g.turnNo }); log(g, 'Spell and Trap Cards can’t be activated until the End Phase.'); } }] };
 // "If you Tribute Summon (or Tribute Set) a Fiend by Tributing this monster": the player who Tributed it Summons another
 // copy from their Deck. A monster Tributed from the opponent's side (Soul Exchange) doesn't count (ruling 2).
 const tribEvent = (g, c) => g.events.slice().reverse().find(e => e.type === 'move' && e.c === c && e.reason === 'tribute');

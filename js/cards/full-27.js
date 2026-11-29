@@ -106,6 +106,24 @@ const sebekWatch = { type: 'trig', loc: 'any', res: noop, on: (g, ev) => {
   else if (ev.type === 'attack' || (ev.type === 'phase' && ev.ph === 'bpEnd')) g.f27dd = null;
   return false; } };
 
+/* Spear Cretin. FLIP, delayed: when it is sent to the GY after being flipped, each player selects 1 monster from their own GY (not this
+ card) as the effect is activated (archive ruling 2: Disappear can remove it in the chain) and Special Summons it in Attack Position or
+ face-down Defense Position (optional per player, both formats). Goat (Netrep): the effect is optional, and a monster destroyed at the same
+ time can't be chosen; Edison (site ruling 4) allows it (pool wave 1, P2d, goat-h07). */
+const spearCretin = goat => ({ effs: [
+  { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => { if (ev.type === 'flip' && ev.c === c) c.f27fl = !L.negd(g, c); else if (ev.type === 'move' && ev.c === c && ev.to === 'm') c.f27fl = false; return false; } },
+  { type: 'trig', loc: 'gy', mand: !goat, tags: { ss: 1 }, label: 'Each player revives a monster',
+    on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy' && !!c.f27fl,
+    target: function* (g, c, p, L2) { c.f27fl = false; const grp = L2.ev && L2.ev.group;
+      const same = new Set(goat ? g.events.filter(e => e.type === 'move' && e.group === grp && e.to === 'gy').map(e => e.c.u) : []);
+      const picks = [];
+      for (const q of [g.tp, opp(g.tp)]) { const cs = g.p[q].gy.filter(x => x !== c && !same.has(x.u) && E.lib.ssable(g, q, x) && E.lib.canTarget(g, x, L2)); if (!cs.length) continue;
+        const [x] = yield* pick(g, q, 'Special Summon a monster from your GY? (optional)', cs, 0, 1, 'good'); if (x) picks.push([q, x]); }
+      L2.data.picks = picks; L2.t = picks.map(a => a[1]); },
+    res: function* (g, c, p, L2) {
+      for (const [q, x] of L2.data.picks || []) { if (x.zone !== 'gy' || freeM(g, q) < 0 || !canSS(g, q, x)) continue;
+        const i = yield* choose(g, q, `${D(x).n}: which position?`, ['Attack Position', 'Face-down Defense Position']); ss(g, q, x, i ? 'set' : 'atk'); } } }] });
+
 E.addScripts({
   /* ----- Sa ----- */
   "Sage's Stone": { effs: [{ type: 'act', tags: { ss: 1 },
@@ -298,16 +316,7 @@ E.addScripts({
       { type: 'trig', loc: 'st', mand: true, label: 'Send cards over 5 to the GY', on: (g, ev, c) => ev.type === 'move' && [0, 1].some(q => fieldOf(g, q).length > 5),
         res: function* (g, c, p) { for (const q of [p, opp(p)]) { const n = fieldOf(g, q).length - 5; if (n <= 0) continue;
           const xs = yield* pick(g, q, `Send ${n} of your cards to the GY (Spatial Collapse)`, fieldOf(g, q), n, n, 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'rule' }); log(g, `${PN(g, q)} sent ${xs.map(x => D(x).n).join(', ')} to the GY.`); } } }] },
-  // FLIP, delayed: when it is sent to the GY after being flipped, each player may Special Summon 1 monster from their own GY
-  // (not this card) in Attack Position or face-down Defense Position.
-  'Spear Cretin': { effs: [
-    { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => { if (ev.type === 'flip' && ev.c === c) c.f27fl = !L.negd(g, c); else if (ev.type === 'move' && ev.c === c && ev.to === 'm') c.f27fl = false; return false; } },
-    { type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: 'Each player revives a monster',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy' && !!c.f27fl,
-      res: function* (g, c, p) { c.f27fl = false;
-        for (const q of [g.tp, opp(g.tp)]) { if (freeM(g, q) < 0) continue; const cs = g.p[q].gy.filter(x => x !== c && canSS(g, q, x));
-          if (!cs.length) continue; const [x] = yield* pick(g, q, 'Special Summon a monster from your GY? (optional)', cs, 0, 1, 'good'); if (!x) continue;
-          const i = yield* choose(g, q, `${D(x).n}: which position?`, ['Attack Position', 'Face-down Defense Position']); ss(g, q, x, i ? 'set' : 'atk'); } } }] },
+  'Spear Cretin': spearCretin(false),
   'Spear Dragon': { self: { piercing: true },
     effs: [{ type: 'trig', mand: true, label: 'Change to Defense Position', on: (g, ev, c) => ev.type === 'dsEnd' && ev.a === c && c.pos === 'atk',
       res: function* (g, c) { toDef(g, c); } }] },
@@ -409,4 +418,5 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.pos === 'atk') return;
       if (t.pos === 'set') { t.pos = 'atk'; g.seq++; log(g, `${name(t)} was flipped face-up in Attack Position.`); emit(g, { type: 'flip', c: t, p: t.ctrl }); } else toAtk(g, t); } }] },
 });
+E.addScripts({ 'Spear Cretin': spearCretin(true) }, 'goat');
 })();

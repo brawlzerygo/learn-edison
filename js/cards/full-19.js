@@ -52,6 +52,9 @@ const LOCKS = {
   'Archlord Zerato': (g, a) => a.type === 'ss' && a.c.zone !== 'hand',
   'Berserk Dragon': (g, a) => a.type === 'ss' && !resolving(g, a.p, 'A Deal with Dark Ruler'),
 };
+// Behemoth's 1 Tribute: was it also a proper Tribute Summon? (Level 6 or lower then, or the one Tribute counted as 2)
+const behemothProper = (g, c) => (g.f19cd === g.turnNo && c.flags.f19cdLv === true) || (() => { const t = [0, 1].flatMap(q => [...g.p[q].gy, ...g.p[q].ban]).find(x => x.u === c.tributes[0]); const f = t && E.lib.SC(t) && E.lib.SC(t).self && E.lib.SC(t).self.tribWorth; return !!f && f(g, t, c) >= 2; })();
+const behemothSmall = (g, c) => { c.flags.f19beh = c.turnIn; c.flags.baseAtk = 2000; c.flags.ownBaseAtk = true; g.seq++; };
 const lockInstall = { type: 'trig', loc: 'any', res: noop,
   on: (g) => { if (!g.f19lock) { g.f19lock = true; addRule(g, (g2, a) => { if (!a.c || a.type !== 'ss') return false; const f = LOCKS[D(a.c).n]; return !!f && f(g2, a); }); } return false; } };
 // Charmers: "While this card is face-up on the field, take control of 1 <Attribute> monster your opponent controls."
@@ -235,16 +238,22 @@ E.addScripts({
       for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${PN(g, p)} added ${xs.map(name).join(', ')} to the hand.`); } }] },
   // With 1 Tribute its original ATK becomes 2000 (noted on the Summon or Set; turned face-down it is 2700 again, ruling).
   'Behemoth the King of All Animals': {
-    self: { tributes: () => [1] },
+    // tributes() runs while it is in the hand: note there when its Level is already 6 or lower (Cost Down), which the field doesn't keep
+    self: { tributes: (g, c) => { if (c && c.zone === 'hand') { c.flags.f19cdLv = L.lv(c) <= 6; if (c.flags.f19cdLv) g.f19cd = g.turnNo; } return [1]; } },
     effs: [
       { type: 'trig', faceDownOk: true, res: noop, on: (g, ev, c) => {
-        if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute') || (ev.type === 'set' && ev.c === c)) && c.tributes && c.tributes.length === 1 && c.flags.f19beh !== c.turnIn) { c.flags.f19beh = c.turnIn; c.flags.baseAtk = 2000; c.flags.ownBaseAtk = true; g.seq++; }
+        if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute') || (ev.type === 'set' && ev.c === c)) && c.tributes && c.tributes.length === 1 && c.flags.f19beh !== c.turnIn && !behemothProper(g, c)) behemothSmall(g, c);
         return false; } },
       { type: 'trig', when: true, label: 'Return Beasts from the GY to the hand', on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).length > 0,
         cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && race(x) === 'Beast'),
         target: function* (g, c, p, L2) { const n = (c.tributes || []).length; const cs = g.p[p].gy.filter(x => isMon(x) && race(x) === 'Beast');
           yield* tgt(g, p, L2, `Return ${n} Beast monster${n > 1 ? 's' : ''} from your GY to the hand`, cs, Math.min(n, cs.length), Math.min(n, cs.length), 'good'); },
-        res: function* (g, c, p, L2) { const xs = L2.t.filter(x => x.zone === 'gy'); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${xs.map(name).join(', ')} returned to the hand.`); } }] },
+        res: function* (g, c, p, L2) { const xs = L2.t.filter(x => x.zone === 'gy'); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${xs.map(name).join(', ')} returned to the hand.`); } },
+      // 1 Tribute that was also a proper Tribute Summon (Level 5 or 6 by Cost Down, a "2 Tributes" monster): the controller picks 2000 or 2700
+      // (archive ruling 1; pool wave 1, P2d, goat-h02)
+      { type: 'trig', faceDownOk: true, mand: true, noChain: true, label: 'Choose its original ATK',
+        on: (g, ev, c) => ((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute') || (ev.type === 'set' && ev.c === c)) && !!c.tributes && c.tributes.length === 1 && c.flags.f19beh !== c.turnIn && behemothProper(g, c),
+        res: function* (g, c, p) { if (!onField(c)) return; const i = yield* choose(g, p, 'Behemoth: its original ATK?', ['2700', '2000']); if (i === 1) behemothSmall(g, c); else c.flags.f19beh = c.turnIn; } }] },
   'Berserk Dragon': { self: attackAll,
     effs: [lockInstall,
       { type: 'trig', mand: true, label: 'Lose 500 ATK', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,

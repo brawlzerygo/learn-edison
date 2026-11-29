@@ -338,7 +338,7 @@ E.addScripts({
         const x = g.p[p].ban.find(y => y.u === u); if (x) { delete x.flags.faceDownBan; move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(x)} to the hand.`); } } }] },
   // "Spell or Trap effects that do not target it" can't destroy it: destroy() names the source (o.src). It counts as targeted when the
   // source's text targets and, while its link resolves, this card is one of the link's targets (pool wave 1, P1b, goat-h03)
-  'Different Dimension Dragon': { self: {
+  'Different Dimension Dragon': { self: { nonTargetSafe: true,
       noBattleDestroy: (g, c) => { const b = g.battle; if (!b) return false; const o = b.a === c ? b.t : b.a; return !!(o && atk(g, o) <= 1900); },
       replaceDestroy: (g, c, o) => { if (o.battle || o.rule || !o.src || !isST(o.src)) return false;
         const L2 = g.resolvingL && g.resolvingL.c === o.src ? g.resolvingL : null;

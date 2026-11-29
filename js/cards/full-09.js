@@ -75,7 +75,6 @@ const LOCKS = {
   'Harpie Lady Sisters': (g, a) => { if (E.format() !== 'edison' || a.type !== 'ss') return false; if (resolving(g, a.p, 'Elegant Egotist')) { a.c.f09nomi = true; return false; } return !(['gy', 'ban'].includes(a.c.zone) && a.c.f09nomi); },
   // only by Horus LV6 (or Level Up!, which ignores summoning conditions); never revived (Goat keeps its goat-7.js lock)
   'Horus the Black Flame Dragon LV8': (g, a) => E.format() === 'edison' && a.type === 'ss' && g.f09lv !== a.c.u && !resolving(g, a.p, 'Level Up!'),
-  "Gravekeeper's Chief": (g, a) => a.type !== 'set' && monsOf(g, a.p).some(x => faceUp(x) && named(x, "Gravekeeper's Chief")),
   'Guardian of Order': (g, a) => monsOf(g, a.p).some(x => named(x, 'Guardian of Order')),
 };
 for (const n in GUARDIAN_EQ) LOCKS[n] = (g, a) => a.type !== 'set' && !ctlFaceUp(g, a.p, GUARDIAN_EQ[n]);   // Set is allowed, Flip Summon isn't (site rulings)

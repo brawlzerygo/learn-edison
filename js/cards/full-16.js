@@ -118,7 +118,8 @@ E.addScripts({
   // any number of times. Not in the Damage Step.
   "The Dragon's Bead": { effs: [{ type: 'act', res: noop },
     { type: 'quick', loc: 'st', label: 'Discard 1: negate a Trap targeting a Dragon',
-      cond: (g, c, p) => !!beadLink(g) && g.p[p].hand.length > 0,
+      cond: (g, c, p) => !!beadLink(g) && g.p[p].hand.length > 0 && !g.chain.some(L2 => L2.c === c && L2.cardAct),   // already face-up (ruling 1, Netrep)
+      
       discardCost: true, cost: function* (g, c, p, L2) { L2.data.L = beadLink(g); yield* discard1(g, p, null, 'Discard 1 card (The Dragon’s Bead)'); },
       res: function* (g, c, p, L2) { const T = L2.data.L; if (!T || T.negated || !g.chain.includes(T)) return; T.negBy = p; negate(g, T, true); } }] },
   "The Emperor's Holiday": { effs: [{ type: 'act', res: noop }],

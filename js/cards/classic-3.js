@@ -142,14 +142,6 @@ E.addScripts({
 
   'Insect Soldiers of the Sky': { self: { atk: (g, c) => g.inDS && g.battle && g.battle.a === c && g.battle.t && faceUp(g.battle.t) && E.lib.isAttr(g.battle.t, 'WIND') ? 1000 : 0 } },
 
-  'Kaiser Glider': {
-    self: { noBattleDestroy: (g, c) => { const b = g.battle; if (!b || (b.a !== c && b.t !== c)) return false; const o = b.a === c ? b.t : b.a; return !!o && onField(o) && faceUp(o) && atkOf(g, o) === atkOf(g, c); } },
-    effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Return a monster to the hand',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy',
-      cond: g => fieldMons(g).length > 0,
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which monster to the hand?', fieldMons(g), 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && t.zone === 'm') { const n = t.pos === 'set' ? 'A face-down monster' : name(t); move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${n} returned to the hand.`); } } }] },
-
   'Kelbek': { effs: [bounceAttacker] },
 
   'Keldo': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Shuffle 2 cards into their Deck',

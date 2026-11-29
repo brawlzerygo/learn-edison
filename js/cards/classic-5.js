@@ -396,7 +396,7 @@ E.addScripts({
         if (!cs.length) continue; const [x] = yield* pick(g, e.p, 'Return which monster to your hand?', cs, 1, 1, 'good');
         if (x && x.zone === 'gy') { move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, e.p)} returned ${D(x).n} to the hand.`); } }
         g.rotd = g.rotd.filter(e => e.by !== c.u); } }] },
-  'Raigeki': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
+  'Raigeki': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => E.lib.someDestroyable(g, monsOf(g, opp(p))),
     res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p, src: c }); } }] },
   // A Normal Spell that stays on the field (L.keep) until the end of the opponent's second turn.
   "Nightmare's Steelcage": { cont: { forbid: (g, src, a) => a.type === 'attack' },

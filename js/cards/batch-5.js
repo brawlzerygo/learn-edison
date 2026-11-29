@@ -114,7 +114,9 @@ E.addScripts({
     def: (g, c) => { const aa = monsOf(g, c.ctrl).filter(x => faceUp(x) && D(x).n === 'Batteryman AA'); return aa.every(x => x.pos === 'def') ? 1000 * aa.length : 0; } } },
   'Battery Charger': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canPay(g, p, 500, c) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && isBatt(x) && D(x).n !== 'Batteryman Industrial Strength'),
     cost: function* (g, c, p) { pay(g, p, 500); },
-    res: function* (g, c, p) { const cands = g.p[p].gy.filter(x => isMon(x) && isBatt(x)); const [x] = yield* pick(g, p, 'Special Summon a Batteryman from your GY', cands, 1, 1, 'good'); if (x) ss(g, p, x); } }] },
+    // it targets (no Goat or site ruling; EDOPro; pool wave 1, P2d, goat-h02)
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon a Batteryman from your GY', g.p[p].gy.filter(x => E.lib.ssable(g, p, x) && isBatt(x) && D(x).n !== 'Batteryman Industrial Strength'), 1, 1, 'good'); },
+    res: function* (g, c, p, L2) { const x = L2.t[0]; if (x && x.zone === 'gy') ss(g, p, x); } }] },
 
   /* ----- Black Salvo ----- */
   'Black Salvo': { effs: [{ type: 'trig', when: true, tags: { ss: 1 }, label: 'Revive a Level 4 DARK Machine', on: (g, ev, c) => evSummoned(ev, c, ['normal']),

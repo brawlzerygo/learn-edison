@@ -294,7 +294,8 @@ E.addScripts({
   'Magical Reflect Slime': { cont: { dmg: (g, src, p, n, o) => {
     if (REFLECT || !o.battle || p !== src.ctrl || !src.flags.gemini || negd(g, src) || !g.battle || (g.battle.a !== src && g.battle.t !== src)) return undefined;
     REFLECT++; try { log(g, 'Magical Reflect Slime sends the battle damage back.'); damage(g, opp(p), n, { ...o, srcP: p }); } finally { REFLECT--; } return 0; } } },
-  // PARTIAL: "can't attack directly" blocks its attacks while the opponent has no monsters (a replayed attack can still go direct).
+  // "cannot attack your opponent's LP directly": noDirect on the Fusion Monster (also what stops Astral Barrier making its attack direct,
+  // archive; pool wave 1, P2d, goat-h01)
   'Magical Scientist': { effs: [
     { type: 'ign', tags: { ss: 1 }, label: 'Pay 1000: summon a Fusion Monster',
       cond: (g, c, p) => E.lib.canPay(g, p, 1000) && freeM(g, p) >= 0 && g.p[p].extra.some(x => D(x).k === 'fusion' && lv(x) <= 6 && E.lib.ssable(g, p, x)),   // one it can summon (fixer E4d scan)
@@ -302,8 +303,7 @@ E.addScripts({
       res: function* (g, c, p) { const fs = g.p[p].extra.filter(x => D(x).k === 'fusion' && lv(x) <= 6 && E.lib.ssable(g, p, x)); if (!fs.length || freeM(g, p) < 0) return;
         const [x] = yield* pick(g, p, 'Special Summon which Level 6 or lower Fusion Monster?', fs, 1, 1, 'good'); if (!x) return;
         const i = yield* choose(g, p, `${name(x)}: which position?`, ['Attack Position', 'Defense Position']);
-        if (!ss(g, p, x, i ? 'def' : 'atk')) return; x.flags.sci = g.turnNo;
-        addRule(g, (g2, a) => a.type === 'attack' && a.c === x && x.flags.sci === g2.turnNo && monsOf(g2, opp(x.ctrl)).length === 0, { end: g.turnNo }); } },
+        if (!ss(g, p, x, i ? 'def' : 'atk')) return; x.flags.sci = g.turnNo; x.flags.noDirect = true; g.seq++; } },
     { type: 'trig', loc: 'any', mand: true, label: 'Return the Fusion Monster',
       on: (g, ev) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(x => x.flags.sci === g.turnNo),
       res: function* (g) { for (const x of fieldMons(g).filter(x => x.flags.sci === g.turnNo)) { move(g, x, 'deck', { reason: 'effect' }); log(g, `${D(x).n} returned to the Extra Deck.`); } } }] },

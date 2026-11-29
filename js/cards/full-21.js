@@ -289,9 +289,10 @@ E.addScripts({
   // Ported from classic-4.js.
   'Exile of the Wicked': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(m => faceUp(m) && race(m) === 'Fiend'),
     res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => faceUp(m) && race(m) === 'Fiend'), { by: p, src: c }); } }] },
-  // Taken control lasts while this card is equipped; it is destroyed while you control no "Archfiend" card (checked as a
-  // mandatory trigger at the next game event). The 800 damage comes in each of your opponent's Standby Phases.
-  'Falling Down': { cont: { setCtrl: (g, src) => { const t = L.equippedTo(g, src); return t ? { t, p: src.ctrl } : null; } }, effs: [
+  // Taken control lasts while this card is equipped; it is destroyed at once, mid-chain included, while you control no "Archfiend" card
+  // (self.destroyWhen; ruling 1; pool wave 1, P2d, goat-h03). The 800 damage comes in each of your opponent's Standby Phases.
+  'Falling Down': { self: { destroyWhen: (g, c) => !allField(g).some(x => x.ctrl === c.ctrl && faceUp(x) && E.lib.isArchfiendCard(x)) },
+    cont: { setCtrl: (g, src) => { const t = L.equippedTo(g, src); return t ? { t, p: src.ctrl } : null; } }, effs: [
     { type: 'act', cond: (g, c, p) => oppFaceUp(g, p).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Take control of which monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!onField(c)) return;
@@ -299,9 +300,7 @@ E.addScripts({
         if (!t || !faceUp(t) || t.ctrl === p) return; const from = t.flags.ctrlUntil != null ? t.flags.ctrlFrom : t.flags.ctrlBase != null ? t.flags.ctrlBase : t.ctrl; if (!takeControl(g, p, t, false, { cont: true })) return;
         t.flags.ctrlBase = from; c.equipTo = t.u; log(g, `Falling Down was equipped to ${name(t)}.`);
         if (!allField(g).some(x => x.ctrl === p && faceUp(x) && E.lib.isArchfiendCard(x))) destroy(g, [c], { rule: true }); } },
-    { type: 'trig', loc: 'st', mand: true, label: 'Destroyed (no Archfiend)',
-      noChain: true, on: (g, ev, c) => !!c.equipTo && !allField(g).some(x => x.ctrl === c.ctrl && faceUp(x) && E.lib.isArchfiendCard(x)),
-      res: function* (g, c) { if (onField(c) && !allField(g).some(x => x.ctrl === c.ctrl && faceUp(x) && E.lib.isArchfiendCard(x))) destroy(g, [c], { rule: true }); } },
+    { type: 'trig', loc: 'st', on: () => false, res: function* () {} },   // (kept so the effect indexes don't move)
     { type: 'trig', loc: 'st', mand: true, label: '800 damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp !== c.ctrl && !!c.equipTo,
       burn: true, res: function* (g, c, p) { damage(g, p, 800, { src: c, srcP: p }); } }] },
   // Ported from goat-4.js.
@@ -310,7 +309,7 @@ E.addScripts({
       const sp = h.filter(x => isMon(x) && /Spirit/.test(D(x).ab || '')); if (!sp.length) return;
       const [x] = yield* pick(g, p, 'Discard which Spirit monster?', sp, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)}.`); } } }] },
   // The monster is chosen as this card resolves.
-  'Fissure': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => oppFaceUp(g, p).length > 0,
+  'Fissure': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => E.lib.someDestroyable(g, oppFaceUp(g, p)),
     res: function* (g, c, p) { const ms = oppFaceUp(g, p); if (!ms.length) return; const lo = Math.min(...ms.map(m => atk(g, m)));
       const tied = ms.filter(m => atk(g, m) === lo); const [x] = tied.length > 1 ? yield* pick(g, p, 'Destroy which monster with the lowest ATK?', tied, 1, 1, 'bad') : tied;
       if (x) destroy(g, [x], { by: p, src: c }); } }] },

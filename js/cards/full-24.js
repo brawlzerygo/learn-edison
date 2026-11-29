@@ -279,7 +279,7 @@ E.addScripts({
       res: function* (g, c, p) { if (freeM(g, p) < 0) return; const cs = g.p[p].hand.filter(x => isMon(x) && !isExtraD(D(x)) && D(x).k !== 'ritual' && lv(x) <= 4 && !forbid(g, { type: 'ss', c: x, p, how: 'special' }));
         const [x] = yield* pick(g, p, 'Special Summon a Level 4 or lower monster from your hand', cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
   'Maryokutai': { effs: [{ type: 'quick', ds: true, label: 'Tribute: negate the Spell',
-    cond: (g, c, p, x) => g.tp !== p && !!x && !!x.top && x.top.p !== p && spellTrapAct(x.top) && isSpell(x.top.c) && !x.top.negated,
+    cond: (g, c, p, x) => g.tp !== p && !!x && !!x.top && x.top.p !== p && spellTrapAct(x.top) && isSpell(x.top.c) && !x.top.negated && !(E.format() === 'goat' && g.inDS && g.battle && (g.battle.a === c || g.battle.t === c)),
     cost: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; move(g, c, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Maryokutai.`); },
     res: function* (g, c, p, L2) { const t = L2.data.L; if (!t || t.negated) return; t.negBy = p; negate(g, t, true); } }] },
   'Mass Driver': { effs: [{ type: 'act', res: noop },

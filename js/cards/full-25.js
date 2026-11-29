@@ -214,6 +214,8 @@ E.addScripts({
     res: function* (g, c, p, L2) { killFoe(g, c, p, L2.ev.t); } }] },
   // The target is marked; the mark is lost if it leaves the field or is turned face-down, and the Trap stays (rulings).
   'Ninjitsu Art of Decoy': {
+    // negated (Royal Decree), it isn't re-applied when the negation ends (ruling 3; pool wave 1, P2d, goat-h06)
+    self: { onNegated: (g, c) => { for (const x of fieldMons(g)) if (x.flags.f25decoy === c.u) { delete x.flags.f25decoy; g.seq++; } } },
     cont: { grant: (g, src, c, flag) => flag === 'noBattleDestroy' && c.zone === 'm' && faceUp(c) && c.flags.f25decoy === src.u },
     effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isNinja(x)),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Ninja can’t be destroyed by battle?', monsOf(g, p).filter(x => faceUp(x) && isNinja(x)), 1, 1, 'good'); },

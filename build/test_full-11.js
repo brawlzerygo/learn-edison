@@ -221,7 +221,7 @@ T('Magical Scientist summons a Fusion that goes back', () => {
   const g = duel({ ex0: ['Metal Dragon'], board: [{ m: ['Magical Scientist'], turn: 2 }, {}] });
   eff(g, on(g, 0, 'Magical Scientist'), 0); auto(g);
   const md = on(g, 0, 'Metal Dragon'); ok(md && g.p[0].lp === 7000, 'Metal Dragon summoned for 1000');
-  ok(E.lib.forbid(g, { type: 'attack', c: md }), 'it cannot attack directly');
+  ok(E.lib.has(g, md, 'noDirect'), 'it cannot attack directly');
   choose(g, 'end'); auto(g); ok(inZ(g, 0, 'extra', 'Metal Dragon'), 'back in the Extra Deck');
 });
 T('Magical Thorn: 500 per discard', () => {

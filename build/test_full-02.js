@@ -76,7 +76,7 @@ T('Armed Ninja flip destroys a Set Spell, leaves a Set Trap', () => {
 T('Armed Sea Hunter negates the battled monster and uses a substitute', () => {
   const g = duel({ board: [{ m: ['Armed Sea Hunter', 'Unifrog'], turn: 2 }, { m: [{ n: 'Sangan', pos: 'def' }] }] });
   toBP(g); choose(g, 'Attack Sangan'); flow(g); flow(g);
-  ok(inZ(g, 1, 'gy', 'Sangan') && g.log.some(l => /Sangan's effects were negated/.test(l)), 'Sangan destroyed and negated');
+  ok(inZ(g, 1, 'gy', 'Sangan') && g.log.some(l => /Sangan's effects are negated/.test(l)), 'Sangan destroyed and negated');
   ok(!g.log.some(l => /activated Sangan/.test(l)), 'Sangan did not activate in the GY');
   const h = duel({ board: [{ hand: ['Dark Hole'], m: ['Armed Sea Hunter', 'Unifrog'], turn: 2 }, {}] });
   act(h, 0, 'Dark Hole'); passAll(h); flow(h);

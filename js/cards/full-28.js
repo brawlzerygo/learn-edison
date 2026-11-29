@@ -96,10 +96,11 @@ function* chooseSeal(g, c) {
   for (const q of two ? [0, 1] : [c.ctrl]) g.f28tal[q] = TALISMANS[i];
   g.seq++; log(g, `${TALISMANS[i]} applies.`);
 }
-// "Destroy this card when Sealmaster Meisei is removed from the field" (no face-up Meisei left on your side)
-const meiseiGone = { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Sealmaster Meisei left: destroy this card',
-  noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && named(ev.c, MEISEI) && ev.prevCtrl === c.ctrl && !meiseiUp(g, c.ctrl),
-  res: function* (g, c, p) { if (onField(c) && !meiseiUp(g, p)) destroy(g, [c], { by: p }); } };   // by its own effect: Imperial Custom keeps it (ruling 4; pass2 edison-14)
+// "Destroy this card when Sealmaster Meisei is removed from the field": a state (self.destroyWhen), no Meisei on the field at all. A
+// negated Talisman stays and is destroyed once the negation stops; a Meisei taken by the opponent and then destroyed counts (archive
+// rulings 1, 2; pool wave 1, P2d, goat-h08)
+const meiseiGone = { destroyWhen: g => !fieldMons(g).some(x => named(x, MEISEI)) };   // turned face-down, it is still on the field
+const meiseiOld = { type: 'trig', loc: 'st', on: () => false, res: function* () {} };   // (kept so the effect indexes don't move)
 const isUnion = c => isMon(c) && /Union/.test(D(c).ab || '');
 const isNormalMon = c => D(c).k === 'normal';
 // "Your opponent skips their next Main Phase 1" / "can't declare an attack during their next turn": their next turn's number
@@ -133,9 +134,9 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Move which Equip Card?', allField(g).filter(x => tailorable(g, x)), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const e = live(L2)[0]; if (!e || !faceUp(e) || !L.equippedTo(g, e)) return; const ms = fieldMons(g).filter(m => faceUp(m) && m.u !== e.equipTo); if (!ms.length) return;
       const [m] = yield* pick(g, p, `Equip ${name(e)} to which monster?`, ms, 1, 1, e.ctrl === p ? 'good' : 'bad'); if (m) { e.equipTo = m.u; g.seq++; log(g, `${name(e)} was moved to ${name(m)}.`); } } }] },
-  // Activated while you control a face-up Sealmaster Meisei. PARTIAL: face-up Spells' static effects still apply.
+  // Activated while you control a face-up Sealmaster Meisei.
   'Talisman of Trap Sealing': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && isTrap(a.c) && !sealOff(g, src), negates: (g, src, c) => isTrap(c) && onField(c) && !sealOff(g, src) },
-    effs: [{ type: 'act', cond: (g, c, p) => meiseiUp(g, p), res: function* (g, c, p) { if (!meiseiUp(g, p)) { destroy(g, [c], { rule: true }); return; } log(g, 'Trap Cards can’t be activated.'); yield* chooseSeal(g, c); } }, meiseiGone] },
+    effs: [{ type: 'act', cond: (g, c, p) => meiseiUp(g, p), res: function* (g, c, p) { if (!meiseiUp(g, p)) { destroy(g, [c], { rule: true }); return; } log(g, 'Trap Cards can’t be activated.'); yield* chooseSeal(g, c); } }, meiseiOld], self: meiseiGone },
   // "Neither player can destroy Set Spell and Trap Cards until your opponent's next End Phase." It works from the GY.
   // PARTIAL: if Timidity leaves the GY before then, the protection ends.
   'Timidity': { cont: { loc: 'gy', lasting: true, replaceDestroy: (g, src, c) => { const t = g.f28timid && g.f28timid[src.u]; if (t == null || g.turnNo > t || !['st', 'fz'].includes(c.zone) || c.pos !== 'set') return false; log(g, `${PN(g, c.ctrl)}'s Set card can’t be destroyed (Timidity).`); return true; } },
@@ -191,9 +192,9 @@ E.addScripts({
   'Violet Crystal': { cont: eqBonus(300, 300), effs: [equipAct(m => race(m) === 'Zombie', 'Equip Violet Crystal to which Zombie?')] },
 
   /* ----- Traps ----- */
-  // Activated while you control a face-up Sealmaster Meisei. PARTIAL: face-up Spells' static effects still apply.
+  // Activated while you control a face-up Sealmaster Meisei.
   'Talisman of Spell Sealing': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && isSpell(a.c) && !sealOff(g, src), negates: (g, src, c) => isSpell(c) && onField(c) && !sealOff(g, src) },
-    effs: [{ type: 'act', cond: (g, c, p) => meiseiUp(g, p), res: function* (g, c, p) { if (!meiseiUp(g, p)) { destroy(g, [c], { rule: true }); return; } log(g, 'Spell Cards can’t be activated.'); yield* chooseSeal(g, c); } }, meiseiGone] },
+    effs: [{ type: 'act', cond: (g, c, p) => meiseiUp(g, p), res: function* (g, c, p) { if (!meiseiUp(g, p)) { destroy(g, [c], { rule: true }); return; } log(g, 'Spell Cards can’t be activated.'); yield* chooseSeal(g, c); } }, meiseiOld], self: meiseiGone },
   // The opponent's monsters must attack the selected monster this turn: the others can't be attack targets while it stays.
   // It works from the GY (PARTIAL: if Taunt leaves the GY that turn, it stops; a face-down other monster can still be attacked).
   'Taunt': { cont: { loc: 'gy', lasting: true, grant: (g, src, m, flag) => { if (flag !== 'noAttackTarget') return false; const s = g.f28taunt && g.f28taunt[src.u]; if (!s || s.turn !== g.turnNo || m.ctrl !== s.p || m.u === s.u) return false;
@@ -416,7 +417,7 @@ E.addScripts({
   // ENGINE: no substitute Fusion Material hook, so it plays as a vanilla monster for now.
   'Versago the Destroyer': { effs: [] },
   // Your opponent can't attack your other Archfiends while it is on the field.
-  'Vilepawn Archfiend': { cont: { ...dieOn([3]), grant: (g, src, m, flag) => flag === 'noAttackTarget' && m.zone === 'm' && m.ctrl === src.ctrl && m !== src && isArchfiend(m) && !named(m, 'Vilepawn Archfiend') && g.tp !== src.ctrl },
+  'Vilepawn Archfiend': { cont: { ...dieOn([3]), grant: (g, src, m, flag) => flag === 'noAttackTarget' && m.zone === 'm' && m.ctrl === src.ctrl && m !== src && isArchfiend(m) && (E.format() === 'goat' || !named(m, 'Vilepawn Archfiend')) && g.tp !== src.ctrl },
     effs: [archCost(500)] },
   // Once per turn in your Main Phase: turn itself face-down, then the face-down Defense monsters in your zones are rearranged.
   'Wandering Mummy': { effs: [{ type: 'ign', opt: true, label: 'Turn face-down and shuffle your Set monsters', cond: (g, c) => faceUp(c),

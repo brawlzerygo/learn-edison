@@ -276,7 +276,7 @@ const S = {
   'Consecrated Light': { cont: { forbid: (g, src, a) => (['ns', 'ss'].includes(a.type) && E.lib.isAttr(a.c, 'DARK') && !(a.type === 'ns' && a.tribs && a.tribs.includes(src))) || (a.type === 'attack' && E.lib.isAttr(a.c, 'DARK')) },   // site ruling: it can be Tributed for a DARK's Tribute Summon
     self: { noBattleDestroy: (g, c) => !!(g.battle && [g.battle.a, g.battle.t].some(x => x && x !== c && E.lib.isAttr(x, 'DARK'))),
       noBattleDamage: (g, c) => !!(g.battle && [g.battle.a, g.battle.t].includes(c) && [g.battle.a, g.battle.t].some(x => x && x !== c && E.lib.isAttr(x, 'DARK'))) }, effs: [] },
-  'Smashing Ground': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => oppFaceUp(g, p).length > 0,
+  'Smashing Ground': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => E.lib.someDestroyable(g, oppFaceUp(g, p)),
     res: function* (g, c, p) { const f = oppFaceUp(g, p); if (!f.length) return; const m = Math.max(...f.map(x => def(g, x))); const [t] = yield* pick(g, p, 'Destroy which monster with the highest DEF?', f.filter(x => def(g, x) === m), 1, 1, 'bad'); if (t) destroy(g, [t], { by: p, src: c }); } }] },
   'Soul Release': { effs: [{ type: 'act', cond: g => allCards(g, 'gy').length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Banish up to 5 cards from the GYs', allCards(g, 'gy'), 1, 5, 'bad'); },

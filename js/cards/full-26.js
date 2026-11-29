@@ -252,7 +252,7 @@ E.addScripts({
   'Rafflesia Seduction': { effs: [flip('Take control of a monster', {
     target: function* (g, c, p, L2) { if (oppFaceUp(g, p).length) yield* tgt(g, p, L2, 'Take control of which face-up monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl !== p) takeControl(g, p, t, true); } })] },
-  'Raigeki': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
+  'Raigeki': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => E.lib.someDestroyable(g, monsOf(g, opp(p))),
     res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p, src: c }); } }] },
   'Raimei': { effs: [{ type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 300, { src: c, srcP: p }); } }] },
   'Rain of Mercy': { effs: [{ type: 'act', res: function* (g, c, p) { gain(g, p, 1000); gain(g, opp(p), 1000); } }] },
