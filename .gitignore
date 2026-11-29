@@ -35,3 +35,4 @@ marketing/
 
 # Session hand-off notes (local)
 NOTE-*.md
+build/blog-release.log
