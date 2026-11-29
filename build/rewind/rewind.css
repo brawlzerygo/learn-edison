@@ -327,3 +327,21 @@ html[data-rw] .brand .blogo{width:1.02em!important;height:1.02em!important;margi
   html[data-rw=blog] header nav a:not(.soc){flex:1 1 0;justify-content:center;padding:0 4px;font-size:12px;letter-spacing:.05em}
   html[data-rw=blog] header nav a[href="/"]{display:inline-flex}
 }
+
+/* Announcement bar and cookie banner in the Rewind look (2026-11-29 audit: both still used the old Board index font,
+   the older orange and rounded pills). Text in Space Grotesk, buttons as tape keys in Space Mono. */
+html[data-rw] #lr-announce{background:#17120f;color:#f3ead9;font:500 14px/1.4 "Space Grotesk",Verdana,sans-serif;border-bottom:0}
+html[data-rw] #lr-announce strong{color:#f59e0b;font:700 12px/1 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.08em}
+html[data-rw] #lr-announce a.go{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:4px;background:#ff5b1f;color:#17120f;
+  font:700 12px/1 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.07em;text-decoration:none;box-shadow:0 3px 0 #7a2c10}
+html[data-rw] #lr-announce a.go:hover{background:#ff7a3d}
+html[data-rw] #lr-announce a.go:active{transform:translateY(2px);box-shadow:0 1px 0 #7a2c10}
+html[data-rw] #lr-announce button{font:400 22px/1 "Space Grotesk",Verdana,sans-serif;color:#f3ead9}
+html[data-rw] #lr-consent{background:rgba(23,18,15,.97);color:#f3ead9;border:1px solid #4a3c31;border-radius:8px;font:500 13.5px/1.45 "Space Grotesk",Verdana,sans-serif;
+  box-shadow:0 10px 30px rgba(0,0,0,.45)}
+html[data-rw] #lr-consent a{color:#ff7a3d}
+html[data-rw] #lr-consent button{font:700 12px/1 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.07em;min-height:40px;padding:0 16px;border-radius:4px;
+  background:#221b16;border:1px solid #4a3c31;color:#f3ead9;box-shadow:0 3px 0 #0b0807}
+html[data-rw] #lr-consent button.y{background:#ff5b1f;border-color:#ff5b1f;color:#17120f;box-shadow:0 3px 0 #7a2c10}
+html[data-rw] #lr-consent button:active{transform:translateY(2px);box-shadow:0 1px 0 #0b0807}
+@media (max-width:640px){html[data-rw] #lr-announce{font-size:13px}html[data-rw] #lr-announce a.go{min-height:30px;padding:0 10px}}

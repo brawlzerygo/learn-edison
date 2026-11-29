@@ -20,4 +20,9 @@ for p in sorted(glob.glob(os.path.join(root, 'play', 'js', '*.js'))):
     with tempfile.NamedTemporaryFile('w', suffix='.mjs' if mod else '.js', delete=False) as f: f.write(src)
     r = subprocess.run(['node', '--check', f.name], capture_output=True, text=True); os.unlink(f.name)
     if r.returncode: bad += 1; print(os.path.relpath(p, root), r.stderr[:300])
+# code hidden behind a // comment on the same line (2026-11-29: a menu's position and an engine export were silently skipped this way)
+hid = re.compile(r"//[^\n]*?\b[A-Za-z_$][\w$]*(?:\.[\w$]+)+\s*=\s*[^=][^\n]*;\s*$")
+for p in sorted(glob.glob(os.path.join(root, 'js', '**', '*.js'), recursive=True)) + sorted(glob.glob(os.path.join(root, 'play', 'js', '*.js'))):
+    for i, l in enumerate(open(p), 1):
+        if '//' in l and 'http' not in l and hid.search(l[l.find('//'):]): bad += 1; print(f'{os.path.relpath(p, root)}:{i}: code after a // comment never runs: {l.strip()[:140]}')
 print('JS syntax: ' + ('OK' if not bad else f'{bad} file(s) with errors')); sys.exit(1 if bad else 0)

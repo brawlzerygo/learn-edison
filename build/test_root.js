@@ -4165,5 +4165,16 @@ T('PH1. Standby Phase response window (a player, 2026-11-29: Trap Dustshoot "in 
   ok(g2.phase === 'main1' && g2.tp === 1, 'no Standby prompt when nothing can be activated');
 });
 
+T('ATK1. Attack targets (a player, 2026-11-29: with one Attack and one Defense Position monster, "my attack target defaults to the attack position monster... as well as any potential damage step actions like using honest"): every monster you can attack is its own choice with its target, and the target you pick is the one attacked, with the Damage Step window for Honest', () => {
+  const g = duel([{ m: ['Ehren, Lightsworn Monk'], hand: ['Honest'], turn: 2 }, { m: ['Goblin Attack Force', { n: 'Mystic Tomato', pos: 'def' }] }]);
+  for (let i = 0; i < 10 && g.prompt && !(g.prompt.type === 'idle' && g.phase === 'battle'); i++) { const b = opt(g, /^bp$|Battle Phase/); if (g.prompt.type === 'idle' && b) E.act(g, [b.key]); else E.act(g, ['pass']); }
+  const atks = g.prompt.opts.filter(o => o.kind === 'atk'), gob = g.p[1].m.find(c => c && E.name(c) === 'Goblin Attack Force'), tom = g.p[1].m.find(c => c && E.name(c) === 'Mystic Tomato');
+  ok(atks.length === 2 && atks.some(o => o.t === gob.u) && atks.some(o => o.t === tom.u), `one attack choice per target, each naming its target (${atks.map(o => o.label).join(' | ')})`);
+  E.act(g, [atks.find(o => o.t === tom.u).key]);   // attack the Defense Position monster
+  let honest = false; for (let i = 0; i < 10 && g.prompt && g.prompt.type === 'respond'; i++) { if (g.prompt.p === 0 && opt(g, /Honest/)) honest = true; E.act(g, ['pass']); }
+  ok(!g.p[1].m.some(c => c === tom) && g.p[1].m.some(c => c === gob), 'the picked target (Mystic Tomato in Defense) was attacked and destroyed, Goblin Attack Force untouched');
+  ok(honest, 'Honest is offered in the Damage Step');
+});
+
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');
 process.exit(fails ? 1 : 0);
