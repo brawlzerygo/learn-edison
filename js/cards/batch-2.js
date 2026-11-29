@@ -219,7 +219,7 @@ E.addScripts({
     tribPool: true, cond: (g, c, p, x) => x.top && !x.top.negated && (x.top.t || []).some(t => t && onField(t)) && E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && race(m) === 'Plant'),
     cost: function* (g, c, p, L) { L.data.L = g.chain[g.chain.length - 1]; const [x] = yield* pick(g, p, 'Tribute a face-up Plant', E.lib.tribPool(g, p, { known: true }).filter(m => faceUp(m) && race(m) === 'Plant'), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
     res: function* (g, c, p, L) { L.data.L.negBy = p; negate(g, L.data.L, true); } }] },
-  'D.D.R. - Different Dimension Reincarnation': { effs: [{ type: 'act', tags: { ss: 1 },
+  'D.D.R. - Different Dimension Reincarnation': { boundEquip: true, effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.some(x => x !== c) && g.p[p].ban.filter(x => E.lib.ssable(g, p, x)).some(isMon),
     discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(x => x !== c)); },
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon which banished monster?', g.p[p].ban.filter(isMon), 1, 1, 'good'); },
@@ -263,7 +263,7 @@ E.addScripts({
   // targets the attacker; nothing happens once it is no longer attacking (Scrubbed Raid ended the Battle Phase, Book of Moon: archive)
   'Magic Cylinder': { effs: [{ type: 'act', cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && E.lib.canTarget(g, g.aw.a, { c, p }),
     target: function* (g, c, p, L) { yield* E.lib.tgt(g, p, L, 'Target the attacking monster', [g.aw.a], 1, 1, 'bad'); },
-    burn: true, res: function* (g, c, p, L) { const t = live(L)[0]; if (!E.lib.attackingNow(g, t)) return; negateAttack(g); damage(g, t.ctrl, atk(g, t), { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p, L) { const t = live(L)[0]; if (!E.lib.attackingNow(g, t)) return; if (!negateAttack(g)) return; damage(g, t.ctrl, atk(g, t), { src: c, srcP: p }); } }] },   // an attacker unaffected by Traps: no damage (Wildheart ruling 2)
   'Skill Drain': {
     // actOk: monsters can still activate their effects (and pay costs) under it (Edison ruling 4; engine negActAllowed)
     cont: { actOk: true, negates: (g, src, c) => !trapStunned(g) && isMon(c) && c.zone === 'm' && faceUp(c) },

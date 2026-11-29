@@ -354,7 +354,7 @@ const S = {
         if (k.startsWith('Send')) { move(g, core[0], 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent Iron Core of Koa'ki Meiru to the GY.`); }
         else if (k.startsWith('Reveal')) { const [x] = yield* pick(g, p, 'Reveal which Dragon?', drg, 1, 1, 'good'); log(g, `${PN(g, p)} revealed ${name(x)}.`); }
         else destroy(g, [c], { rule: true }); } }] },
-  'Prime Material Dragon': { cont: { dmg: (g, src, p, n, o) => (o && o.battle) ? undefined : { gain: n } },
+  'Prime Material Dragon': { cont: { dmg: (g, src, p, n, o) => (o && o.battle) ? undefined : { gain: n }, dmgGain: () => true },
     effs: [{ type: 'quick', ds: true, label: 'Discard to negate',
       cond: (g, c, p, x) => g.p[p].hand.length > 0 && x.top && L.destroysSome(g, x.top, y => y.zone === 'm'),
       cost: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; const [x] = yield* pick(g, p, 'Send a card from your hand to the GY', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${name(x)} from the hand to the GY.`); } },   // "send", not a discard (Super Rejuvenation doesn't count it; pass2 edison-07)

@@ -228,7 +228,7 @@ T('Ground Collapse locks two zones', () => {
   const g = duel({ board: [{ hand: ['Ground Collapse'] }, { m: [FILL, FILL, FILL] }] });
   act(g, 0, 'Ground Collapse'); auto(g);
   const w = g.p[1].deck[g.p[1].deck.length - 1];
-  ok(E.lib.forbid(g, { type: 'ss', c: w, p: 1, how: 'special' }), 'B has no usable zone left');
+  ok(E.lib.freeM(g, 1) < 0, 'B has no usable zone left');
 });
 T('Gryphon Wing turns back Harpie’s Feather Duster', () => {
   const g = duel({ board: [{ hand: ["Harpie's Feather Duster"], st: ['Mirror Force'] }, { st: ['Gryphon Wing', 'Heavy Storm'] }] });

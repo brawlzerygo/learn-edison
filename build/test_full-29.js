@@ -277,7 +277,7 @@ T('Allure Queen LV3 equips a monster, survives battle, becomes LV5', () => {
   ok(on(g, 0, 'Allure Queen LV3') && inZ(g, 1, 'gy', 'Gigobyte'), 'Gigobyte destroyed instead');
   const g2 = duel({ board: [{ m: ['Allure Queen LV3'], turn: 2, deckTop: ['Allure Queen LV5', FILL] }, { m: ['Gigobyte', 'Drooling Lizard'] }] });
   act(g2, 0, 'Allure Queen LV3'); settle(g2); endTurn(g2); E.act(g2, ['end']); untilYN(g2);
-  ok(g2.prompt.type === 'yesno', 'offered in the Standby Phase'); settle(g2);
+  settle(g2);   // mandatory (site rulings; pool wave 1, P2a)
   const q5 = on(g2, 0, 'Allure Queen LV5'); ok(q5 && inZ(g2, 0, 'gy', 'Allure Queen LV3'), 'LV5 Special Summoned');
   ok(hasOpt(g2, 'a:' + q5.u + ':'), 'LV5 can use its equip effect');
 });

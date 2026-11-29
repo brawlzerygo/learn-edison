@@ -6,7 +6,7 @@ const E = window.EdisonEngine, L = E.lib;
 const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, pay, search, negate, addMod, equip, addCtr, ctr, negateAttack,
   addRule, ritualSummon, canRitual, token, tokens, coin, winDuel, synCombos, name, D, isMon, isST, isSpell, isTrap, isExtraD,
   onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, nFreeM, shuffleDeck, log, PN,
-  has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, isFrog, isGemini, forbid, num, emit } = L;
+  has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, isFrog, isGemini, forbid, num, emit, negd } = L;
 const atk = L.atk, def = L.def;
 
 /* ----- helpers ----- */
@@ -125,8 +125,8 @@ E.addScripts({
   // PARTIAL: always Synchro Summoned in Attack Position.
   'Explosive Magician': { noSynchro: true,
     proc: { extra: true, how: 'synchro', label: 'Synchro Summon',
-      cond: (g, c, p) => synCombos(g, p, c).some(m => m.filter(x => !D(x).tu).every(x => race(x) === 'Spellcaster')),
-      cost: function* (g, c, p, grp) { const cs = synCombos(g, p, c).filter(m => m.filter(x => !D(x).tu).every(x => race(x) === 'Spellcaster')); let mats = cs[0];
+      cond: (g, c, p) => synCombos(g, p, c).some(m => m.filter(x => !E.lib.isTunerNow(g, x)).every(x => race(x) === 'Spellcaster')),
+      cost: function* (g, c, p, grp) { const cs = synCombos(g, p, c).filter(m => m.filter(x => !E.lib.isTunerNow(g, x)).every(x => race(x) === 'Spellcaster')); let mats = cs[0];
         if (cs.length > 1) { const i = yield* choose(g, p, 'Synchro Summon Explosive Magician with which monsters?', cs.map(m => m.map(name).join(' + '))); mats = cs[i]; }
         for (const m of mats) move(g, m, 'gy', { reason: 'synchro', by: p, group: grp }); log(g, `${PN(g, p)} sent ${mats.map(m => D(m).n).join(' + ')} to the GY for a Synchro Summon.`); } },
     effs: [{ type: 'ign', tags: { destroy: 1 }, label: 'Remove 2 Spell Counters: destroy a Spell/Trap',
@@ -215,9 +215,9 @@ E.addScripts({
       res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
   // PARTIAL: it draws only if all 5 targets were shuffled in.
   'Fifth Hope': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.filter(x => /^Elemental HERO/.test(D(x).n)).length >= 5 && g.p[p].deck.length >= 1,
-    target: function* (g, c, p, L2) { L2.data.three = fieldOf(g, p).filter(x => x !== c).length === 0 && g.p[p].hand.length === 0;
+    target: function* (g, c, p, L2) { L2.data.three = L2.c === c && fieldOf(g, p).filter(x => x !== c).length === 0 && g.p[p].hand.length === 0;
       yield* tgt(g, p, L2, 'Shuffle which 5 Elemental HERO cards into the Deck?', g.p[p].gy.filter(x => /^Elemental HERO/.test(D(x).n)), 5, 5, 'cost'); },
-    res: function* (g, c, p, L2) { const ts = L2.t.filter(x => x.zone === 'gy'); for (const x of ts) toDeckOrExtra(g, x); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled ${ts.length} card${ts.length === 1 ? '' : 's'} into the Deck.`);
+    res: function* (g, c, p, L2) { const ts = L2.t.filter(x => x.zone === 'gy'); if (ts.length < 5) return; for (const x of ts) toDeckOrExtra(g, x); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled ${ts.length} card${ts.length === 1 ? '' : 's'} into the Deck.`);
       if (ts.length === 5) draw(g, p, L2.data.three ? 3 : 2); } }] },
   // PARTIAL: "you can destroy this card instead" is always used (no prompt inside a destruction).
   'Fighting Spirit': {
@@ -274,11 +274,17 @@ E.addScripts({
       cost: function* (g, c) { c.flags.f38sky = g.turnNo; },
       burn: true, res: function* (g, c, p, L2) { const t = L2.ev.c; if (onField(t) && destroy(g, [t], { by: p }).length) damage(g, opp(p), 800, { src: c, srcP: p }); } }] },
   // PARTIAL: the normal draw happens, then the card goes back on top of the Deck and an Alien is added (same result).
-  'Flying Saucer Muusik\'i': { effs: [{ type: 'trig', opt: true, label: 'Add an Alien instead of drawing',
-    on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && ev.phase === 'draw' && g.tp === c.ctrl && ev.c.owner === c.ctrl,
-    cond: (g, c, p) => g.p[p].deck.some(x => /Alien/.test(D(x).n)) && !forbid(g, { type: 'search', p }),
-    res: function* (g, c, p, L2) { const x = L2.ev.c; if (x.zone === 'hand') { move(g, x, 'deckTop', { reason: 'effect' }); log(g, `${PN(g, p)} put the drawn card back on top of the Deck.`); }
-      yield* search(g, p, y => /Alien/.test(D(y).n), 'Add an Alien card from your Deck'); } }] },
+  // "instead of conducting your normal draw": the draw is held back before any card is seen (as Freed), once per normal draw among every
+  // copy (g.drawRepl), and the choice is made in the Standby Phase (pool wave 1, P2b, edison-h09)
+  'Flying Saucer Muusik\'i': { cont: { forbid: (g, src, a) => {
+      if (a.type !== 'draw' || g.phase !== 'draw' || a.p !== src.ctrl || g.tp !== src.ctrl || src.zone !== 'm' || !faceUp(src) || negd(g, src) || g.drawRepl === g.turnNo) return false;
+      if (!g.p[a.p].deck.some(x => /Alien/.test(D(x).n)) || forbid(g, { type: 'search', p: a.p })) return false;
+      g.drawRepl = g.turnNo; g.f38muu = { t: g.turnNo, u: src.u }; return true; } },
+    effs: [{ type: 'trig', loc: 'any', mand: true, label: 'Draw or add an Alien',
+      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && g.f38muu && g.f38muu.t === g.turnNo && g.f38muu.u === c.u,
+      res: function* (g, c, p) { const okk = g.p[p].deck.some(x => /Alien/.test(D(x).n)) && !forbid(g, { type: 'search', p });
+        const k = okk ? yield* choose(g, p, 'Flying Saucer Muusik\'i: instead of your normal draw?', ['Add an Alien card', 'Draw normally']) : 1;
+        if (k === 0) yield* search(g, p, y => /Alien/.test(D(y).n), 'Add an Alien card from your Deck'); else draw(g, p, 1); } }] },
   'Fog Control': { effs: [{ type: 'act', tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => faceUp(x) && /Cloudian/.test(name(x))) && fieldMons(g).filter(faceUp).length > 0,
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute a Cloudian monster', E.lib.tribPool(g, p, { known: true }).filter(x => faceUp(x) && /Cloudian/.test(name(x))), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place 3 Fog Counters on which monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
@@ -286,13 +292,11 @@ E.addScripts({
   // Normal Summon with 0 or 1 Tribute (PARTIAL: the standard 2 Tributes is still offered); it can't be Set.
   // "Neither player can Tribute": every monster on the field is marked as unusable for Tribute Summons while it applies.
   // PARTIAL: Tributes paid as a cost or for a Ritual aren't stopped (ENGINE: no general Tribute lock).
-  'Fog King': { self: { tributes: () => [0, 1], atk: (g, c) => c.flags.f38fog || 0 },
+  // "Neither player can Tribute cards": the engine's Tribute forbid (as Mask of Restrict): costs, effects, Ritual Spells, hand Tributes
+  'Fog King': { self: { tributes: () => [0, 1], atk: (g, c) => c.flags.f38fog || 0 }, cont: { forbid: (g, src, a) => a.type === 'tribute' },
     effs: [lockInstall,
       { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
         if (ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute' && ev.tribs) c.flags.f38fog = ev.tribs.reduce((s, x) => s + num(D(x).atk), 0);
-        if (c.zone === 'm') { const on = fieldMons(g).some(k => named(k, 'Fog King') && faceUp(k) && !L.negd(g, k));
-          for (const m of fieldMons(g)) { if (on && !m.flags.noTribute) { m.flags.noTribute = true; m.flags.f38fogT = true; } else if (!on && m.flags.f38fogT) { m.flags.noTribute = false; m.flags.f38fogT = false; } } }
-        else if (!fieldMons(g).some(k => named(k, 'Fog King'))) for (const m of fieldMons(g)) if (m.flags.f38fogT) { m.flags.noTribute = false; m.flags.f38fogT = false; }
         return false; } }] },
   'Foolish Revival': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, opp(p)) >= 0 && g.p[opp(p)].gy.filter(x => E.lib.ssable(g, p, x)).some(isMon),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which monster to their side?', g.p[opp(p)].gy.filter(isMon), 1, 1, 'bad'); },
@@ -426,11 +430,12 @@ E.addScripts({
   'Genesis Dragon': { effs: [
     { type: 'ign', opt: true, label: 'Discard a Dragon: add a Dragon from the GY',
       cond: (g, c, p) => g.p[p].hand.some(x => isMon(x) && race(x) === 'Dragon') && g.p[p].gy.some(x => isMon(x) && race(x) === 'Dragon'),
-      discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a Dragon monster', g.p[p].hand.filter(x => isMon(x) && race(x) === 'Dragon'), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
+      discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a Dragon monster', g.p[p].hand.filter(x => isMon(x) && race(x) === 'Dragon'), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Dragon from your GY?', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Dragon'), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${D(t).n} to the hand.`); } } },
     { type: 'trig', loc: 'gy', when: true, label: 'Return all Dragons from your GY to the Deck',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy',
+      // from anywhere: the site and archive ruling ("even if sent to the GY from the hand / Deck"; pool wave 1, P2c, edison-h24)
+      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy',
       cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && race(x) === 'Dragon'),
       res: function* (g, c, p) { const ds = g.p[p].gy.filter(x => isMon(x) && race(x) === 'Dragon'); for (const x of ds) toDeckOrExtra(g, x); shuffleDeck(g, p); log(g, `${PN(g, p)} returned ${ds.length} Dragon${ds.length === 1 ? '' : 's'} to the Deck.`); } }] },
   'Genetic Woman': { effs: [{ type: 'ign', opt: true, label: 'Pay 1000: add a banished Psychic',

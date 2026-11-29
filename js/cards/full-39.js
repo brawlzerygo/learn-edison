@@ -67,6 +67,8 @@ const isLS = x => isMon(x) && /Lightsworn/.test(D(x).n);
 const isGB = x => /Gladiator Beast/.test(name(x));
 const face = (g, x) => x.pos === 'set' ? 'a face-down monster' : name(x);
 
+// Give and Take: a monster from your GY you could Special Summon (ssable: summoning conditions), to the opponent's field
+const giveable = (g, p, x) => E.lib.ssable(g, opp(p), x) && !E.lib.forbid(g, { type: 'ss', c: x, p, how: 'special', inCond: true });
 E.addScripts({
   /* ----- Gi ----- */
   // Gains 200 ATK at once (no chain) each time a Plant monster goes from the field to the GY (it must still be a Plant there).
@@ -104,9 +106,9 @@ E.addScripts({
       on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length === 3,
       res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p, src: c }); } }] },
   'Give and Take': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => freeM(g, opp(p)) >= 0 && g.p[p].gy.some(x => canSS(g, opp(p), x) && !isExtraD(D(x))) && monsOf(g, p).some(faceUp),
+    cond: (g, c, p) => freeM(g, opp(p)) >= 0 && g.p[p].gy.some(x => giveable(g, p, x)) && monsOf(g, p).some(faceUp),
     res: function* (g, c, p) {
-      const cs = g.p[p].gy.filter(x => isMon(x) && !isExtraD(D(x))); if (!cs.length || freeM(g, opp(p)) < 0) return;
+      const cs = g.p[p].gy.filter(x => giveable(g, p, x)); if (!cs.length || freeM(g, opp(p)) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon which monster to your opponent’s field?', cs, 1, 1, 'cost'); if (!x) return;
       if (!ss(g, opp(p), x, 'def')) return;
       const mine = monsOf(g, p).filter(faceUp); if (!mine.length) return;
@@ -151,10 +153,11 @@ E.addScripts({
         cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute which FIRE monster?', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && E.lib.isAttr(x, 'FIRE')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
         res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 500, end: true, own: true }); log(g, `${name(c)} gained 500 ATK.`); } } }] },
   // Only when an opponent's card effect discards it: Special Summon it, then destroy up to 2 targeted cards.
-  'Goldd, Wu-Lord of Dark World': { effs: [{ type: 'trig', loc: 'gy', tags: { ss: 1, destroy: 1 }, label: 'Special Summon it and destroy up to 2 cards',
-    on: (g, ev, c) => dwDiscard(g, ev, c) && byOpp(g, ev, c),
+  // mandatory on any effect discard (as Sillva; site rulings 3, 4, 11); the "destroy up to 2" part only when the opponent discarded it
+  'Goldd, Wu-Lord of Dark World': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { ss: 1, destroy: 1 }, label: 'Special Summon it and destroy up to 2 cards',
+    on: (g, ev, c) => dwDiscard(g, ev, c),
     cond: (g, c, p) => freeM(g, p) >= 0,
-    target: function* (g, c, p, L2) { const cs = L.fieldOf(g, opp(p)); if (cs.length) yield* tgt(g, p, L2, 'Destroy up to 2 of their cards (you can pick none)', cs, 0, 2, 'bad'); },
+    target: function* (g, c, p, L2) { const cs = L.fieldOf(g, opp(p)); if (cs.length && byOpp(g, L2.ev, c)) yield* tgt(g, p, L2, 'Destroy up to 2 of their cards (you can pick none)', cs, 0, 2, 'bad'); },
     res: function* (g, c, p, L2) { if (c.zone !== 'gy' || !ss(g, p, c, 'atk')) return; const ts = live(L2); if (ts.length) destroy(g, ts, { by: p, src: c }); } }] },
   'Gonogo': { effs: [{ type: 'trig', mand: true, label: 'Turn the monster face-down',
     on: (g, ev, c) => { if (ev.type !== 'dsEnd' || !(ev.a === c || ev.t === c)) return false; const o = ev.a === c ? ev.t : ev.a; return !!o && onField(o) && o.zone === 'm' && o.ctrl !== c.ctrl && faceUp(o); },
@@ -443,13 +446,13 @@ E.addScripts({
   // The monsters it summons are destroyed when it leaves the field (rule-style, right after it leaves).
   'Hysteric Party': { effs: [{ type: 'act', tags: { ss: 1 },
       cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && freeM(g, p) >= 0 && g.p[p].gy.some(x => isHarpieLady(x) && canSS(g, p, x)),
-      discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand.filter(x => x !== c), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
+      discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand.filter(x => x !== c), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
       res: function* (g, c, p) {
         const out = [];
         for (const x of g.p[p].gy.filter(isHarpieLady)) { if (freeM(g, p) < 0) break; if (ss(g, p, x, 'atk')) out.push(x.u); }
         if (onField(c)) c.flags.f39hp = out; } },
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
-      if (ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.faceUp && ev.snap.flags && ev.snap.flags.f39hp) {
+      if (ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.faceUp && !ev.snap.negd && ev.snap.flags && ev.snap.flags.f39hp) {
         for (const m of fieldMons(g)) if (ev.snap.flags.f39hp.includes(m.u)) E.lib.laterDestroy(g, m, c); }
       return false; } }] },
 
@@ -486,11 +489,11 @@ E.addScripts({
     { type: 'ign', opt: true, gemini: true, tags: { ss: 1 }, label: 'Special Summon a Zombie',
       cond: (g, c, p) => freeM(g, p) >= 0 && [...g.p[p].hand, ...allCards(g, 'gy')].some(x => isMon(x) && race(x) === 'Zombie' && canSS(g, p, x)),
       res: function* (g, c, p) {
-        const cs = [...g.p[p].hand, ...allCards(g, 'gy')].filter(x => isMon(x) && race(x) === 'Zombie'); if (!cs.length || freeM(g, p) < 0) return;
+        const cs = [...g.p[p].hand, ...allCards(g, 'gy')].filter(x => isMon(x) && race(x) === 'Zombie' && canSS(g, p, x)); if (!cs.length || freeM(g, p) < 0) return;
         const [x] = yield* pick(g, p, 'Special Summon which Zombie from your hand or either GY?', cs, 1, 1, 'good');
         if (x && ss(g, p, x, 'atk') && onField(c)) (c.flags.f39blud || (c.flags.f39blud = [])).push(x.u); } },
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
-      if (ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.flags && ev.snap.flags.f39blud) for (const m of fieldMons(g)) if (ev.snap.flags.f39blud.includes(m.u) && race(m) === 'Zombie') E.lib.laterDestroy(g, m, c);
+      if (ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && !ev.snap.negd && ev.snap.flags && ev.snap.flags.f39blud) for (const m of fieldMons(g)) if (ev.snap.flags.f39blud.includes(m.u) && race(m) === 'Zombie') E.lib.laterDestroy(g, m, c);
       return false; } }] },
   'Immortal Ruler': { effs: [lockInstall,
     { type: 'ign', label: 'Tribute: add Zombie World',

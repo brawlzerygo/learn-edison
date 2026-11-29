@@ -159,7 +159,7 @@ T('Great Shogun Shien: 1 Spell/Trap a turn, Six Samurai replacement', () => {
   const g = duel({ board: [{ m: ['Great Shogun Shien', 'The Six Samurai - Yaichi'] }, { st: ['Mirror Force', 'Book of Moon'] }] });
   const mf = st(g, 1, 'Mirror Force'), bm = st(g, 1, 'Book of Moon');
   ok(!L.forbid(g, { type: 'activate', c: bm, eff: E.SCRIPTS['Book of Moon'].effs[0], p: 1 }), 'first activation allowed');
-  bm.used = { 0: g.turnNo };
+  g.cardActs = [{ p: 1, L: {}, turn: g.turnNo, clk: Infinity }];   // B's one activation this turn
   ok(L.forbid(g, { type: 'activate', c: mf, eff: E.SCRIPTS['Mirror Force'].effs[0], p: 1 }), 'second one blocked');
   const sh = on(g, 0, 'Great Shogun Shien'); L.destroy(g, [sh], { by: 1 });
   ok(on(g, 0, 'Great Shogun Shien') && inZ(g, 0, 'gy', 'The Six Samurai - Yaichi'), 'Yaichi destroyed instead');

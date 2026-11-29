@@ -48,7 +48,7 @@ T('Obelisk: 3 Tributes, no Set, Tribute 2 destroys their monsters and it cannot 
   ok(!hasOpt(g, 'Solemn'), 'no Solemn Judgment against its Normal Summon');
   auto(g);
   ok(!!on(g, 0, 'Obelisk the Tormentor'), 'Obelisk summoned');
-  choose(g, 'Tribute 2'); auto(g);
+  choose(g, 'Tribute 2'); E.act(g, g.prompt.opts.filter(o => o.u !== on(g, 0, 'Obelisk the Tormentor').u).slice(0, 2).map(o => o.key)); auto(g);
   ok(monsOf1(g) === 0, 'their monsters were destroyed');
   choose(g, 'bp'); passAll(g);
   ok(!hasOpt(g, 'atk:' + on(g, 0, 'Obelisk the Tormentor').u), 'Obelisk cannot attack that turn');
@@ -236,7 +236,7 @@ T('Phantasmal Martyrs makes 3 tokens', () => {
 T('Phoenix Gearfried revives a Gemini when the opponent activates a Spell', () => {
   const g = duel({ board: [{ hand: ['Pot of Avarice'], gy: [FILL, FILL, FILL, FILL, FILL], turn: 3 }, { m: ['Phoenix Gearfried'], gy: ['Gigaplant'] }] });
   on(g, 1, 'Phoenix Gearfried').flags.gemini = true;
-  act(g, 0, 'Pot of Avarice'); auto(g);
+  act(g, 0, 'Pot of Avarice'); choose(g, 'Special Summon a Gemini'); auto(g);   // chained to the Spell (pool wave 1, P2b)
   ok(!!on(g, 1, 'Gigaplant'), 'Gigaplant revived');
 });
 T('Phoenixian Seed summons Amaryllis', () => {

@@ -355,11 +355,10 @@ E.addScripts({
       if (c.ctrl !== c.flags.amCtrl) { c.flags.amCtrl = c.ctrl; if (!c.flags.amUsed) { c.flags.amUsed = true; c.flags.amTo = c.ctrl; return true; } } return false; },
     burn: true, res: function* (g, c, p) { damage(g, c.flags.amTo != null ? c.flags.amTo : p, 2000, { src: c, srcP: opp(p) }); } }] },
   'Amphibious Bugroth MK-3': { self: { directAttack: g => umiOn(g) } },
-  // Port of classic-4.js. ENGINE: Jinzo's Trap lock can't exempt its controller (the first effect is not done), and
-  // "can't be negated" has no hook.
-  'Amplifier': { effs: [equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'),
-    { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the equipped monster', noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.flags && ev.snap.flags.eqU != null,
-      res: function* (g, c, p, L2) { const m = fieldMons(g).find(x => x.u === L2.ev.snap.flags.eqU); if (m) destroy(g, [m], { by: p, src: c }); } }] },
+  // Port of classic-4.js. Jinzo's own lock (full-10.js trapLock) skips its controller's Traps while it has this equipped.
+  'Amplifier': { effs: [{ ...equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'), noNeg: true },
+    { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the equipped monster', noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && (ev.snap.equipTo || ev.snap.flags && ev.snap.flags.eqU) != null,
+      res: function* (g, c, p, L2) { const u = L2.ev.snap.equipTo || L2.ev.snap.flags.eqU, m = fieldMons(g).find(x => x.u === u); if (m) destroy(g, [m], { by: p, src: c }); } }] },
   'An Owl of Luck': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Put a Field Spell on top of the Deck', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => isSpell(x) && D(x).sub === 'Field'); if (!cs.length) return;
       const [x] = yield* pick(g, p, 'Choose a Field Spell Card from your Deck', cs, 1, 1, 'good'); if (!x) return; log(g, `${PN(g, p)} chose ${name(x)}.`);

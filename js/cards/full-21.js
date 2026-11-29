@@ -33,9 +33,9 @@ const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, de
 // Traps that answer a moment with no response window (a draw, a destruction): optional triggers while Set (as classic-5.js).
 // ENGINE: no response window after a card is destroyed or drawn outside a chain.
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // a Spell/Trap is resolving now (a face-up Normal Spell, Quick-Play or Normal Trap still on the field), for effects that
@@ -177,9 +177,9 @@ E.addScripts({
   'Freed the Matchless General': {
     cont: { negates: (g, src, x) => isSpell(x) && x.zone === 'st' && (x.equipTo === src.u || x.linkTo === src.u), forbid: (g, src, a) => {
       if (a.type !== 'draw' || g.phase !== 'draw' || a.p !== src.ctrl || g.tp !== src.ctrl || src.zone !== 'm' || negd(g, src)) return false;
-      if (g.f21freed && g.f21freed.t === g.turnNo) return false;
+      if (g.drawRepl === g.turnNo) return false;   // the normal draw is already replaced (Freed, Flying Saucer Muusik'i)
       if (!g.p[a.p].deck.some(x => isMon(x) && race(x) === 'Warrior' && lv(x) <= 4)) return false;
-      g.f21freed = { t: g.turnNo, u: src.u }; return true; } },
+      g.drawRepl = g.turnNo; g.f21freed = { t: g.turnNo, u: src.u }; return true; } },
     effs: [
       { type: 'trig', loc: 'any', mand: true, label: 'Draw or add a Warrior',
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && g.f21freed && g.f21freed.t === g.turnNo && g.f21freed.u === c.u,
@@ -219,7 +219,7 @@ E.addScripts({
     cont: { unaffected: (g, src, m, x, by) => isSpell(x) && by !== src.ctrl && m.zone === 'm' && faceUp(m) && isNormalMon(m) },
     effs: [{ type: 'act', res: function* (g, c) { c.flags.f21sb = 0; } },
       { type: 'trig', loc: 'st', mand: true, label: 'Destroyed (second Standby Phase)',
-        noChain: true, on: (g, ev, c) => { if (!(ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl)) return false; c.flags.f21sb = (c.flags.f21sb || 0) + 1; return c.flags.f21sb >= 2; },
+        noChain: true, rule: true, on: (g, ev, c) => { if (!(ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl)) return false; c.flags.f21sb = (c.flags.f21sb || 0) + 1; return c.flags.f21sb >= 2; },
         res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { rule: true }); } }] },
   'Earth Chant': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => canRitual(g, p, { monster: x => E.lib.isAttr(x, 'EARTH'), exact: true }),
@@ -379,7 +379,7 @@ E.addScripts({
         const ts = fuTargets(g, p, u); const [t] = yield* pick(g, p, `Equip ${name(u)} to which monster?`, ts, 1, 1, 'good'); if (!t || freeST(g, p) < 0) return;
         move(g, u, 'st', { ctrl: p, pos: 'up', reason: 'equip' }); u.equipTo = t.u; u.flags.union = true; log(g, `${D(u).n} was equipped to ${name(t)}.`); }
       else { const us = fuUnequip(g, p); if (!us.length || freeM(g, p) < 0) return; const [u] = yield* pick(g, p, 'Unequip which Union monster?', us, 1, 1, 'good'); if (!u) return;
-        u.equipTo = null; u.flags.union = false; ss(g, p, u, 'atk'); } } }] },
+        u.equipTo = null; u.flags.union = false; u.flags.f28rider = false; ss(g, p, u, 'atk'); } } }] },
   'Fruits of Kozaky\'s Studies': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length > 0,
     res: function* (g, c, p) { const dk = g.p[p].deck; const top = dk.splice(Math.max(0, dk.length - 3)); const order = [];
       while (top.length) { const [x] = top.length === 1 ? [top[0]] : yield* pick(g, p, `Which card goes ${order.length ? 'next' : 'on top'}?`, top, 1, 1, 'good'); order.push(x); top.splice(top.indexOf(x), 1); }
@@ -405,5 +405,6 @@ function fuhOpts(g, c, p) { const o = opp(p); const out = [];
 function fuTargets(g, p, u) { const m = (D(u).tx || '').match(/equip it to (?:your |a |an |1 )?"([^"]+)"(?: or "([^"]+)")?/i); const ns = m ? [m[1], m[2]].filter(Boolean) : null;
   return monsOf(g, p).filter(x => x !== u && faceUp(x) && !hasUnion(g, x) && (!ns || ns.includes(name(x)))); }
 const fuEquip = (g, p) => freeST(g, p) < 0 ? [] : monsOf(g, p).filter(u => faceUp(u) && isUnion(u) && fuTargets(g, p, u).length > 0);
-const fuUnequip = (g, p) => stOf(g, p).filter(x => x.zone === 'st' && isUnion(x) && x.equipTo && x.flags.union);
+// also one equipped by Union Rider (its ruling 3: Formation Union Special Summons it to Rider's controller's side; pool wave 1, P2c)
+const fuUnequip = (g, p) => stOf(g, p).filter(x => x.zone === 'st' && isUnion(x) && x.equipTo && (x.flags.union || x.flags.f28rider));
 })();

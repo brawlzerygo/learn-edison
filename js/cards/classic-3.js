@@ -196,13 +196,11 @@ E.addScripts({
   // ENGINE: a Trap can't be activated from the hand. PARTIAL: the effect Sets 1 Trap from your hand, and it can be activated this turn.
   // Original 2005 text: "When this card is destroyed and sent to the Graveyard, you can activate Trap Cards from your hand
   // during the turn it was destroyed." So: only when destroyed, any number of Traps, no once-per-turn (all later errata).
-  'Makyura the Destructor': { effs: [{ type: 'trig', loc: 'gy', label: 'Ready Traps from the hand',
-    on: (g, ev, c) => fromFieldToGY(ev, c) && ev.from === 'm' && !!ev.destroyed,
-    cond: (g, c, p) => freeST(g, p) >= 0 && g.p[p].hand.some(isTrap),
-    res: function* (g, c, p) { const n = 5 - g.p[p].st.filter(Boolean).length; if (n <= 0) return;
-      const xs = yield* pick(g, p, 'Which Traps do you want to be able to activate this turn?', g.p[p].hand.filter(isTrap), 1, Math.min(n, g.p[p].hand.filter(isTrap).length), 'good');
-      let k = 0; for (const x of xs) { if (freeST(g, p) < 0) break; move(g, x, 'st', { ctrl: p, pos: 'set', reason: 'set' }); x.turnIn = g.turnNo - 1; k++; }
-      if (k) log(g, `${PN(g, p)} Set ${k === 1 ? 'a Trap' : k + ' Traps'} from the hand. They can be activated this turn.`); } }] },
+  // Goat: sent to the GY from anywhere (archive errata). A continuous effect, no chain (site ruling): its owner can activate Traps from the hand for the rest of this turn
+  // (any number; pool wave 1, P2b, edison-h14)
+  'Makyura the Destructor': { effs: [{ type: 'trig', loc: 'gy', mand: true, noChain: true, label: 'Traps from the hand',
+    on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy',
+    res: function* (g, c) { (g.handTraps || (g.handTraps = []))[c.owner] = g.turnNo; log(g, `${PN(g, c.owner)} can activate Trap Cards from the hand this turn.`); } }] },
 
   'Mudora': { self: { atk: (g, c) => 200 * g.p[c.ctrl].gy.filter(x => isMon(x) && race(x) === 'Fairy').length } },
 

@@ -68,7 +68,9 @@ const barrelEff = x => L.isEffectMon(x);   // an Effect Monster (as full-19 isEf
 const barrelOk = (t, p) => { const tx = String(D(t.c).ps || D(t.c).tx || ''); if (D(t.c).n === 'Barrel Behind the Door' || /\bcoin\b|\bdie\b|\bdice\b/i.test(tx)) return false;
   // damage counted "for each Effect Monster" that may come to 0 (Ceasefire with only face-down monsters or face-up Normal Monsters: archive)
   if (/for each Effect Monster/i.test(tx) && t.c.g && !L.fieldMons(t.c.g).some(x => L.faceUp(x) && barrelEff(x))) return false;
-  if (/damage to (?:both|each)|(?:both|each) players? (?:take|takes)/i.test(tx)) return true; return t.p !== p ? /opponent/i.test(tx) : /damage to you\b|\byou take\b|\bcontroller takes\b|inflict[^.]*damage to (?:you\b|its controller)/i.test(tx); };   // "you" as a word: not "your opponent" (pass2 goat-07)
+  if (/damage to (?:both|each)|(?:both|each) players? (?:take|takes)/i.test(tx)) return true; return t.p !== p ? /opponent/i.test(tx) : /damage to you\b|damage to your (?:own )?(?:LP|Life Points)|\byou take\b|\bcontroller takes\b|inflict[^.]*damage to (?:you\b|its controller)/i.test(tx); };   // "you" as a word: not "your opponent" (pass2 goat-07)
+// effect damage from that link reaches p: certain, and not turned into a LP gain (Barrel ruling 4; Trap of Board Eraser, "see Barrel")
+L.damagesPlayer = (g, t, p) => barrelOk(t, p) && !L.dmgBecomesGain(g, p);
 E.addScripts({
   /* ----- A ----- */
   'Archlord Zerato': {
@@ -78,7 +80,8 @@ E.addScripts({
         if (x) { move(g, x, 'gy', { reason: 'cost', by: p, group: grp }); log(g, `${PN(g, p)} Tributed Warrior of Zera.`); } } },
     effs: [lockInstall,
       { type: 'ign', tags: { destroy: 1 }, label: 'Discard a LIGHT: destroy all their monsters',
-        cond: (g, c, p) => sanctuaryOf(g, p) && g.p[p].hand.some(x => isMon(x) && E.lib.isAttr(x, 'LIGHT')) && monsOf(g, opp(p)).length > 0,
+        // activatable without The Sanctuary in the Sky, but it then does nothing (site ruling 2 and the archive; pool wave 1, P2a)
+        cond: (g, c, p) => g.p[p].hand.some(x => isMon(x) && E.lib.isAttr(x, 'LIGHT')) && monsOf(g, opp(p)).length > 0,
         discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard which LIGHT monster?', g.p[p].hand.filter(x => isMon(x) && E.lib.isAttr(x, 'LIGHT')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
         res: function* (g, c, p) { if (!sanctuaryOf(g, p)) { log(g, 'The Sanctuary in the Sky is gone, so nothing happens.'); return; } destroy(g, monsOf(g, opp(p)), { by: p }); } }] },
   // The Type is declared on activation and kept on the card. Summons are noted on each monster (the flag clears if it is
@@ -113,7 +116,7 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.wasField && ev.snap && ev.snap.flags && ev.snap.flags.f19ff === g.turnNo,
       burn: true, res: function* (g, c, p, L2) { const k = L2.ev.killer; const who = k ? (onField(k) ? k.ctrl : k.owner) : opp(L2.ev.prevCtrl); damage(g, who, 1000, { src: c, srcP: L2.ev.prevCtrl }); } }] },
   'Aussa the Earth Charmer': E.lib.charmer('EARTH'),
-  'Autonomous Action Unit': { effs: [
+  'Autonomous Action Unit': { boundEquip: true, effs: [
     { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canPay(g, p, 1500, c) && freeM(g, p) >= 0 && g.p[opp(p)].gy.filter(x => E.lib.ssable(g, p, x)).some(isMon),
       cost: function* (g, c, p) { pay(g, p, 1500); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, "Special Summon which monster from your opponent's GY?", g.p[opp(p)].gy.filter(isMon), 1, 1, 'good'); },
@@ -143,15 +146,7 @@ E.addScripts({
     res: function* (g, c, p, L2) { const xs = L2.t.filter(x => x.zone === 'gy'); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${PN(g, p)} added ${xs.map(name).join(', ')} to the hand.`); } }] },
   // ENGINE: gain() has no hook. PARTIAL: an LP gain of the opponent is seen at the next game event, undone, and dealt as damage
   // (a gain followed by damage before any event is seen as the difference only).
-  'Bad Reaction to Simochi': { effs: [
-    { type: 'act', res: function* (g, c, p) { if (onField(c)) c.flags.f19lp = g.p[opp(p)].lp; } },
-    { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => {
-      const o = opp(c.ctrl), P = g.p[o], was = c.flags.f19lp; c.flags.f19lp = P.lp;
-      if (was == null || P.lp <= was || g.f19simo) return false;
-      const d = P.lp - was; g.f19simo = true;
-      try { P.lp -= d; c.flags.f19lp = P.lp; log(g, `Bad Reaction to Simochi turned ${PN(g, o)}'s ${d} LP gain into damage.`); damage(g, o, d, { src: c, srcP: c.ctrl }); }
-      finally { g.f19simo = false; c.flags.f19lp = P.lp; }
-      return false; } }] },
+  'Bad Reaction to Simochi': { cont: { gainDmg: (g, src, p) => p !== src.ctrl }, effs: [{ type: 'act', res: function* () {} }] },
   // A Trap whose timing is right is activated and resolved right away (inside Bait Doll's resolution, no chain of its own).
   // PARTIAL: "timing" is the Trap's own activation condition; a Trap with no script counts as wrong timing.
   'Bait Doll': { effs: [{ type: 'act', cond: (g, c) => stOnField(g).some(x => x !== c && x.zone === 'st' && x.pos === 'set') && !E.lib.toDeckBlocked(g, c, true),   // it shuffles itself in: not under G.B. Hunter (ruling 7, pass2 edison-19)
@@ -163,12 +158,18 @@ E.addScripts({
         if (!isTrap(t)) log(g, `${D(t).n} was returned face-down.`);
         else {
           const q = t.ctrl, es = effsOf(t), ei = es.findIndex(e => e.type === 'act'), eff = es[ei];
-          let okT = false; try { okT = !!eff && (!eff.cond || !!eff.cond(g, t, q, { top: g.chain[g.chain.length - 1], mode: 'respond' })); } catch (e) { okT = false; }
+          // the wrong time: Set this turn (ruling 1), its own condition, or an activation it couldn't make now (pool wave 1, P2a, edison-h03)
+          let okT = false; try { okT = !!eff && t.turnIn !== g.turnNo && (!eff.cond || !!eff.cond(g, t, q, { top: g.chain[g.chain.length - 1], mode: 'respond' })); } catch (e) { okT = false; }
           t.pos = 'up'; g.seq++;
+          const ns = okT ? E.lib.negSource(g, t) : null;   // Jinzo, Royal Decree, Trap Stun (ruling 5)
+          if (okT && !ns && E.lib.forbid(g, { type: 'activate', c: t, eff, p: q, cardAct: true })) okT = false;
           if (!okT) { log(g, `${D(t).n} was activated at the wrong time, so it was negated.`); destroy(g, [t], { by: p, src: c }); }
+          else if (ns) { log(g, `${PN(g, q)} activated ${D(t).n}, and it was negated.`); t.used[ei] = g.turnNo; if (!['Continuous', 'Equip', 'Field'].includes(D(t).sub)) destroy(g, [t], { by: p, src: c }); }
           else {
             log(g, `${PN(g, q)} activated ${D(t).n}.`); t.used[ei] = g.turnNo;
             const L3 = { c: t, eff, ei, p: q, speed: 2, t: [], data: {}, negated: false, cardAct: true, tags: eff.tags || {}, link: g.chain.length + 1 };
+            // a Chain Burst sees this activation too (ruling 7); a Normal Trap's is seen as it goes to the GY
+            for (const b of fieldOf(g, 0).concat(fieldOf(g, 1))) if (b !== t && faceUp(b) && D(b).n === 'Chain Burst' && ['Continuous', 'Equip', 'Field'].includes(D(t).sub)) (b.used.cb || (b.used.cb = { seen: [], due: [] })).seen.push(L3);
             if (eff.cost) yield* eff.cost(g, t, q, L3);
             if (eff.target) yield* eff.target(g, t, q, L3);
             if (eff.res) yield* eff.res(g, t, q, L3);
@@ -207,7 +208,7 @@ E.addScripts({
     cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => { if (o.barrel || !o.src || !g.barrel) return; const b = g.barrel.find(x => x.by === src.u && x.p === p && x.u === o.src.u); if (!b) return;
       log(g, 'Barrel Behind the Door turned the damage around.'); damage(g, opp(p), n, { ...o, barrel: true }); return 0; } },
     effs: [{ type: 'act',
-      cond: (g, c, p, x) => { const t = x.top; return !!(t && !t.negated && t.c !== c && t.p !== p && E.lib.burns(t) && barrelOk(t, p) && !['Continuous', 'Equip', 'Field'].includes(D(t.c).sub || '')); },
+      cond: (g, c, p, x) => { const t = x.top; return !!(t && !t.negated && t.c !== c && E.lib.burns(t) && L.damagesPlayer(g, t, p) && !['Continuous', 'Equip', 'Field'].includes(D(t.c).sub || '')); },
       target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
       res: function* (g, c, p, L2) { const T = L2.data.L; if (!T || T.negated) return; const res0 = T.eff.res, entry = { by: c.u, p, u: T.c.u };
         T.eff = { ...T.eff, res: function* (g2, c2, p2, L3) { (g2.barrel || (g2.barrel = [])).push(entry); try { yield* res0(g2, c2, p2, L3); } finally { g2.barrel = g2.barrel.filter(x => x !== entry); } } };
@@ -237,7 +238,7 @@ E.addScripts({
     self: { tributes: () => [1] },
     effs: [
       { type: 'trig', faceDownOk: true, res: noop, on: (g, ev, c) => {
-        if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute') || (ev.type === 'set' && ev.c === c)) && c.tributes && c.tributes.length === 1 && c.flags.f19beh !== c.turnIn) { c.flags.f19beh = c.turnIn; c.flags.baseAtk = 2000; g.seq++; }
+        if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute') || (ev.type === 'set' && ev.c === c)) && c.tributes && c.tributes.length === 1 && c.flags.f19beh !== c.turnIn) { c.flags.f19beh = c.turnIn; c.flags.baseAtk = 2000; c.flags.ownBaseAtk = true; g.seq++; }
         return false; } },
       { type: 'trig', when: true, label: 'Return Beasts from the GY to the hand', on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).length > 0,
         cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && race(x) === 'Beast'),

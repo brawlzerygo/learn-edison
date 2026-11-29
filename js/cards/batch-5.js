@@ -77,7 +77,7 @@ E.addScripts({
         res: function* (g, c, p, L) { L.data.L.negBy = p; negate(g, L.data.L, true); if (c.zone === 'gy' && c.moved === L.data.at) { (g.stardust || (g.stardust = {}))[c.u] = { t: g.turnNo, at: c.moved }; if (g.phase === 'end') E.lib.emit(g, { type: 'stardustEnd', c }); } } },   // used during the End Phase: it can return again in that End Phase (ruling 11)
       { type: 'trig', loc: 'gy', tags: { ss: 1 }, label: 'Return to the field', on: (g, ev, c) => ((ev.type === 'phase' && ev.ph === 'end') || (ev.type === 'stardustEnd' && ev.c === c)) && g.stardust && g.stardust[c.u] && g.stardust[c.u].t === g.turnNo && g.stardust[c.u].at === c.moved,
         cond: (g, c, p) => freeM(g, p) >= 0, res: function* (g, c, p) { if (c.zone === 'gy') ss(g, p, c); } },
-      { type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Special Summon Stardust Dragon',
+      { type: 'trig', loc: 'any', when: true, tags: { ss: 1 }, label: 'Special Summon Stardust Dragon',
         on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && ev.wasField && ev.from === 'm',
         cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => D(x).n === 'Stardust Dragon'),
         target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon Stardust Dragon from your GY', g.p[p].gy.filter(x => D(x).n === 'Stardust Dragon'), 1, 1, 'good'); },

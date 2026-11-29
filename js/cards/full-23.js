@@ -190,8 +190,8 @@ E.addScripts({
   'Infernalqueen Archfiend': { cont: { dieNeg: (g, src, L) => (L.t || []).includes(src) && faceUp(src) ? [2, 5] : null }, effs: [
     E.lib.upkeepLP(500),
     { type: 'trig', mand: true, label: 'An Archfiend gains 1000 ATK', on: (g, ev) => ev.type === 'phase' && ev.ph === 'standby',
-      cond: g => fieldMons(g).some(x => faceUp(x) && E.lib.isArchfiend(x)),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Archfiend monster gains 1000 ATK?', fieldMons(g).filter(x => faceUp(x) && E.lib.isArchfiend(x)), 1, 1, 'good'); },
+      cond: (g, c) => monsOf(g, c.ctrl).some(x => faceUp(x) && E.lib.isArchfiend(x)),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Archfiend monster gains 1000 ATK?', monsOf(g, c.ctrl).filter(x => faceUp(x) && E.lib.isArchfiend(x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addMod(g, t, { atk: 1000, end: true }); log(g, `${name(t)} gained 1000 ATK.`); } } }] },
   // ENGINE: the hand size limit is fixed at 6.
   'Infinite Cards': { effs: [noop] },

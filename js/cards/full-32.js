@@ -42,9 +42,9 @@ const isEffMon = c => L.isEffectMon(c);   // the engine's one "is an Effect Mons
 // a Set Trap activated as an optional trigger when its moment comes (same as full-26.js): the engine has no response
 // window after a battle destruction
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // Trap Monsters (same as batch-7.js). ENGINE: the card keeps the Trap's data, so race()/attr() don't see its Type and Attribute.
@@ -52,7 +52,8 @@ const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
 const trapMonster = L.trapMonster;
 // a monster's position changed by a card effect: the 'pos' event that Morphtronic Map and Cord watch
 function setPos(g, c, pos) { if (!onField(c) || c.pos === pos) return; c.pos = pos; g.seq++; log(g, `${name(c)} changed to ${pos === 'atk' ? 'Attack' : 'Defense'} Position.`); emit(g, { type: 'pos', c, p: c.ctrl }); }
-const posChangeEv = ev => ev.type === 'pos' || (ev.type === 'flip' && !ev.battle);
+// a change between Attack and Defense Position (face-down counts as Defense): a flip to face-up Defense isn't one (Map ruling 6)
+const posChangeEv = ev => ev.type === 'pos' ? ev.from !== 'set' || ev.c.pos === 'atk' : ev.type === 'flip' ? !ev.battle && ev.c.pos === 'atk' : ev.type === 'faceDown' && ev.from === 'atk';
 /* Koa'ki Meiru maintenance (same as batch-6.js): no chain link, not stopped by Skill Drain, no "send" option under Macro Cosmos. */
 function maint(revealText, revealPred) {
   return { type: 'trig', mand: true, noChain: true, rule: true, label: 'Maintenance cost', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
@@ -93,7 +94,7 @@ const majProc = need => ({ extra: true, how: 'synchro', label: 'Synchro Summon',
     if (cs.length > 1) { const i = yield* choose(g, p, `Synchro Summon ${name(c)} with which monsters?`, cs.map(m => m.map(name).join(' + '))); mats = cs[i]; }
     for (const m of mats) move(g, m, 'gy', { reason: 'synchro', by: p, group: grp });
     log(g, `${PN(g, p)} sent ${mats.map(m => D(m).n).join(' + ')} to the GY for a Synchro Summon.`); } });
-const majNegTarget = (g, p) => oppFaceUp(g, p).filter(x => !negd(g, x));
+const majNegTarget = (g, p) => oppFaceUp(g, p).filter(x => !negd(g, x) && E.lib.isEffectMon(x));
 // "During the End Phase: Target 1 <name> in your GY; return this card from the field to the Extra Deck, then Special Summon that target."
 const majReturn = need => ({ type: 'trig', mand: true, tags: { ss: 1 }, label: `Return it, summon ${need}`,
   on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end',
@@ -117,7 +118,7 @@ E.addScripts({
   'Gemini Counter': { effs: [{ type: 'act',
     cond: (g, c, p, x) => x.top && spellTrapAct(x.top) && isSpell(x.top.c) && x.top.p !== p && !x.top.negated && monsOf(g, p).some(m => faceUp(m) && gemMon(m)),
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; yield* tgt(g, p, L2, 'Turn which Gemini monster face-down?', monsOf(g, p).filter(m => faceUp(m) && gemMon(m)), 1, 1, 'cost'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) setFaceDown(g, t); L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || !setFaceDown(g, t)) return; L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
   'Gemini Imps': { effs: [{ type: 'quick', loc: 'hand', tags: { destroy: 1 }, label: 'Send to GY: negate a discard',
     cond: (g, c, p, x) => x.top && x.top.p !== p && !x.top.negated && E.lib.discardsBy(x.top, 'opp'),
     cost: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent Gemini Imps to the GY.`); },
@@ -183,11 +184,10 @@ E.addScripts({
     ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) } },
   'Infernity Dwarf': { effs: [], cont: { grant: (g, src, c, flag) => flag === 'piercing' && c.zone === 'm' && c.ctrl === src.ctrl && handEmpty(g, src.ctrl) } },
   'Infernity Force': { effs: [{ type: 'act', tags: { destroy: 1, ss: 1 },
-    cond: (g, c, p) => g.aw && g.aw.t && g.aw.t.ctrl === p && onField(g.aw.t) && faceUp(g.aw.t) && infMon(g.aw.t) && handEmpty(g, p) && onField(g.aw.a),
-    target: function* (g, c, p, L2) { const a = g.aw.a; const gy = g.p[p].gy.filter(infMon); let x = null;
-      if (gy.length) [x] = yield* pick(g, p, 'Target which Infernity monster in your GY?', gy, 1, 1, 'good');
-      L2.t = [a]; L2.data.gy = x; },
-    res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); const x = L2.data.gy; if (x && x.zone === 'gy' && freeM(g, p) >= 0) ss(g, p, x); } }] },
+    cond: (g, c, p) => g.aw && g.aw.t && g.aw.t.ctrl === p && onField(g.aw.t) && faceUp(g.aw.t) && infMon(g.aw.t) && handEmpty(g, p) && onField(g.aw.a) && freeM(g, p) >= 0 && g.p[p].gy.some(x => infMon(x) && E.lib.ssable(g, p, x)),
+    target: function* (g, c, p, L2) { const a = g.aw.a; yield* tgt(g, p, L2, 'Target which Infernity monster in your GY?', g.p[p].gy.filter(x => infMon(x) && E.lib.ssable(g, p, x)), 1, 1, 'good');
+      L2.data.a = a; L2.data.gy = L2.t[0]; L2.t = [a, ...L2.t]; },
+    res: function* (g, c, p, L2) { const a = L2.data.a; if (a && onField(a)) destroy(g, [a], { by: p }); const x = L2.data.gy; if (x && x.zone === 'gy' && freeM(g, p) >= 0) ss(g, p, x); } }] },
   'Infernity Guardian': { self: { noBattleDestroy: (g, c) => handEmpty(g, c.ctrl), noEffectDestroy: (g, c) => handEmpty(g, c.ctrl) }, effs: [] },
   'Infernity Necromancer': { effs: [
     { type: 'trig', mand: true, label: 'Change to Defense Position', on: (g, ev, c) => evSummoned(ev, c, ['normal']),
@@ -307,9 +307,9 @@ E.addScripts({
     res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => isMachina(x) && !named(x, 'Machina Soldier')); const [x] = yield* pick(g, p, 'Special Summon which Machina monster?', cs, 1, 1, 'good'); if (x) ss(g, p, x); } }] },
   // A Trap Monster (L.trapMonster): an EARTH Machine as a monster, read from its text
   'Machine King - 3000 B.C.': { effs: [
-    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => !g.summoned[p] && (freeM(g, p) >= 0),
-      res: function* (g, c, p) { if (!trapMonster(g, c, p, { atk: 1000, def: 1000, lv: 4 })) return;
-        const u = c.u; addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'ss') && a.p === p && (!a.c || a.c.u !== u), { end: g.turnNo }); } },
+    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => (g.nsss || [])[p] !== g.turnNo && freeM(g, p) >= 0,   // Flip Summons don't count
+      after: (g, c, p) => { const u = c.u; addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'ss') && a.p === p && (!a.c || a.c.u !== u), { end: g.turnNo }); },
+      res: function* (g, c, p) { trapMonster(g, c, p, { atk: 1000, def: 1000, lv: 4 }); } },
     { type: 'ign', opt: true, label: 'Tribute a Machine: gain its ATK',
       tribPool: true, cond: (g, c, p) => c.zone === 'm' && E.lib.tribPool(g, p, { known: true }).some(x => x !== c && race(x) === 'Machine'),
       cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute which Machine monster?', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && race(x) === 'Machine'), 1, 1, 'cost'); L2.data.a = atk(g, x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
@@ -333,9 +333,9 @@ E.addScripts({
       majReturn('Red Dragon Archfiend')] },
   'Majestic Star Dragon': { noSynchro: true, proc: majProc('Stardust Dragon'),
     effs: [
-      { type: 'quick', tags: { destroy: 1 }, label: 'Tribute: negate and destroy their cards',
-        cond: (g, c, p, x) => x.top && x.top.p !== p && !x.top.negated,
-        cost: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed Majestic Star Dragon.`); },
+      { type: 'quick', ds: true, tribPool: true, tags: { destroy: 1 }, label: 'Tribute: negate and destroy their cards',
+        cond: (g, c, p, x) => x.top && x.top.p !== p && !x.top.negated && E.lib.tribPool(g, p, { known: true }).includes(c),
+        cost: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; move(g, c, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Majestic Star Dragon.`); },
         res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, false); destroy(g, fieldOf(g, opp(p)), { by: p }); } },
       // PARTIAL: every field effect of the negated monster can be used this turn, not just 1 of them
       { type: 'ign', opt: true, label: "Negate a monster: copy its effects",
@@ -430,9 +430,8 @@ E.addScripts({
     attackOk: (g, c, t) => { if (c.pos !== 'atk') return true; const fu = oppFaceUp(g, c.ctrl); if (!fu.length) return true;
     if (L.stOf(g, 1 - c.ctrl).some(x => faceUp(x) && x.equipTo && D(x).n === 'Ring of Magnetism') || L.stOf(g, c.ctrl).some(x => faceUp(x) && x.equipTo && D(x).n === 'Ring of Magnetism' && monsOf(g, 1 - c.ctrl).some(m => m.u === x.equipTo))) return true;
     const hi = Math.max(...fu.map(x => atk(g, x))); return faceUp(t) && atk(g, t) === hi; } },
-    // PARTIAL: in Defense Position, face-down monsters beside it can still be attacked
-    effs: [], cont: { grant: (g, src, c, flag) => flag === 'noAttackTarget' && src.pos === 'def' && c !== src && c.zone === 'm' && c.ctrl === src.ctrl,
-      forbid: (g, src, a) => a.type === 'attack' && src.pos === 'def' && a.c.ctrl !== src.ctrl && monsOf(g, src.ctrl).every(x => faceUp(x) && has(g, x, 'noAttackTarget')) && !has(g, a.c, 'directAttack') } },
+    effs: [], cont: { grant: (g, src, c, flag) => (flag === 'noAttackTarget' || flag === 'noAttackTargetSet') && src.pos === 'def' && c !== src && c.zone === 'm' && c.ctrl === src.ctrl,   // face-down ones too
+      forbid: (g, src, a) => a.type === 'attack' && src.pos === 'def' && a.c.ctrl !== src.ctrl && monsOf(g, src.ctrl).every(x => has(g, x, faceUp(x) ? 'noAttackTarget' : 'noAttackTargetSet')) && !has(g, a.c, 'directAttack') } },
   'Morphtronic Magnen Bar': { cont: { forbid: (g, src, a) => a.type === 'attack' && src.pos === 'def' && a.c.ctrl === src.ctrl },
     effs: [{ type: 'ign', opt: true, label: 'Gain the ATK of your other 2 monsters',
       cond: (g, c, p) => g.phase === 'main1' && c.pos === 'atk' && (() => { const o = monsOf(g, p).filter(x => x !== c); return o.length === 2 && o.every(x => x.pos === 'atk'); })(),
@@ -458,7 +457,7 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'summon' && !g.inDS && ev.cs.some(x => morphMon(x) && onField(x) && x.pos === 'atk'),
       res: function* (g, c, p, L2) { const cs = L2.ev.cs.filter(x => morphMon(x) && onField(x) && x.pos === 'atk'); if (!cs.length) return;
         const [x] = cs.length > 1 ? yield* pick(g, p, 'Change which Morphtronic to Defense Position?', cs, 1, 1) : cs; if (x) setPos(g, x, 'def'); } }] },
-  'Morphtronic Repair Unit': { cont: { forbid: (g, src, a) => a.type === 'pos' && src.equipTo === a.c.u },
+  'Morphtronic Repair Unit': { boundEquip: true, cont: { forbid: (g, src, a) => a.type === 'pos' && src.equipTo === a.c.u },
     effs: [{ type: 'act', tags: { ss: 1 },
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.some(x => x !== c && morphMon(x)) && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(morphMon),
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which Morphtronic from your hand to the GY?', g.p[p].hand.filter(morphMon), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); },

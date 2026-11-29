@@ -55,8 +55,6 @@ const LOCKS = {
   'Kinka-byo': (g, a) => a.type === 'ss',
   // only by its own rule from the hand. PARTIAL: an effect that Special Summons it from the hand is not stopped.
   'Kasha': (g, a) => a.type === 'ss' && a.c.zone !== 'hand',
-  // ENGINE: no per-summon Tribute filter; the Tribute Summon is only blocked while no DARK monster could be Tributed.
-  'Lich Lord, King of the Underworld': (g, a) => (a.type === 'ns' || a.type === 'set') && !tributeCands(g, a.p).some(x => faceUp(x) && E.lib.isAttr(x, 'DARK')) && tributeCands(g, a.p).length > 0,
 };
 const lockInstall = { type: 'trig', loc: 'any', res: noop,
   on: g => { if (!g.f40lock) { g.f40lock = true; addRule(g, (g2, a) => { if (!a.c || !['ns', 'set', 'ss'].includes(a.type)) return false; const f = LOCKS[D(a.c).n]; return !!f && f(g2, a); }); } return false; } };
@@ -169,11 +167,11 @@ E.addScripts({
   // Phase. PARTIAL: it also works if Interplanetary Invader A was destroyed by that attack.
   'Interplanetary Invader A': { effs: [{ type: 'trig', loc: 'any', mand: true, label: 'Gain control of the attacker',
     on: (g, ev, c) => {
-      if (ev.type === 'attack' && ev.t === c && c.zone === 'm' && c.pos === 'atk') (g.f40inv || (g.f40inv = [])).push({ c: c.u, p: c.ctrl, a: ev.a.u, turn: g.turnNo });
+      if (ev.type === 'afterCalc' && ev.t === c && c.zone === 'm' && c.pos === 'atk' && onField(ev.a)) (g.f40inv || (g.f40inv = [])).push({ c: c.u, p: c.ctrl, a: ev.a.u, turn: g.turnNo });   // after damage calculation (destroyed Invader A included)
       return ev.type === 'phase' && ev.ph === 'bpEnd' && (g.f40inv || []).some(e => e.c === c.u && e.turn === g.turnNo); },
     res: function* (g, c) {
       const es = (g.f40inv || []).filter(e => e.c === c.u && e.turn === g.turnNo); g.f40inv = (g.f40inv || []).filter(e => !es.includes(e));
-      for (const e of es) { const a = fieldMons(g).find(x => x.u === e.a); if (a && a.ctrl !== e.p) takeControl(g, e.p, a, false); } } }] },
+      for (const e of es) { const a = fieldMons(g).find(x => x.u === e.a); if (a && a.ctrl !== e.p) { if (freeM(g, e.p) < 0) destroy(g, [a], { by: e.p, src: c }); else takeControl(g, e.p, a, false); } } } }] },
   'Introduction to Gallantry': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].hand.length >= 5,
     discards: 'opp', res: function* (g, c, p) { randomDiscard(g, opp(p)); } }] },
   // The switched values are frozen with set modifiers while the monster stays face-up (rulings).
@@ -356,7 +354,7 @@ E.addScripts({
     if (ev.type === 'dsEnd' && (ev.a === c || ev.t === c)) for (const o of [ev.a, ev.t]) if (o && o !== c && onField(o) && o.flags.f40lf) { o.flags.bkBanish = false; o.flags.f40lf = false; }
     return false; } }] },
   // Tributed by a card effect (a cost, a Ritual Tribute, an effect's Tribute; not a Tribute Summon or Synchro): back to the hand.
-  'Lich Lord, King of the Underworld': { effs: [lockInstall, { type: 'trig', loc: 'gy', mand: true, label: 'Add it to the hand',
+  'Lich Lord, King of the Underworld': { self: { tribOk: (g, c, t) => E.lib.isAttr(t, 'DARK') }, effs: [lockInstall, { type: 'trig', loc: 'gy', mand: true, label: 'Add it to the hand',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && ((ev.reason === 'ritual') || (ev.wasField && (ev.reason === 'cost' || (ev.reason === 'tribute' && ev.tributeFor == null)))),
     res: function* (g, c, p) { if (c.zone === 'gy') { move(g, c, 'hand', { reason: 'effect', by: p }); log(g, `${PN(g, p)} added Lich Lord, King of the Underworld to the hand.`); } } }] },
   'Life Equalizer': { effs: [{ type: 'act', cond: g => Math.abs(g.p[0].lp - g.p[1].lp) >= 8000,

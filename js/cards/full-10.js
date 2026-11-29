@@ -36,7 +36,10 @@ const toHand = (g, x, p) => { const n = x.pos === 'set' ? 'A face-down card' : n
 const noSSFromGY = { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === src };
 // Jinzo style Trap lock. PARTIAL: a face-up Continuous Trap's static effect still applies (statics aren't negated for
 // Spells/Traps); its activations, Trap triggers and Trap Monsters' effects are stopped.
-const trapLock = { forbid: (g, src, a) => a.type === 'activate' && a.c && isTrap(a.c), negates: (g, src, c) => isTrap(c) && onField(c) };
+// "While equipped, the equipped monster's effect does not negate the effects of its controller's Trap Cards" (Amplifier, per Jinzo: its
+// rulings 2 to 4; Amplifier itself can't be negated; pool wave 1, P2a)
+const amped = (g, jz) => allField(g).some(x => x.equipTo === jz.u && x.pos !== 'set' && D(x).n === 'Amplifier');
+const trapLock = { forbid: (g, src, a) => a.type === 'activate' && a.c && isTrap(a.c) && !(a.p === src.ctrl && amped(g, src)), negates: (g, src, c) => isTrap(c) && onField(c) && !(c.ctrl === src.ctrl && amped(g, src)) };
 // "Cannot declare an attack unless you Tribute 1 monster" (port of classic-3.js).
 // PARTIAL: the Tribute is a mandatory trigger at the attack declaration (a chain link); it can't attack with no other monster.
 const tributeToAttack = {
@@ -79,6 +82,7 @@ L.STEPS.lastTurn = function* (g, st) {
   // a real special Battle Phase: Damage Step windows, Flip effects, Injection Fairy Lily (rulings 5 and 6), battle damage 0 (ruling 7)
   yield* L.specialBattle(g, x, m, { noDamage: true });
 };
+const lavaKin = x => isMon(x) && race(x) === 'Dragon' && lv(x) <= 3;   // Lava Dragon
 E.addScripts({
   /* ----- Hyper ----- */
   // At the end of the Damage Step: the opponent's monster that battled it goes back to the hand if it is still there.
@@ -96,7 +100,7 @@ E.addScripts({
       { type: 'trig', loc: 'any', mand: true, label: 'Damage equal to its DEF, gain its ATK',
         on: (g, ev, c) => ev.type === 'dsEnd' && ev.t && (ev.a === c || ev.t === c) && !!g.f10hpb && g.f10hpb.u === c.u,
         burn: true, res: function* (g, c, p) { const r = g.f10hpb; g.f10hpb = null; if (!r) return; if (r.d > 0) damage(g, opp(p), r.d, { src: c, srcP: p }); gain(g, p, r.a); } },
-      { type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Special Summon Hyper Psychic Blaster',
+      { type: 'trig', loc: 'any', when: true, tags: { ss: 1 }, label: 'Special Summon Hyper Psychic Blaster',
         on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && ev.wasField && ev.from === 'm',
         cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Hyper Psychic Blaster')),
         res: function* (g, c, p) { const cs = g.p[p].gy.filter(x => named(x, 'Hyper Psychic Blaster')); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon Hyper Psychic Blaster from your GY', cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
@@ -277,8 +281,8 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Jinzo from your GY?', g.p[p].gy.filter(x => named(x, 'Jinzo')), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk')) t.flags.f10ret = p + 1; } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the Special Summoned Jinzo',
-      noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(m => faceUp(m) && m.flags.f10ret === ev.tp + 1 && m.ctrl === ev.tp),
-      res: function* (g, c, p, L2) { const tp = L2.ev.tp; destroy(g, fieldMons(g).filter(m => faceUp(m) && m.flags.f10ret === tp + 1 && m.ctrl === tp), { by: p }); } }] },
+      noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(m => faceUp(m) && m.flags.f10ret === ev.tp + 1),
+      res: function* (g, c, p, L2) { const tp = L2.ev.tp; destroy(g, fieldMons(g).filter(m => faceUp(m) && m.flags.f10ret === tp + 1), { by: tp }); } }] },
   'Jinzo 7': { self: { directAttack: true } },
 
   /* ----- Judgment ----- */
@@ -321,7 +325,9 @@ E.addScripts({
   // While its controller has a monster, the opponent can't summon past that monster count (a Tribute Summon counts its
   // Tributes; taking control is still allowed, the rulings say).
   'Kaiser Colosseum': {
-    cont: { forbid: (g, src, a) => { if (!['ns', 'set', 'ss'].includes(a.type) || a.p !== opp(src.ctrl)) return false; const mine = monsOf(g, src.ctrl).length; if (!mine) return false;
+    // a procedure from the Extra Deck sends its own materials first: monCap judges it (synCombos), the summon itself is checked once they're gone
+    cont: { monCap: (g, src, p) => p === opp(src.ctrl) && monsOf(g, src.ctrl).length ? monsOf(g, src.ctrl).length : Infinity,
+      forbid: (g, src, a) => { if (!['ns', 'set', 'ss'].includes(a.type) || a.p !== opp(src.ctrl) || (a.proc && a.c && a.c.zone === 'extra')) return false; const mine = monsOf(g, src.ctrl).length; if (!mine) return false;
       const after = monsOf(g, a.p).length + (a.n || 1) - (a.type === 'ss' || !a.c || !D(a.c) ? 0 : tribs(a.c)); return after > mine; } },
     effs: [{ type: 'act', res: noop }] },
   'Kaiser Dragon': { effs: [] },
@@ -441,10 +447,11 @@ E.addScripts({
   /* ----- Lava ----- */
   'Lava Battleguard': { self: { atk: (g, c) => 500 * monsOf(g, c.ctrl).filter(x => faceUp(x) && named(x, 'Swamp Battleguard')).length } },
   'Lava Dragon': { effs: [{ type: 'ign', tags: { ss: 1 }, label: 'Tribute: summon 2 Level 3 or lower Dragons',
-    cond: (g, c, p) => c.pos === 'def' && nFreeM(g, p) >= 1 && g.p[p].hand.some(x => isMon(x) && race(x) === 'Dragon' && lv(x) <= 3) && g.p[p].gy.some(x => isMon(x) && race(x) === 'Dragon' && lv(x) <= 3),
+    cond: (g, c, p) => c.pos === 'def' && nFreeM(g, p) >= 1 && g.p[p].hand.some(x => lavaKin(x) && E.lib.ssable(g, p, x)) && g.p[p].gy.some(x => lavaKin(x) && E.lib.ssable(g, p, x)),
     cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Lava Dragon.`); },
     res: function* (g, c, p) {
-      const h = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Dragon' && lv(x) <= 3), y = g.p[p].gy.filter(x => x !== c && isMon(x) && race(x) === 'Dragon' && lv(x) <= 3);
+      const h = g.p[p].hand.filter(x => lavaKin(x) && E.lib.ssOk(g, p, x)), y = g.p[p].gy.filter(x => x !== c && lavaKin(x) && E.lib.ssOk(g, p, x));
+      if (allField(g).some(x => faceUp(x) && named(x, 'Necrovalley') && !negd(g, x))) { log(g, 'Lava Dragon’s effect does not resolve (Necrovalley).'); return; }   // ruling 4
       if (!h.length || !y.length || nFreeM(g, p) < 2) { log(g, 'Lava Dragon’s effect could not Special Summon both Dragons.'); return; }
       const [a] = yield* pick(g, p, 'Special Summon a Level 3 or lower Dragon from your hand', h, 1, 1, 'good');
       const [b] = yield* pick(g, p, 'Special Summon a Level 3 or lower Dragon from your GY', y, 1, 1, 'good');
@@ -469,7 +476,8 @@ E.addScripts({
         on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && ev.killer && c.equipTo && ev.killer.u === c.equipTo && ev.prevCtrl !== c.ctrl && ev.c.zone === 'gy',
         burn: true, res: function* (g, c, p, L2) { const n = num(D(L2.ev.c).def); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Legendary Ebon Steed': {
-    cont: { ...eqBonus(200, 200), replaceDestroy: (g, src, c, o) => { if (!onField(src) || src.equipTo !== c.u) return false; return destroy(g, [src], { by: o.by }).length > 0; } },
+    cont: { ...eqBonus(200, 200), replaceDestroy: (g, src, c, o) => { if (o.rule || !onField(src) || !faceUp(src) || src.equipTo !== c.u || (o.batch && o.batch.includes(src))) return false;
+      return destroy(g, stOnField(g).filter(x => faceUp(x) && named(x, 'Legendary Ebon Steed') && x.equipTo === c.u && !negd(g, x)), { by: o.by }).length > 0; } },
     effs: [spellAct(isSixSam, 'Equip to which Six Samurai monster?')] },
   'Legendary Fiend': { effs: [{ type: 'trig', mand: true, opt: true, label: 'Gain 700 ATK', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
     res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 700, own: true }); log(g, `${name(c)} gained 700 ATK.`); } } }] },

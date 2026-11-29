@@ -41,9 +41,9 @@ const isKoaki = x => isMon(x) && /Koa'ki Meiru/.test(D(x).n);
  the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation at Spell Speed 2,
  and sends the card to the GY after it resolves. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -74,6 +74,8 @@ function tylerLock(g) {
   addRule(g, (g2, a) => a.type === 'ss' && !!a.c && !!a.c.id && !!D(a.c) && D(a.c).n === 'Tyler the Great Warrior');
 }
 
+// a face-up Psychic monster on either side that Telekinetic Shocker can save
+const shockable = (g, h, c) => c !== h && isMon(c) && c.zone === 'm' && faceUp(c) && race(c) === 'Psychic';
 E.addScripts({
   /* ----- S ----- */
   // Tributing the Winged Beast is the cost; its Level on the field is what the Deck monster must match.
@@ -102,7 +104,7 @@ E.addScripts({
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(m => m.flags.f45swing === g.turnNo && m.flags.f45swingBy === c.u),
       res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => m.flags.f45swing === g.turnNo && m.flags.f45swingBy === c.u), { by: p }); } }] },
   // Targets 1 of 3 (or more) same-named monsters in your GY; when this card is destroyed, the monster is destroyed (a bounce doesn't).
-  'Symbol of Heritage': { effs: [
+  'Symbol of Heritage': { boundEquip: true, effs: [
     { type: 'act', tags: { ss: 1 },
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => isMon(x) && canSS(g, p, x) && g.p[p].gy.filter(y => isMon(y) && D(y).n === D(x).n).length >= 3),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which monster?', g.p[p].gy.filter(x => isMon(x) && canSS(g, p, x) && g.p[p].gy.filter(y => isMon(y) && D(y).n === D(x).n).length >= 3), 1, 1, 'good'); },
@@ -154,11 +156,14 @@ E.addScripts({
   // Not a chain link (ruling). PARTIAL: the choice is automatic: it saves its controller's face-up Psychic monsters while the
   // LP allow; when several Psychics are destroyed at once only the first is saved, and it can save a Psychic destroyed
   // together with itself.
-  'Telekinetic Shocker': { cont: { replaceDestroy: (g, src, c, o) => {
-    if (c === src || !onField(src) || src.zone !== 'm' || !faceUp(src) || negd(g, src)) return false;
-    if (!isMon(c) || c.zone !== 'm' || !faceUp(c) || race(c) !== 'Psychic' || c.ctrl !== src.ctrl || !E.lib.canPay(g, src.ctrl, 500)) return false;
-    pay(g, src.ctrl, 500); log(g, `Telekinetic Shocker was destroyed instead of ${name(c)}.`);
-    move(g, src, 'gy', { reason: 'effect', destroyed: true, by: src.ctrl }); return true; } } },
+  /* "If a Psychic monster(s) on the field would be destroyed, you can pay 500 LP and destroy this card instead": either side's face-up
+   Psychics (ruling 2), one payment saves all of them destroyed together (ruling 3), not when Shocker is destroyed with them; no chain
+   (pool wave 1, P2c, edison-h21) */
+  'Telekinetic Shocker': { cont: {
+    replaceDestroy: (g, src, c, o) => !!src.flags.f45batch && src.flags.f45batch === o.batch && shockable(g, src, c),
+    replaceAsk: { once: true, opts: (g, h, c, o) => h.zone === 'm' && onField(h) && faceUp(h) && !negd(g, h) && !h.flags.f45batch && !(o.batch && o.batch.includes(h)) && shockable(g, h, c) && E.lib.canPay(g, h.ctrl, 500) ? [true] : [],
+      who: (g, h) => h.ctrl, text: (g, h, c) => `Pay 500 LP and destroy Telekinetic Shocker instead of ${name(c)}?`,
+      apply: (g, h, c, o) => { pay(g, h.ctrl, 500); h.flags.f45batch = o.batch; E.lib.laterDestroy(g, h, h); log(g, `Telekinetic Shocker was destroyed instead of ${name(c)}.`); return true; } } } },
   'Telepathic Power': { effs: [trapTrig({ label: 'Destroy the attacker and gain LP', tags: { destroy: 1 },
     on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.prevCtrl === c.ctrl && !!ev.snap && ev.snap.race === 'Psychic' && !!ev.killer && !!g.battle && ev.killer === g.battle.a && ev.killer.ctrl !== c.ctrl,
     cond: (g, c, p, x) => !!x.ev && !!x.ev.killer && onField(x.ev.killer),
@@ -231,8 +236,10 @@ E.addScripts({
       && race(a.c) !== 'Warrior' && (() => { const cs = synCombos(g, a.p, a.c); return cs.length > 0 && cs.every(m => m.includes(src)); })() },
     effs: [watch((g, ev, c) => {
     if (!g.f45toraRule) toraLock(g);
-    if (ev.type === 'summon' && ev.how === 'synchro' && g.events.some(e => e.type === 'move' && e.c === c && e.reason === 'synchro' && e.group === ev.group)) for (const x of ev.cs) if (x) x.flags.f45tora = true;
-    if (ev.type === 'attack' && ev.a && ev.a.flags.f45tora && c.zone === 'gy' && g.events.some(e => e.type === 'move' && e.c === c && e.reason === 'synchro')) g.f45tl = { a: ev.a, p: ev.p };
+    // the Synchro Monster keeps it while face-up, wherever Torapart goes (ruling 5; banished, Macro Cosmos); the opponent of the player
+    // who Synchro Summoned with it is locked (ruling 4; pool wave 1, P2c, edison-h22)
+    if (ev.type === 'summon' && ev.how === 'synchro' && g.events.some(e => e.type === 'move' && e.c === c && e.reason === 'synchro' && e.group === ev.group)) for (const x of ev.cs) if (x) x.flags.f45toraBy = ev.p;
+    if (ev.type === 'attack' && ev.a && ev.a.flags.f45toraBy != null) g.f45tl = { a: ev.a, p: ev.a.flags.f45toraBy };
   })] },
   // The change to Defense Position is no chain link (ruling). ENGINE: monsters can't attack from Defense Position, so its
   // "can attack while in Defense Position" isn't there.
@@ -305,7 +312,8 @@ E.addScripts({
         const [x] = yield* pick(g, p, 'Send which Pyro from your hand to the GY?', xs, 1, 1, 'cost'); if (!x) return;
         move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`);
         const T = g.turnNo; addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p && g2.turnNo === T, { end: T });
-        const t = live(L2)[0]; if (t) destroy(g, [t], { by: p, src: c }); damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
+        // the 500 damage only after the destroy (EDOPro; pool wave 1, P2c, edison-h22)
+        const t = live(L2)[0]; if (t && destroy(g, [t], { by: p, src: c }).length) damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
   // The equipped monster must have destroyed a Level 5 or higher monster by battle this turn (marked when it happens).
   'Trial of the Princesses': {
     cont: { atk: (g, src, m) => src.equipTo === m.u ? 800 : 0 },
@@ -385,8 +393,8 @@ E.addScripts({
   // The monster is chosen at resolution; its protection lasts through the End Phase of the next turn (flags, so it ends if it
   // leaves the field or is turned face-down).
   "Tuner's Barrier": { effs: [{ type: 'act',
-    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && D(x).tu),
-    res: function* (g, c, p) { const xs = monsOf(g, p).filter(x => faceUp(x) && D(x).tu); if (!xs.length) return;
+    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && E.lib.isTunerNow(g, x)),
+    res: function* (g, c, p) { const xs = monsOf(g, p).filter(x => faceUp(x) && E.lib.isTunerNow(g, x)); if (!xs.length) return;
       const [t] = yield* pick(g, p, 'Protect which Tuner?', xs, 1, 1, 'good'); if (!t) return; const until = g.turnNo + 1;
       for (const f of ['noBattleDestroy', 'noEffectDestroy']) Object.defineProperty(t.flags, f, { get: () => g.turnNo <= until, enumerable: true, configurable: true });
       log(g, `${name(t)} can't be destroyed by battle or card effects until the end of the next turn.`); } }] },

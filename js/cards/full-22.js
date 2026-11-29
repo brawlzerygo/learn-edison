@@ -40,9 +40,9 @@ const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, de
 const flipOn = (g, ev, c) => ev.type === 'flip' && ev.c === c;
 // A Trap that responds to an event the engine opens no window for (classic-5.js trapTrig): offered as a trigger while Set
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // A chain watcher: a Spell Speed 3 effect that is never offered; its cond runs each time a player could respond to the chain,
@@ -98,6 +98,8 @@ function unionEffs(okTarget, text) {
 }
 // Ground Collapse: the zones every face-up copy holds, [{p, i}]
 const gcZones = g => allField(g).filter(x => x.zone === 'st' && faceUp(x) && named(x, 'Ground Collapse') && x.flags.gcZones).flatMap(x => x.flags.gcZones);
+// the empty, unlocked Monster Zones Ground Collapse can choose (ruling 3: not one another Ground Collapse chose, even while negated)
+const gcFree = g => { const Z = gcZones(g), out = []; for (const q of [0, 1]) { const lk = E.lib.lockedM(g, q); g.p[q].m.forEach((x, i) => { if (!x && !(lk && lk.has(i)) && !Z.some(z => z.p === q && z.i === i)) out.push({ p: q, i }); }); } return out; };
 const HARPIES = ['Harpie Lady', 'Harpie Lady 1', 'Harpie Lady 2', 'Harpie Lady 3', 'Cyber Harpie Lady', 'Harpie Lady Sisters'];
 const isNinja = m => /Ninja/.test(name(m));
 // Gamble: the turn the player skips
@@ -111,7 +113,7 @@ E.addScripts({
         burn: true, res: function* (g, c, p) { damage(g, opp(p), 700, { src: c, srcP: p }); } }] },
   // PARTIAL: any Ritual Monster in the GY can be summoned (the "properly Ritual Summoned before" ruling isn't tracked).
   // The banish when this card is destroyed uses a chain link (the ruling says it starts none).
-  'Fulfillment of the Contract': { effs: [
+  'Fulfillment of the Contract': { boundEquip: true, effs: [
     { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canPay(g, p, 800, c) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && D(x).k === 'ritual'),
       cost: function* (g, c, p) { pay(g, p, 800); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Ritual Monster from your GY?', g.p[p].gy.filter(x => isMon(x) && D(x).k === 'ritual'), 1, 1, 'good'); },
@@ -147,7 +149,7 @@ E.addScripts({
       res: function* (g, c, p, L2) { gain(g, p, L2.ev.n); } }] },
   // "Negate the activation and effects of all Spell and Trap Cards that target this card and destroy them": applied as the link resolves
   'Fushioh Richie': { self: { negTarget: (g, c, L) => isST(L.c) && (L.t || []).includes(c) && 'destroy' }, effs: [lockInstall, nomiMark, selfFaceDown,
-    { type: 'trig', tags: { ss: 1 }, label: 'Special Summon a Zombie from your GY', on: flipOn,
+    { type: 'trig', when: true, tags: { ss: 1 }, label: 'Special Summon a Zombie from your GY', on: flipOn,
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => isMon(x) && race(x) === 'Zombie' && !forbid(g, { type: 'ss', c: x, p, how: 'special' })),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Zombie from your GY?', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Zombie' && !forbid(g, { type: 'ss', c: x, p, how: 'special' })), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
@@ -325,18 +327,15 @@ E.addScripts({
     res: function* (g, c, p, L2) { const ts = L2.t.filter(x => x.zone === 'gy'); for (const t of ts) move(g, t, 'ban', { reason: 'effect', by: p }); if (ts.length) log(g, `${ts.map(x => D(x).n).join(', ')} ${ts.length > 1 ? 'were' : 'was'} banished.`); } }] },
   // Choose 2 unused Main Monster Zones (either side); no one can use them while this card is face-up.
   // PARTIAL: a monster placed by a control change ignores the zones.
+  // cont.lockZones (both sides): Tributes and Synchro materials leave before the zone is needed, control returns respect it (ruling 4) and
+  // a negated Ground Collapse locks nothing (ruling 2; pool wave 1, P2b, edison-h11)
   'Ground Collapse': {
-    cont: { forbid: (g, src, a) => ['ns', 'set', 'ss'].includes(a.type) && a.p != null && !!src.flags.gcZones && (() => { const Z = gcZones(g); return !g.p[a.p].m.some((x, i) => !x && !Z.some(z => z.p === a.p && z.i === i)); })() },
-    effs: [{ type: 'act', cond: g => { const Z = gcZones(g); let n = 0; for (const q of [0, 1]) g.p[q].m.forEach((x, i) => { if (!x && !Z.some(z => z.p === q && z.i === i)) n++; }); return n >= 2; },
-      res: function* (g, c, p) { if (!onField(c)) return; const Z = gcZones(g), free = [];
-        for (const q of [opp(p), p]) g.p[q].m.forEach((x, i) => { if (!x && !Z.some(z => z.p === q && z.i === i)) free.push({ p: q, i }); });
+    cont: { lockZones: (g, src) => [0, 1].map(q => ({ p: q, zs: (src.flags.gcZones || []).filter(z => z.p === q).map(z => z.i) })) },
+    effs: [{ type: 'act', cond: g => gcFree(g).length >= 2,
+      res: function* (g, c, p) { if (!onField(c)) return; const free = gcFree(g).sort((x, y) => (x.p === p) - (y.p === p));
         const out = [];
         for (let k = 0; k < 2 && free.length; k++) { const j = yield* choose(g, p, `Choose a Monster Zone to lock (${k + 1} of 2)`, free.map(z => `${z.p === p ? 'Your' : 'Their'} zone ${z.i + 1}`)); out.push(free.splice(j, 1)[0]); }
-        c.flags.gcZones = out; g.seq++; log(g, `${out.map(z => `${PN(g, z.p)}'s zone ${z.i + 1}`).join(' and ')} can't be used.`); } },
-      { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => {
-        if (ev.type !== 'move' || ev.to !== 'm' || !c.flags.gcZones) return false; const row = g.p[ev.c.ctrl].m, i = row.indexOf(ev.c), Z = gcZones(g);
-        if (i >= 0 && Z.some(z => z.p === ev.c.ctrl && z.i === i)) { const j = row.findIndex((x, k) => !x && !Z.some(z => z.p === ev.c.ctrl && z.i === k)); if (j >= 0) { row[i] = null; row[j] = ev.c; g.seq++; } }
-        return false; } }] },
+        c.flags.gcZones = out; g.seq++; log(g, `${out.map(z => `${PN(g, z.p)}'s zone ${z.i + 1}`).join(' and ')} can't be used.`); } }] },
   "Gryphon's Feather Duster": { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => stOf(g, p).some(x => x !== c),
     res: function* (g, c, p) { const n = destroy(g, stOf(g, p).filter(x => x !== c), { by: p, src: c }).length; if (n) gain(g, p, 500 * n, { same: true }); } }] },
   // ATK ties: the activating player chooses (ruling: chosen at resolution).

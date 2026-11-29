@@ -41,9 +41,9 @@ const fieldMod = (filter, a, d) => ({ effs: [actNoop], cont: { atk: (g, src, m) 
 // A Normal Trap whose condition is an event the engine opens no window for (as full-17.js): offered as an optional trigger
 // while it is Set (not the turn it was Set); it is turned face-up as it activates and goes to the GY after it resolves.
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // Spirit return (as goat-1.js): during the End Phase of the turn it was Normal Summoned or flipped face-up, it returns to the hand.
@@ -84,6 +84,18 @@ const MAGNETS = ['Alpha The Magnet Warrior', 'Beta The Magnet Warrior', 'Gamma t
 const nomiGY = { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === src && !src.nomiOk };
 const MEISEI = 'Sealmaster Meisei';
 const meiseiUp = (g, p) => monsOf(g, p).some(x => faceUp(x) && named(x, MEISEI));
+/* Both Talismans face-up under one controller: that player chooses which one applies; under both players, the turn player chooses (ruling 3
+ of both; pool wave 1, P2c, edison-h21). The other one does nothing while both are there. */
+const TALISMANS = ['Talisman of Spell Sealing', 'Talisman of Trap Sealing'];
+const bothSeals = (g, q) => TALISMANS.every(n => g.p[q].st.some(x => x && faceUp(x) && named(x, n)));
+const sealOff = (g, src) => !!g.f28tal && !!g.f28tal[src.ctrl] && bothSeals(g, src.ctrl) && !named(src, g.f28tal[src.ctrl]);
+function* chooseSeal(g, c) {
+  if (!onField(c) || !bothSeals(g, c.ctrl)) return;
+  const two = bothSeals(g, opp(c.ctrl)), who = two ? g.tp : c.ctrl;
+  const i = yield* choose(g, who, 'Which Talisman applies?', TALISMANS); g.f28tal = g.f28tal || [];
+  for (const q of two ? [0, 1] : [c.ctrl]) g.f28tal[q] = TALISMANS[i];
+  g.seq++; log(g, `${TALISMANS[i]} applies.`);
+}
 // "Destroy this card when Sealmaster Meisei is removed from the field" (no face-up Meisei left on your side)
 const meiseiGone = { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Sealmaster Meisei left: destroy this card',
   noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && named(ev.c, MEISEI) && ev.prevCtrl === c.ctrl && !meiseiUp(g, c.ctrl),
@@ -93,6 +105,9 @@ const isNormalMon = c => D(c).k === 'normal';
 // "Your opponent skips their next Main Phase 1" / "can't declare an attack during their next turn": their next turn's number
 const nextTurnOf = (g, o) => g.tp === o ? g.turnNo + 2 : g.turnNo + 1;
 
+// an Equip Card Tailor of the Fickle can move: not one bound to the monster it summoned or took (self.boundEquip: Premature Burial ruling 1,
+// Re-Fusion, D.D.R. ...; pool wave 1, P2c, edison-h17)
+const tailorable = (g, x) => x.zone === 'st' && faceUp(x) && !!L.equippedTo(g, x) && !(E.SCRIPTS[E.data(x).n] || {}).boundEquip && fieldMons(g).some(m => faceUp(m) && m.u !== x.equipTo);
 E.addScripts({
   /* ----- Spells ----- */
   // You can't Summon other monsters the turn you activate it (Set is allowed).
@@ -114,13 +129,13 @@ E.addScripts({
       res: function* (g, c) { if (!onField(c)) return; L.addCtr(g, c, 'swords', 1); if (L.ctr(c, 'swords') >= 3) destroy(g, [c], { rule: true }); } }] },
   // PARTIAL: the new target is any other face-up monster (an Equip Spell's own "equip only to" isn't checked).
   'Tailor of the Fickle': { effs: [{ type: 'act',
-    cond: g => allField(g).some(x => x.zone === 'st' && faceUp(x) && L.equippedTo(g, x) && fieldMons(g).some(m => faceUp(m) && m.u !== x.equipTo)),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Move which Equip Card?', allField(g).filter(x => x.zone === 'st' && faceUp(x) && L.equippedTo(g, x) && fieldMons(g).some(m => faceUp(m) && m.u !== x.equipTo)), 1, 1, 'good'); },
+    cond: g => allField(g).some(x => tailorable(g, x)),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Move which Equip Card?', allField(g).filter(x => tailorable(g, x)), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const e = live(L2)[0]; if (!e || !faceUp(e) || !L.equippedTo(g, e)) return; const ms = fieldMons(g).filter(m => faceUp(m) && m.u !== e.equipTo); if (!ms.length) return;
       const [m] = yield* pick(g, p, `Equip ${name(e)} to which monster?`, ms, 1, 1, e.ctrl === p ? 'good' : 'bad'); if (m) { e.equipTo = m.u; g.seq++; log(g, `${name(e)} was moved to ${name(m)}.`); } } }] },
   // Activated while you control a face-up Sealmaster Meisei. PARTIAL: face-up Spells' static effects still apply.
-  'Talisman of Trap Sealing': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && isTrap(a.c), negates: (g, src, c) => isTrap(c) && onField(c) },
-    effs: [{ type: 'act', cond: (g, c, p) => meiseiUp(g, p), res: function* (g, c, p) { if (!meiseiUp(g, p)) destroy(g, [c], { rule: true }); else log(g, 'Trap Cards can’t be activated.'); } }, meiseiGone] },
+  'Talisman of Trap Sealing': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && isTrap(a.c) && !sealOff(g, src), negates: (g, src, c) => isTrap(c) && onField(c) && !sealOff(g, src) },
+    effs: [{ type: 'act', cond: (g, c, p) => meiseiUp(g, p), res: function* (g, c, p) { if (!meiseiUp(g, p)) { destroy(g, [c], { rule: true }); return; } log(g, 'Trap Cards can’t be activated.'); yield* chooseSeal(g, c); } }, meiseiGone] },
   // "Neither player can destroy Set Spell and Trap Cards until your opponent's next End Phase." It works from the GY.
   // PARTIAL: if Timidity leaves the GY before then, the protection ends.
   'Timidity': { cont: { loc: 'gy', lasting: true, replaceDestroy: (g, src, c) => { const t = g.f28timid && g.f28timid[src.u]; if (t == null || g.turnNo > t || !['st', 'fz'].includes(c.zone) || c.pos !== 'set') return false; log(g, `${PN(g, c.ctrl)}'s Set card can’t be destroyed (Timidity).`); return true; } },
@@ -177,8 +192,8 @@ E.addScripts({
 
   /* ----- Traps ----- */
   // Activated while you control a face-up Sealmaster Meisei. PARTIAL: face-up Spells' static effects still apply.
-  'Talisman of Spell Sealing': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && isSpell(a.c), negates: (g, src, c) => isSpell(c) && onField(c) },
-    effs: [{ type: 'act', cond: (g, c, p) => meiseiUp(g, p), res: function* (g, c, p) { if (!meiseiUp(g, p)) destroy(g, [c], { rule: true }); else log(g, 'Spell Cards can’t be activated.'); } }, meiseiGone] },
+  'Talisman of Spell Sealing': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && isSpell(a.c) && !sealOff(g, src), negates: (g, src, c) => isSpell(c) && onField(c) && !sealOff(g, src) },
+    effs: [{ type: 'act', cond: (g, c, p) => meiseiUp(g, p), res: function* (g, c, p) { if (!meiseiUp(g, p)) { destroy(g, [c], { rule: true }); return; } log(g, 'Spell Cards can’t be activated.'); yield* chooseSeal(g, c); } }, meiseiGone] },
   // The opponent's monsters must attack the selected monster this turn: the others can't be attack targets while it stays.
   // It works from the GY (PARTIAL: if Taunt leaves the GY that turn, it stops; a face-down other monster can still be attacked).
   'Taunt': { cont: { loc: 'gy', lasting: true, grant: (g, src, m, flag) => { if (flag !== 'noAttackTarget') return false; const s = g.f28taunt && g.f28taunt[src.u]; if (!s || s.turn !== g.turnNo || m.ctrl !== s.p || m.u === s.u) return false;
@@ -373,8 +388,9 @@ E.addScripts({
       const [x] = yield* pick(g, p, 'Special Summon a FIRE monster with 1500 or less ATK', cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
   // Takes a face-up Union Monster from the opponent's field and equips it to this card (Main Phase, needs a free S/T zone).
   // PARTIAL: the Union's own effect isn't stopped from unequipping it, and its equip bonuses aren't stripped.
-  'Union Rider': { effs: [{ type: 'ign', label: 'Take a Union Monster and equip it',
-    cond: (g, c, p) => freeST(g, p) >= 0 && monsOf(g, opp(p)).some(x => faceUp(x) && isUnion(x) && !L.ctrlLocked(g, x)),
+  // once per turn, and one Union at a time (EDOPro; "up to 1"; pool wave 1, P2c, edison-h23)
+  'Union Rider': { effs: [{ type: 'ign', opt: true, label: 'Take a Union Monster and equip it',
+    cond: (g, c, p) => freeST(g, p) >= 0 && !g.p.some(P => P.st.some(x => x && x.equipTo === c.u && x.flags.f28rider)) && monsOf(g, opp(p)).some(x => faceUp(x) && isUnion(x) && !L.ctrlLocked(g, x)),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Take which Union Monster?', monsOf(g, opp(p)).filter(x => faceUp(x) && isUnion(x) && !L.ctrlLocked(g, x)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || t.ctrl === p || !onField(c) || !faceUp(c) || freeST(g, p) < 0 || L.ctrlLocked(g, t)) return;
       move(g, t, 'st', { ctrl: p, pos: 'up', reason: 'equip', by: p }); t.equipTo = c.u; t.flags.f28rider = true; g.seq++; log(g, `${D(t).n} was equipped to Union Rider.`); } }] },

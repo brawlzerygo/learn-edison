@@ -36,9 +36,9 @@ const toDef = (g, t) => { if (onField(t) && t.zone === 'm' && t.pos === 'atk') f
 // A Trap that activates when something happens (same as full-26.js): offered as an optional trigger while Set.
 // ENGINE: no response window after a battle destruction or a monster leaving the field (build/ENGINE_TODO.md).
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -120,6 +120,8 @@ const cdLord = c => isMon(c) && ['Cyberdark Horn', 'Cyberdark Edge', 'Cyberdark 
 // Cyber Dragon, or a Fusion Monster that lists it as a material (Cybernetic Hidden Technology)
 const listsCyber = x => named(x, 'Cyber Dragon') || name(x) === 'Cyber Dragon' || (D(x).k === 'fusion' && /"Cyber Dragon"/.test((D(x).ps || D(x).tx || '').split('\n')[0]));
 
+// Cyberdark Impact!: the hand, GY and field, Cyberdarks treated as Spells included (ruling 2; pool wave 1, P2a)
+const cdPool = (g, p) => [...g.p[p].hand, ...g.p[p].gy, ...monsOf(g, p), ...stOf(g, p).filter(isMon)];
 E.addScripts({
   /* ----- Barrier Statues ----- */
   'Barrier Statue of the Abyss': statue('DARK'),
@@ -381,12 +383,12 @@ E.addScripts({
         burn: true, res: function* (g, c, p) { damage(g, opp(p), 300, { src: c, srcP: p }); } }] },
   'Cyberdark Impact!': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => g.p[p].extra.some(x => named(x, 'Cyberdark Dragon') && !forbid(g, { type: 'ss', c: x, p, how: 'fusion' }))
-      && ['Cyberdark Horn', 'Cyberdark Edge', 'Cyberdark Keel'].every(n => [...g.p[p].hand, ...g.p[p].gy, ...monsOf(g, p)].some(x => named(x, n)))
+      && ['Cyberdark Horn', 'Cyberdark Edge', 'Cyberdark Keel'].every(n => cdPool(g, p).some(x => named(x, n)))
       && (freeM(g, p) >= 0 || monsOf(g, p).some(cdLord)),
     res: function* (g, c, p) {
-      const mats = [];
+      const mats = [], field = freeM(g, p) < 0 ? monsOf(g, p).find(cdLord) : null;   // the zone the Dragon needs
       for (const n of ['Cyberdark Horn', 'Cyberdark Edge', 'Cyberdark Keel']) {
-        const cs = [...g.p[p].hand, ...g.p[p].gy, ...monsOf(g, p)].filter(x => named(x, n)); if (!cs.length) return;
+        const cs = field && named(field, n) ? [field] : cdPool(g, p).filter(x => named(x, n)); if (!cs.length) return;
         const [x] = cs.length > 1 ? yield* pick(g, p, `Return which ${n} to the Deck?`, cs, 1, 1, 'cost') : cs; if (!x) return; mats.push(x);
       }
       const fx = g.p[p].extra.find(x => named(x, 'Cyberdark Dragon')); if (!fx) return;
@@ -456,7 +458,7 @@ E.addScripts({
     cond: (g, c, p) => !!g.aw && !g.aw.t && g.aw.a.ctrl !== p && g.p[p].gy.some(x => isMon(x) && isDHERO(x)),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Banish which Destiny HERO from your GY?', g.p[p].gy.filter(x => isMon(x) && isDHERO(x)), 1, 1, 'cost'); if (x) { move(g, x, 'ban', { reason: 'cost', by: p }); log(g, `${PN(g, p)} banished ${D(x).n}.`); } },
     res: function* (g) { if (g.phase === 'battle') endBattle(g); } }] },
-  'D - Shield': {
+  'D - Shield': { boundEquip: true,
     cont: { grant: (g, src, m, flag) => flag === 'noBattleDestroy' && src.equipTo === m.u },
     effs: [{ type: 'act',
       cond: (g, c, p) => (!!g.aw && !!g.aw.t && g.aw.a.ctrl !== p && g.aw.t.ctrl === p && faceUp(g.aw.t) && g.aw.t.pos === 'atk' && isDHERO(g.aw.t)) && !!g.aw && E.lib.canTarget(g, g.aw.t, { c, p }),

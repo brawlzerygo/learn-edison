@@ -8,7 +8,7 @@ const E = window.EdisonEngine, L = E.lib;
 const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, negate, addMod, equip, equippedTo, link,
   addCtr, ctr, negateAttack, endBattle, addRule, tokens, search, mill, dice, winDuel, name, D, isMon, isST, isSpell, isTrap, isExtraD,
   onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN,
-  has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, emit, forbid, num } = L;
+  has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, emit, forbid, num, negd } = L;
 const atk = L.atk, def = L.def;
 
 /* ----- helpers ----- */
@@ -103,7 +103,7 @@ E.addScripts({
     cost: function* (g, c, p) { pay(g, p, 500); },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { const T = L2.data.L; if (!T) return; T.negBy = p; negate(g, T, false);
-      if (onField(T.c) && T.c.zone === 'st') { T.c.pos = 'set'; T.keep = true; g.seq++; log(g, `${D(T.c).n} was Set again.`); } } }] },
+      if (onField(T.c) && T.c.zone === 'st' && E.lib.canSetBy(g, T.p, T.c)) { T.c.pos = 'set'; T.keep = true; g.seq++; log(g, `${D(T.c).n} was Set again.`); } } }] },
 
   // PARTIAL: a chain is seen through the game events made while it resolves; a chain of links that make none is missed
   'Man Beast of Ares': { effs: [{ type: 'trig', res: noop,
@@ -140,9 +140,9 @@ E.addScripts({
   'Mass Hypnosis': { effs: [{ type: 'act',
     cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && /^Alien/.test(D(m).n)) && freeM(g, p) >= 0 && monsOf(g, opp(p)).some(m => ctr(m, 'A') > 0),
     target: function* (g, c, p, L2) { const cs = monsOf(g, opp(p)).filter(m => ctr(m, 'A') > 0); yield* tgt(g, p, L2, 'Take control of which monsters with A-Counters?', cs, 1, Math.min(3, nFreeM(g, p)), 'bad'); },
-    res: function* (g, c, p, L2) { if (onField(c)) c.flags.f41turn = g.turnNo;
+    res: function* (g, c, p, L2) { if (onField(c)) { c.flags.f41turn = g.turnNo; L2.keep = true; }
       for (const t of live(L2)) if (t.ctrl !== p && ctr(t, 'A') > 0 && takeControl(g, p, t, false)) t.flags.f41hyp = true; } },
-    { type: 'trig', loc: 'st', mand: true, label: 'Destroyed in the End Phase',
+    { type: 'trig', loc: 'st', mand: true, noChain: true, label: 'Destroyed in the End Phase',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.f41turn === g.turnNo,
       res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } },
     // control goes back when the monster loses its A-Counter (ruling); a monster turned face-down stays
@@ -203,7 +203,9 @@ E.addScripts({
   // The equipped monster's own effects stop while it is an Equip Card (flags.negated). The ③ replacement is always taken.
   'Mermaid Archer': { self: {
       atk: (g, c) => archerEq(g, c) ? 800 : 0,
-      replaceDestroy: (g, c) => { const eq = archerEq(g, c); if (!eq) return false; move(g, eq, 'gy', { reason: 'effect', destroyed: true }); log(g, `${D(eq).n} was destroyed instead of Mermaid Archer.`); return true; } },
+      replaceAsk: { opts: (g, h, c, o) => { const eq = h === c && !o.rule && archerEq(g, c); return eq && !(o.batch && o.batch.includes(eq)) ? [eq] : []; },
+        text: () => 'Destroy the equipped monster instead of Mermaid Archer?',
+        apply: (g, h, c, o, eq) => { move(g, eq, 'gy', { reason: 'effect', destroyed: true }); log(g, `${D(eq).n} was destroyed instead of Mermaid Archer.`); return true; } } },
     effs: [{ type: 'ign', opt: true, label: 'Equip a Level 3 or lower monster',
       cond: (g, c, p) => !archerEq(g, c) && freeST(g, p) >= 0 && monsOf(g, p).some(m => m !== c && faceUp(m) && lv(m) <= 3 && D(m).k !== 'token'),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip which face-up Level 3 or lower monster?', monsOf(g, p).filter(m => m !== c && faceUp(m) && lv(m) <= 3 && D(m).k !== 'token'), 1, 1, 'cost'); },
@@ -284,8 +286,8 @@ E.addScripts({
   // (kept on this card, so it goes away if this card is unequipped)
   'Molting Escape': {
     cont: { atk: (g, src, m) => src.equipTo === m.u ? 300 * (src.flags.f41n || 0) : 0,
-      replaceDestroy: (g, src, m, o) => { if (!o.battle || src.equipTo !== m.u || src.flags.f41turn === g.turnNo) return false;
-        src.flags.f41turn = g.turnNo; src.flags.f41pend = true; log(g, `${name(m)} wasn't destroyed (Molting Escape).`); return true; } },
+      replaceDestroy: (g, src, m, o) => { if (!o.battle || src.equipTo !== m.u || m.flags.f41molt === g.turnNo) return false;
+        m.flags.f41molt = g.turnNo; for (const x of stOnField(g)) if (faceUp(x) && named(x, 'Molting Escape') && x.equipTo === m.u && !negd(g, x)) x.flags.f41pend = true; log(g, `${name(m)} wasn't destroyed (Molting Escape).`); return true; } },
     effs: [equipAct(m => race(m) === 'Reptile', 'Equip to which face-up Reptile monster?'),
       { type: 'trig', loc: 'st', mand: true, label: 'Gain 300 ATK',
         on: (g, ev, c) => ev.type === 'dsEnd' && !!c.flags.f41pend,
@@ -459,11 +461,11 @@ E.addScripts({
 
   // "The same name": Neo-Spacian Marine Dolphin and Twinkle Moss also carry the names of Aqua Dolphin and Glow Moss
   'NEX': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && /^Neo-Spacian/.test(name(m)) && nexTargets(g, p, name(m)).length),
-    res: function* (g, c, p) { const cs = monsOf(g, p).filter(m => faceUp(m) && /^Neo-Spacian/.test(name(m)) && nexTargets(g, p, name(m)).length); if (!cs.length) return;
-      const [m] = yield* pick(g, p, 'Send which Neo-Spacian monster to the GY?', cs, 1, 1, 'cost'); const nm = name(m);
-      move(g, m, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, p)} sent ${nm} to the GY.`);
-      const fs = nexTargets(g, p, nm); if (!fs.length || freeM(g, p) < 0) return;
+    cond: (g, c, p) => monsOf(g, p).some(m => nexOk(g, p, m)),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Send which Neo-Spacian monster to the GY?', monsOf(g, p).filter(m => nexOk(g, p, m)), 1, 1, 'cost'); },
+    res: function* (g, c, p, L2) { const m = live(L2)[0]; if (!m || !faceUp(m)) return;
+      move(g, m, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, p)} sent ${D(m).n} to the GY.`); if (m.zone !== 'gy') return;
+      const fs = nexTargets(g, p, name(m)); if (!fs.length || freeM(g, p) < 0) return;
       const [f] = yield* pick(g, p, 'Special Summon which monster from your Extra Deck?', fs, 1, 1, 'good');
       if (f) { g.f41nex = true; try { ss(g, p, f, 'atk'); } finally { g.f41nex = false; } } } }] },
 
@@ -520,6 +522,7 @@ E.addScripts({
 /* ----- helpers used above (hoisted) ----- */
 function fieldOf2(g, p) { return [...monsOf(g, p), ...stOf(g, p)]; }
 function archerEq(g, c) { return stOf(g, c.ctrl).find(x => x.equipTo === c.u && x.flags.f41arch) || null; }
+const nexOk = (g, p, m) => faceUp(m) && /^Neo-Spacian/.test(name(m)) && nexTargets(g, p, name(m)).length > 0;
 function nexTargets(g, p, nm) {
   return g.p[p].extra.filter(f => { if (D(f).n === nm) return true; const m = (D(f).tx || '').match(/also treated as "([^"]+)"/); return !!m && m[1] === nm; });
 }

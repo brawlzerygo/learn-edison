@@ -20,7 +20,7 @@ function spellResolvedBy(ev) { return L.spellResolvedBy(ev); }   // the engine's
 // Does this card's effect inflict effect damage? (read from its text, as in full-08.js)
 const dmgLink = L2 => !!L2 && !L2.negated && E.lib.burns(L2);
 const toDef = (g, c) => { if (!onField(c) || c.zone !== 'm' || c.pos !== 'atk') return; c.pos = 'def'; g.seq++; log(g, `${name(c)} was changed to Defense Position.`); emit(g, { type: 'pos', c, p: c.ctrl, from: 'atk' }); };
-function* discardPick(g, p, n, text, not) { const h = g.p[p].hand.filter(x => x !== not); if (h.length < n) return []; const xs = yield* pick(g, p, text, h, n, n, 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'cost' }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')}.`); return xs; }
+function* discardPick(g, p, n, text, not) { const h = g.p[p].hand.filter(x => x !== not); if (h.length < n) return []; const xs = yield* pick(g, p, text, h, n, n, 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'discard', by: p }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')}.`); return xs; }
 const tribute = (g, p, x) => { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); };
 // Equip Spells
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?', mine = false) => ({ type: 'act',
@@ -86,7 +86,9 @@ E.addScripts({
       if (x) { log(g, `${PN(g, p)} showed ${name(x)} and Set it.`); move(g, x, 'st', { ctrl: p, pos: 'set', reason: 'set' }); } shuffleDeck(g, p); } }] },
   // Spell Cards can't be activated, nor their effects on the field; Spell effects on the field are negated. GY effects work.
   'Spell Canceller': { cont: {
-    forbid: (g, src, a) => a.type === 'activate' && a.c && isSpell(a.c) && a.c.zone !== 'gy' && !(a.eff && a.eff.noNeg),   // Spiritualism can be activated (archive ruling 5)
+    // Edison: Spell Card activations only, effects of Spells on the field and in the GY can be activated (site ruling; they're negated at
+    // resolution; pool wave 1, P2c, edison-h20). Goat has no such ruling and keeps the text's "and their effects on the field".
+    forbid: (g, src, a) => a.type === 'activate' && a.c && isSpell(a.c) && (a.cardAct || (E.format() === 'goat' && a.c.zone !== 'gy')) && !(a.eff && a.eff.noNeg),   // Spiritualism can be activated (archive ruling 5)
     negates: (g, src, c) => E.lib.isSpellCard(c) && onField(c) } },
   'Spell Chronicle': { effs: [
     { type: 'act', cond: (g, c, p) => g.p[p].deck.filter(isST).length >= 5,

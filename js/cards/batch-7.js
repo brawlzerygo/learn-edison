@@ -471,9 +471,10 @@ E.addScripts({
   'Double Snare': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => allField(g).some(x => faceUp(x) && NEG_TRAP.includes(D(x).n)),
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy which card?', allField(g).filter(x => faceUp(x) && NEG_TRAP.includes(D(x).n)), 1, 1, 'bad'); },
     res: function* (g, c, p, L) { destroy(g, live(L).filter(faceUp), { by: p }); } }] },
-  'Cloak and Dagger': { effs: [{ type: 'act', res: function* (g, c, p) {
-      if (!onField(c)) return; const o = opp(p), P = g.p[o];
-      const n = yield* L.declareName(g, p, 'Declare a monster card name', d => !['spell', 'trap'].includes(d.k)); void P; if (!n) return; c.flags.cad = n; log(g, `${PN(g, p)} declared ${n}.`); } },   // any monster name in the pool (2026-11-28 audit)
+  'Cloak and Dagger': { effs: [{ type: 'act',
+    // declared on activation (pool wave 1, P2c); any monster name in the pool (2026-11-28 audit)
+    target: function* (g, c, p, L2) { const n = yield* L.declareName(g, p, 'Declare a monster card name', d => !['spell', 'trap'].includes(d.k)); if (!n) return; L2.data.n = n; log(g, `${PN(g, p)} declared ${n}.`); },
+    res: function* (g, c, p, L2) { if (onField(c) && L2.data.n) c.flags.cad = L2.data.n; } },
     { type: 'trig', loc: 'st', mand: true, on: (g, ev, c) => faceUp(c) && c.flags.cad && ((ev.type === 'summon' && ev.p !== c.ctrl && ev.cs.some(x => D(x).n === c.flags.cad)) || (ev.type === 'flip' && ev.c.ctrl !== c.ctrl && D(ev.c).n === c.flags.cad)),
       res: function* (g, c, p, L) { const cs = (L.ev.cs || [L.ev.c]).filter(x => onField(x) && D(x).n === c.flags.cad);
         for (const x of cs) move(g, x, 'ban', { reason: 'effect', by: p }); if (onField(c)) move(g, c, 'ban', { reason: 'effect' }); log(g, `${[...cs.map(x => D(x).n), 'Cloak and Dagger'].join(', ')} ${cs.length ? 'were' : 'was'} banished.`); } }] },

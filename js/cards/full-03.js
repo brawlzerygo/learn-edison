@@ -363,7 +363,9 @@ E.addScripts({
   // field effect), not after every Card Guard has left.
   'Card Guard': {
     self: { atk: (g, c) => 300 * ctr(c, 'guard') },
-    cont: { replaceDestroy: (g, src, c, o) => { if (ctr(c, 'guardP') <= 0 || !onField(c)) return false; addCtr(g, c, 'guardP', -1); addCtr(g, c, 'guard', -1); g.seq++; log(g, `A Guard Counter was removed from ${name(c)} instead.`); return true; } },
+    // not against unpaid upkeep or a card destroying itself ("does not prevent ... unpaid maintenance costs ... Continuous effects (Call of the
+    // Haunted)": site rulings; pool wave 1, P2a, edison-h04)
+    cont: { replaceDestroy: (g, src, c, o) => { if (o.rule || o.linkDestroy || ctr(c, 'guardP') <= 0 || !onField(c)) return false; addCtr(g, c, 'guardP', -1); addCtr(g, c, 'guard', -1); g.seq++; log(g, `A Guard Counter was removed from ${name(c)} instead.`); return true; } },
     effs: [
       { type: 'trig', mand: true, label: 'Place a Guard Counter', on: (g, ev, c) => evSummoned(ev, c) && ev.how !== 'flip',
         res: function* (g, c) { if (onField(c) && faceUp(c)) { addCtr(g, c, 'guard', 1); g.seq++; log(g, 'Card Guard got a Guard Counter.'); } } },

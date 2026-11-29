@@ -58,9 +58,9 @@ function* returnAndRevive(g, p, t, kind) {
 const roll = L.roll;
 /* A Trap that responds to something with no response window (copied from classic-5.js): an optional trigger while it is Set. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 /* Dark Scorpions: "When this card inflicts Battle Damage to your opponent, you can activate 1 of these effects". */
@@ -176,7 +176,7 @@ E.addScripts({
         cond: (g, c, p) => c.used.union !== g.turnNo && freeST(g, p) >= 0 && monsOf(g, p).some(x => x !== c && faceUp(x) && name(x) === 'Vampiric Orchis' && !stOf(g, p).some(s => s.equipTo === x.u && s.flags.union)),
         after: (g, c) => { c.used.union = g.turnNo; },
         target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Des Dendle to which Vampiric Orchis?', monsOf(g, p).filter(x => x !== c && faceUp(x) && name(x) === 'Vampiric Orchis' && !stOf(g, p).some(s => s.equipTo === x.u && s.flags.union)), 1, 1, 'good'); },
-        res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || !onField(c) || c.zone !== 'm' || freeST(g, p) < 0) return; move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'equip' }); c.equipTo = t.u; c.flags.union = true; log(g, `Des Dendle was equipped to ${name(t)}.`); } },
+        res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || t.ctrl !== p || !onField(c) || !faceUp(c) || c.ctrl !== p || c.zone !== 'm' || freeST(g, p) < 0) return; move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'equip' }); c.equipTo = t.u; c.flags.union = true; log(g, `Des Dendle was equipped to ${name(t)}.`); } },
       { type: 'ign', loc: 'st', tags: { ss: 1 }, label: 'Unequip and Special Summon', cond: (g, c, p) => c.used.union !== g.turnNo && !!c.equipTo && !!c.flags.union && freeM(g, p) >= 0,
         after: (g, c) => { c.used.union = g.turnNo; },
         res: function* (g, c, p) { if (c.zone !== 'st' || !c.equipTo) return; c.equipTo = null; ss(g, p, c, 'atk'); } },
@@ -259,8 +259,10 @@ E.addScripts({
   'Destiny Draw': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 2 && g.p[p].hand.some(isDHero),
     discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a Destiny HERO', g.p[p].hand.filter(isDHero), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
     res: function* (g, c, p) { draw(g, p, 2); } }] },
-  'Destiny End Dragoon': { cont: nomiGY,
-    effs: [markProper,
+  // its own ② only once it was properly Fusion Summoned (c.proper, not any summon: ruling 1); a negated activation or summon effect can be
+  // used again in that Standby Phase (archive; pool wave 1, P2a, edison-h07)
+  'Destiny End Dragoon': { cont: { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === src && !src.proper },
+    effs: [{ type: 'trig', on: () => false, res: function* () {} },
       { type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Destroy a monster (no Battle Phase)',
         cond: (g, c, p) => monsOf(g, opp(p)).length > 0 && !(g.phase === 'main2' && g.goBattle),
         after: (g, c, p) => { E.lib.lockBP(g, p); },
@@ -268,8 +270,9 @@ E.addScripts({
         burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t) return; const up = faceUp(t), A = up ? atk(g, t) : 0;
           if (destroy(g, [t], { by: p }).length && up && A > 0) damage(g, opp(p), A, { src: c, srcP: p }); } },
       { type: 'trig', loc: 'gy', opt: true, tags: { ss: 1 }, label: 'Banish a Destiny HERO: Special Summon this card',
-        on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner,
-        cond: (g, c, p) => c.used.proper && freeM(g, p) >= 0 && g.p[p].gy.some(x => x !== c && isDHero(x)),
+        on: (g, ev, c) => (ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner)
+          || (ev.type === 'negated' && ev.c === c && c.zone === 'gy' && g.phase === 'standby' && g.tp === c.owner && (delete c.used[2], true)),
+        cond: (g, c, p) => c.proper && freeM(g, p) >= 0 && g.p[p].gy.some(x => x !== c && isDHero(x)),
         cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Banish a Destiny HERO from your GY', g.p[p].gy.filter(x => x !== c && isDHero(x)), 1, 1, 'cost'); if (x) { move(g, x, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished ${D(x).n}.`); } },
         res: function* (g, c, p) { if (c.zone === 'gy') ss(g, p, c, 'atk'); } }] },
   'Destiny Mirage': { effs: [
@@ -369,7 +372,9 @@ E.addScripts({
   // Port of goat-2.js, with the Edison rulings: only face-up banished monsters, Special Summon-only ones only if properly summoned.
   'Dimension Fusion': { effs: [markProper, { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canPay(g, p, 2000, c) && allCards(g, 'ban').some(x => dimOk(g, p, x)) && (freeM(g, p) >= 0 || freeM(g, opp(p)) >= 0),
     cost: function* (g, c, p) { L.pay(g, p, 2000); },
-    res: function* (g, c, p) { for (const q of [p, opp(p)]) { const ms = g.p[q].ban.filter(x => dimOk(g, q, x) && E.lib.ssOk(g, q, x)); const n = Math.min(ms.length, nFreeM(g, q)); if (!n) continue;
+    // a monster banished while the other player controlled it comes back to that side (ruling 6; pool wave 1, P2a)
+    res: function* (g, c, p) { const side = x => x.banCtrl != null ? x.banCtrl : x.owner;
+      for (const q of [p, opp(p)]) { const ms = allCards(g, 'ban').filter(x => side(x) === q && dimOk(g, q, x) && E.lib.ssOk(g, q, x)); const n = Math.min(ms.length, nFreeM(g, q)); if (!n) continue;
       const xs = n < ms.length ? yield* pick(g, q, `Special Summon ${n} of your banished monsters`, ms, n, n, 'good') : ms; const grp = g.group; for (const x of xs) ss(g, q, x, 'atk', { group: grp }); } } }] },
   // Edison ruling: up to 3 cards (not only monsters) from the opponent's GY.
   'Dimension Jar': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Both players banish up to 3 cards', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
@@ -379,7 +384,8 @@ E.addScripts({
   'Dimension Wall': { cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => {
       const w = g.dimWall; if (!(n > 0 && o && o.battle && w && w.p === p && w.turn === g.turnNo && g.battle && g.battle.a && g.battle.a.u === w.a && src.u === w.c)) return n;
       damage(g, opp(p), n, { battle: true, src: o.src, srcP: p, direct: o.direct }); return 0; } },
-    effs: [{ type: 'act', cond: (g, c, p) => (!!(g.aw && g.aw.a && g.aw.a.ctrl !== p)) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
+    // it doesn't target (ruling 4: Belial); not while no battle damage can be taken (Waboku, ruling 2; pool wave 1, P2a)
+    effs: [{ type: 'act', cond: (g, c, p) => !!(g.aw && g.aw.a && g.aw.a.ctrl !== p) && g.p[p].noBattleDamage !== g.turnNo,
       target: function* (g, c, p, L2) { L2.data.a = g.aw.a; },
       res: function* (g, c, p, L2) { const a = L2.data.a; if (a && onField(a)) { g.dimWall = { p, a: a.u, c: c.u, turn: g.turnNo }; log(g, `${PN(g, opp(p))} will take the battle damage from this attack.`); } } }] },
 
@@ -405,9 +411,12 @@ E.addScripts({
       const dec = [ATTRS[a], rest[b]]; log(g, `${PN(g, opp(p))} declared ${dec.join(' and ')}. The monster was ${D(t).n} (${attr(t)}).`);
       if (dec.includes(attr(t))) draw(g, opp(p), 2); else draw(g, p, 2); } }] },
   // the declared Type applies to every face-up monster on the field (cont.race, 2026-11-28 audit)
-  'DNA Surgery': { cont: { race: (g, src, c) => src.flags.dna && c.zone === 'm' && faceUp(c) ? src.flags.dna : null }, effs: [{ type: 'act', res: function* (g, c, p) { const i = yield* choose(g, p, 'Declare a Type', TYPES); c.flags.dna = TYPES[i]; log(g, `${PN(g, p)} declared ${TYPES[i]}: all face-up monsters become that Type.`); } }] },
+  'DNA Surgery': { cont: { race: (g, src, c) => src.flags.dna && c.zone === 'm' && faceUp(c) ? src.flags.dna : null }, // declared on activation, before anyone responds (pool wave 1, P2c, edison-h21)
+    effs: [{ type: 'act', target: function* (g, c, p, L2) { const i = yield* choose(g, p, 'Declare a Type', TYPES); L2.data.d = TYPES[i]; log(g, `${PN(g, p)} declared ${TYPES[i]}.`); },
+      res: function* (g, c, p, L2) { if (onField(c)) { c.flags.dna = L2.data.d; g.seq++; log(g, `All face-up monsters become ${L2.data.d}.`); } } }] },
   // the declared Attribute applies to every face-up monster on the field (cont.attr, 2026-11-28 audit)
-  'DNA Transplant': { cont: { attr: (g, src, c) => src.flags.dna && c.zone === 'm' && faceUp(c) ? src.flags.dna : null }, effs: [{ type: 'act', res: function* (g, c, p) { const i = yield* choose(g, p, 'Declare an Attribute', ATTRS); c.flags.dna = ATTRS[i]; log(g, `${PN(g, p)} declared ${ATTRS[i]}: all face-up monsters become that Attribute.`); } }] },
+  'DNA Transplant': { cont: { attr: (g, src, c) => src.flags.dna && c.zone === 'm' && faceUp(c) ? src.flags.dna : null }, effs: [{ type: 'act', target: function* (g, c, p, L2) { const i = yield* choose(g, p, 'Declare an Attribute', ATTRS); L2.data.d = ATTRS[i]; log(g, `${PN(g, p)} declared ${ATTRS[i]}.`); },
+      res: function* (g, c, p, L2) { if (onField(c)) { c.flags.dna = L2.data.d; g.seq++; log(g, `All face-up monsters become ${L2.data.d}.`); } } }] },
 
   /* ----- Double ----- */
   'Double Attack': { effs: [{ type: 'act',

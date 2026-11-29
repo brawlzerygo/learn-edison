@@ -5,7 +5,7 @@ Fixed: Bottomless Trap Hole crash (g.sw cleared before a Battle Phase / Main Pha
 From batch 5:
 - Multiple attacks: canAttack allows at most 2 (Chimeratech Overdragon needs N).
 - No "end of Battle Phase" event (Destiny HERO - Dasher).
-- Per-summon Tribute restrictions in tributeCands (The Immortal Bushi).
+- Tribute restrictions on the Tributed side (The Immortal Bushi; the summoned side is `self.tribOk`, pool wave 1, P2b).
 - No hook for ongoing Level changes in lv() (A Legendary Ocean -1 Level).
 - Attack redirect: attack() keeps its target local (Crystal Beast Amber Mammoth).
 - Field Zone cards aren't scanned by activatable() / emit() triggers (Ancient City - Rainbow Ruins, Field Spell effects).
@@ -71,7 +71,7 @@ From the classic batches (2026-11-25):
 - No response window after a battle destruction or a Set (Time Machine, Rope of Life, Shadow of Eyes are optional triggers while Set).
 - No window during damage calculation (Kazejin, Sanga, Suijin use the Damage Step windows).
 - No idle action for a Special Summon from the Deck (Metalzoa, Red-Eyes Black Metal Dragon are offered as triggers).
-- Activating a Trap from the hand (Makyura the Destructor); Standby Phase windows (Curse of Fiend); the hand size limit is fixed (Infinite Cards).
+- (Done, pool wave 1, P2b: Makyura's Traps from the hand, `g.handTraps`.) Standby Phase windows (Curse of Fiend); the hand size limit is fixed (Infinite Cards).
 - Type changes (Parasite Paracide); "unaffected by Spells" only covers destruction (The Legendary Fisherman); Flip Summon as a forbid action (Mesmeric Control, Insect Barrier, Jam Breeding Machine).
 - Attack costs that Tribute a monster (Panther Warrior, Insect Queen use a chain link); Jinzo can't exempt its controller (Amplifier); hand cards change owner (Exchange); revealed hands (The Eye of Truth).
 

@@ -23,7 +23,7 @@ function loseLP(g, p, n) { g.p[p].lp = Math.max(0, g.p[p].lp - n); log(g, `${PN(
 // both players take the same damage at once (a draw if both hit 0)
 function bothDamage(g, n, src, srcP) { L.damageMany(g, [[srcP, n], [opp(srcP), n]], { src, srcP }); }
 const tribute = (g, p, x, why) => { const nm = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${nm}${why ? ' ' + why : ''}.`); };
-function* discard1(g, p, not, text = 'Discard 1 card') { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return null; const [x] = yield* pick(g, p, text, h, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } return x; }
+function* discard1(g, p, not, text = 'Discard 1 card') { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return null; const [x] = yield* pick(g, p, text, h, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: g.resolvingL && !g.inCost ? g.resolvingL.p : p }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } return x; }
 // Effect Monsters (same reading as full-04.js): Effect, Flip and the rest, Fusions/Synchros with text past the materials, Rituals with text past their summon line
 const isEffMon = c => L.isEffectMon(c);   // the engine's one "is an Effect Monster" helper (pool wave 1, P1a)
 const umiOn = g => [g.p[0].fz, g.p[1].fz].some(f => f && faceUp(f) && L.isUmi(f));
@@ -73,9 +73,9 @@ const holidayOff = which => (g, src, m) => {
 // while the card is Set (and wasn't Set this turn). It flips the card face-up as a Trap Card activation and goes to the GY after.
 // ENGINE: no response window after a monster is destroyed by battle.
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // The First Sarcophagus: the Sarcophagi it placed (by unique id) live on the First card itself
@@ -222,7 +222,9 @@ E.addScripts({
       const grp = g.group; for (const x of s) move(g, x, 'ban', { reason: 'effect', by: p, group: grp }); log(g, `${PN(g, p)} banished ${s.map(x => D(x).n).join(', ')}.`);
       if (t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
   'The Regulation of Tribe': { effs: [{ type: 'act',
-    res: function* (g, c, p) { if (!onField(c)) return; const i = yield* choose(g, p, 'Declare a Type of monster', TYPES); c.flags.f16type = TYPES[i]; log(g, `${PN(g, p)} declared ${TYPES[i]}: those monsters can't attack.`); } },
+    // the Type is declared on activation, before anyone responds (pool wave 1, P2c, edison-h21)
+    target: function* (g, c, p, L2) { const i = yield* choose(g, p, 'Declare a Type of monster', TYPES); L2.data.type = TYPES[i]; log(g, `${PN(g, p)} declared ${TYPES[i]}.`); },
+    res: function* (g, c, p, L2) { if (onField(c)) { c.flags.f16type = L2.data.type; g.seq++; log(g, `${L2.data.type} monsters can't attack.`); } } },
     { type: 'trig', loc: 'st', mand: true, label: 'Tribute 1 monster or destroy this card',
       noChain: true, rule: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; const ms = E.lib.tribPool(g, p);
@@ -263,8 +265,9 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy') return; const ex = isExtraD(D(t)); move(g, t, ex ? 'extra' : 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} returned ${name(t)} to the ${ex ? 'Extra Deck' : 'hand'}.`); } }] },
   // Counters go on as Plants are destroyed (no chain). Each removal is its own Ignition Effect, and each one targets.
   'The World Tree': { effs: [{ type: 'act', res: noop },
+    // 1 counter for each destruction, however many Plants it takes ("a Plant monster(s)"; pool wave 1, P2c, edison-h22)
     { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => {
-      if (ev.type === 'move' && ev.destroyed && ev.wasField && ev.snap && ev.snap.mon && ev.snap.faceUp && ev.snap.race === 'Plant' && ev.c !== c && faceUp(c)) { addCtr(g, c, 'flower', 1); log(g, `A Flower Counter was placed on The World Tree (${ctr(c, 'flower')}).`); }
+      if (ev.type === 'move' && ev.destroyed && ev.wasField && ev.snap && ev.snap.mon && ev.snap.faceUp && ev.snap.race === 'Plant' && ev.c !== c && faceUp(c) && (ev.group == null || c.flags.f16wt !== ev.group)) { c.flags.f16wt = ev.group; addCtr(g, c, 'flower', 1); log(g, `A Flower Counter was placed on The World Tree (${ctr(c, 'flower')}).`); }
       return false; } },
     { type: 'ign', loc: 'st', label: '1 counter: a Plant gains 400 ATK/DEF', cond: (g, c) => ctr(c, 'flower') >= 1 && fieldMons(g).some(plantUp), cost: treeCost(1),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Plant gains 400 ATK and DEF?', fieldMons(g).filter(plantUp), 1, 1, 'good'); },
@@ -283,7 +286,8 @@ E.addScripts({
       res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 1000, end: true, own: true }); log(g, `${name(c)} gained 1000 ATK until the End Phase.`); } } },
     // only while its owner controls it (rulings); the damage is its original ATK
     { type: 'trig', loc: 'gy', mand: true, label: 'Both players take 2800 damage',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && ev.wasField && ev.destroyed && !ev.battle && ev.by === opp(c.owner) && ev.prevCtrl === c.owner,
+      // from the field while its owner controls it (ruling 3), or from their hand (ruling 5: Crush Card Virus; pool wave 1, P2c, edison-h21)
+      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && ((ev.wasField && ev.prevCtrl === c.owner) || ev.from === 'hand') && ev.destroyed && !ev.battle && ev.by === opp(c.owner),
       res: function* (g, c, p) { bothDamage(g, L.num(D(c).atk), c, p); } }] },
   'The Bistro Butcher': { effs: [{ type: 'trig', mand: true, label: 'Opponent draws 2',
     on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.src === c && ev.p === opp(c.ctrl),
@@ -338,9 +342,7 @@ E.addScripts({
     cond: (g, c, p) => freeST(g, p) >= 0 && g.p[p].gy.some(x => isSpell(x) && D(x).sub === 'Equip'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip which Equip Spell from your GY?', g.p[p].gy.filter(x => isSpell(x) && D(x).sub === 'Equip'), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy' || !onField(c) || !faceUp(c) || freeST(g, p) < 0) return; move(g, t, 'st', { ctrl: p, pos: 'up', reason: 'equip', by: p }); equip(g, t, c); g.seq++; } }] },
-  // ENGINE: its name doesn't become "Skull Servant" in the GY (name() can't be changed by a script).
-  // ENGINE: destroy() handles cards one by one, so a Dark Hole that also destroys the Lady protects only the Zombies checked
-  // before her (in zone order); the Zombies should all be unaffected.
+  // "This card's name becomes "Skull Servant" while it is in the GY" is read by the engine's name().
   'The Lady in Wight': { cont: { grant: (g, src, c, flag) => ['noBattleDestroy', 'unaffectedSpells', 'unaffectedTraps'].includes(flag) && c.zone === 'm' && faceUp(c) && race(c) === 'Zombie' && lv(c) <= 3 && !named(c, 'The Lady in Wight') } },
   // Sets are still allowed (a Set is not a Summon). PARTIAL: Flip Summons aren't stopped (no forbid action for a Flip Summon).
   'The Last Warrior from Another Planet': { cont: { forbid: (g, src, a) => (a.type === 'ns' && !(a.tribs && a.tribs.includes(src))) || a.type === 'ss' || a.type === 'flip' },   // it can be Tributed for a Tribute Summon (engine nsTribUnlock; pass2 goat-05)   // "Neither player can Summon": Flip Summons too

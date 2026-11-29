@@ -25,7 +25,7 @@ const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const numAtk = x => D(x).atk === '?' ? null : baseAtk(x);
 function toBottom(g, x) { move(g, x, 'deckTop', { reason: 'effect' }); const d = g.p[x.owner].deck; const i = d.indexOf(x); if (i >= 0) { d.splice(i, 1); d.unshift(x); } }
 const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, label, on: (g, ev, c) => ev.type === 'flip' && ev.c === c, ...more });
-const discard1 = function* (g, p, text, not) { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return null; const [x] = yield* pick(g, p, text, h, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${D(x).n}.`); } return x; };
+const discard1 = function* (g, p, text, not) { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return null; const [x] = yield* pick(g, p, text, h, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: g.resolvingL && !g.inCost ? g.resolvingL.p : p }); log(g, `${PN(g, p)} discarded ${D(x).n}.`); } return x; };
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?') => ({ type: 'act',
   cond: g => fieldMons(g).some(m => faceUp(m) && filter(m)),
   target: function* (g, c, p, L2) { yield* tgt(g, p, L2, text, fieldMons(g).filter(m => faceUp(m) && filter(m)), 1, 1, 'good'); },
@@ -36,9 +36,9 @@ const toPos = (g, m, pos) => { const from = m.pos; m.pos = pos; g.seq++; log(g, 
 // A Trap that answers a moment with no response window in the engine (same as full-26.js): an optional trigger that only fires
 // while the card is Set (and wasn't Set this turn); it flips face-up, counts as a Trap activation, and goes to the GY after.
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -164,8 +164,9 @@ E.addScripts({
   })(),
 
   /* ----- Destiny HERO ----- */
-  'Destiny HERO - Blade Master': { effs: [{ type: 'quick', loc: 'hand', label: 'Discard: Destiny HEROs gain 800 ATK',
-    cond: (g, c, p) => g.tp !== p && g.phase === 'battle' && monsOf(g, p).some(x => faceUp(x) && isDH(x)),
+  // an ATK change: usable in the Damage Step before damage calculation (EDOPro; pool wave 1, P2a)
+  'Destiny HERO - Blade Master': { effs: [{ type: 'quick', loc: 'hand', ds: true, label: 'Discard: Destiny HEROs gain 800 ATK',
+    cond: (g, c, p) => g.tp !== p && g.phase === 'battle' && !(g.inDS && g.dsCalcDone) && monsOf(g, p).some(x => faceUp(x) && isDH(x)),
     discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded Destiny HERO - Blade Master.`); },
     res: function* (g, c, p) { const ms = monsOf(g, p).filter(x => faceUp(x) && isDH(x)); for (const m of ms) addMod(g, m, { atk: 800, end: true }); if (ms.length) log(g, `${ms.map(name).join(', ')} gained 800 ATK.`); } }] },
   // The battle-destroyed Destiny HEROs are noted while this card is face-up (the note ends if it leaves the field or is flipped).
@@ -189,7 +190,9 @@ E.addScripts({
     self: { replaceDestroy: (g, c, o) => { if (!o.battle) return false; move(g, c, 'ban', { reason: 'battle', destroyed: true, battle: true, killer: o.killer }); log(g, 'Destiny HERO - Departed was destroyed by battle and banished.'); return true; } },
     effs: [
       { type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: "Special Summon itself to the opponent's field",
-        on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner,
+        // not activated while King Tiger Wanghu would destroy it (ruling 3; pool wave 1, P2a)
+        on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner
+          && !(baseAtk(c) <= 1400 && allField(g).some(x => faceUp(x) && D(x).n === 'King Tiger Wanghu' && !negd(g, x))),
         res: function* (g, c, p) { if (c.zone !== 'gy' || freeM(g, opp(p)) < 0) return; if (ss(g, opp(p), c, 'atk')) log(g, `Destiny HERO - Departed went to ${PN(g, opp(p))}'s side of the field.`); } },
       { type: 'trig', loc: 'gy', mand: true, label: 'Banish this card',
         on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && ['hand', 'deck'].includes(ev.from) && ev.reason !== 'cost' && !!g.resolvingL,
@@ -347,17 +350,21 @@ E.addScripts({
       burn: true, res: function* (g, c, p, L2) { const n = baseAtk(L2.ev.c); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   // PARTIAL: "the opponent can't conduct their Battle Phase" is set at their Standby Phase and Main Phase 1 events while this
   // card is in face-up Defense Position (switching it back later that turn doesn't give the Battle Phase back).
-  'Earthbound Immortal Chacu Challhua': { self: eiSelf, cont: eiCont, effs: [eiSelfDestroy,
-    { type: 'trig', res: noop, on: (g, ev, c) => { if (c.pos === 'def' && g.tp !== c.ctrl && ['standby', 'main1'].includes(g.phase) && !negd(g, c)) g.noBP[g.tp] = true; return false; } },
-    { type: 'ign', opt: true, label: 'Damage equal to half its DEF',
+  // "your opponent cannot conduct their Battle Phase" while face-up in Defense Position (live: entering it only, ruling 2); "can't attack
+  // during the turn you activate this effect" also means not after it attacked (EDOPro cost; pool wave 1, P2a, edison-h08)
+  'Earthbound Immortal Chacu Challhua': { self: eiSelf, cont: { ...eiCont, bpLock: (g, src, p) => p !== src.ctrl && src.pos === 'def' && g.tp === p }, effs: [eiSelfDestroy,
+    { type: 'trig', res: noop, on: () => false },
+    { type: 'ign', opt: true, label: 'Damage equal to half its DEF', cond: (g, c) => !c.attacks,
       after: (g, c) => { addRule(g, (g2, a) => a.type === 'attack' && a.c === c, { end: g.turnNo }); },
       burn: true, res: function* (g, c, p) { if (!onField(c) || !faceUp(c)) return; const n = Math.floor(stat(g, c, 'def') / 2); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
-  // The "Tribute another monster instead" choice is made for you: the monster with the lowest ATK is Tributed.
-  // PARTIAL: it is always used when it can be (the card says "you can").
+  // "If this card would be destroyed by battle, you can Tribute 1 other monster instead, and if you do, halve your opponent's LP": asked
+  // (replaceAsk), the Tribute from the Tribute pool, reason 'tribute' so Lich Lord comes back (site rulings; pool wave 1, P2a, edison-h08)
   'Earthbound Immortal Cusillu': { self: { ...eiSelf,
-      replaceDestroy: (g, c, o) => { if (!o.battle) return false; const ms = monsOf(g, c.ctrl).filter(x => x !== c); if (!ms.length) return false;
-        const t = ms.slice().sort((a, b) => stat(g, a, 'atk') - stat(g, b, 'atk'))[0]; move(g, t, 'gy', { reason: 'effect', by: c.ctrl }); log(g, `${PN(g, c.ctrl)} Tributed ${D(t).n} instead of Earthbound Immortal Cusillu.`);
-        const o2 = opp(c.ctrl), lp = g.p[o2].lp; g.p[o2].lp -= lp - Math.ceil(lp / 2); log(g, `${PN(g, o2)}'s LP were halved (${g.p[o2].lp}).`); return true; } },
+      replaceAsk: { unasked: 'no',
+        opts: (g, h, c, o) => h !== c || !o.battle ? [] : E.lib.tribPool(g, c.ctrl, {}).filter(x => x !== c),
+        text: () => 'Tribute another monster instead of Earthbound Immortal Cusillu?', pickText: () => 'Tribute which monster?',
+        apply: (g, h, c, o, x) => { move(g, x, 'gy', { reason: 'tribute', by: c.ctrl }); if (onField(x)) return false; log(g, `${PN(g, c.ctrl)} Tributed ${D(x).n} instead of Earthbound Immortal Cusillu.`);
+          const o2 = opp(c.ctrl), lp = g.p[o2].lp; g.p[o2].lp = Math.ceil(lp / 2); log(g, `${PN(g, o2)}'s LP were halved (${g.p[o2].lp}).`); return true; } } },
     cont: eiCont, effs: [eiSelfDestroy] },
   // The discard is the cost (read the 2010 way).
   'Earthbound Immortal Revival': { effs: [{ type: 'act',

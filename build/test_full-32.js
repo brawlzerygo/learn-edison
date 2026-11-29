@@ -296,7 +296,7 @@ T('Machina Armored Unit summons a weaker Machine', () => {
 
 T('Majestic Star Dragon tributes to negate and destroy all their cards', () => {
   const g = duel({ ex1: ['Majestic Star Dragon'], board: [{ hand: [], m: [FILL], st: ['Mystical Space Typhoon', 'Mirror Force'], turn: 2 }, { m: ['Majestic Dragon', 'Stardust Dragon', 'Golden Ladybug'], st: [{ n: 'Lucky Chance', pos: 'up' }] }] });
-  E.act(g, ['end']); flow(g); choose(g, 'sp:'); E.act(g, ['pass']);
+  E.act(g, ['end']); flow(g); choose(g, 'sp:');   // no ② priority window: A's monster isn't an Effect Monster (pool wave 1, P2b)
   choose(g, 'Mystical Space Typhoon', 0); if (g.prompt.type === 'pick') choose(g, 'Lucky Chance');
   ok(hasOpt(g, 'Tribute: negate'), 'Star Dragon offered'); choose(g, 'Tribute: negate'); flow(g);
   ok(inZ(g, 0, 'gy', 'Mystical Space Typhoon') && !on(g, 0, FILL) && !inZ(g, 0, 'st', 'Mirror Force') && inZ(g, 1, 'gy', 'Majestic Star Dragon') && inZ(g, 1, 'st', 'Lucky Chance'), 'MST negated, A\'s cards destroyed');

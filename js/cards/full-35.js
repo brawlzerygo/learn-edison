@@ -215,8 +215,9 @@ E.addScripts({
         cond: (g, c, p) => E.lib.canSpellCost(g, c, 2, p) && fieldOf(g, opp(p)).length > 0,
         cost: function* (g, c, p) { yield* E.lib.spellCost(g, p, c, 2); },
         res: function* (g, c, p) { destroy(g, fieldOf(g, opp(p)), { by: p }); } },
-      { type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Special Summon Arcanite Magician',
-        on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy',
+      // destroyed and banished too (Assault Revival ruling 2, Macro Cosmos; pool wave 1, P2a)
+      { type: 'trig', loc: 'any', when: true, tags: { ss: 1 }, label: 'Special Summon Arcanite Magician',
+        on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.from === 'm' && ev.destroyed,
         cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Arcanite Magician')),
         res: function* (g, c, p) { const xs = g.p[p].gy.filter(x => named(x, 'Arcanite Magician')); if (!xs.length || freeM(g, p) < 0) return;
           const [x] = yield* pick(g, p, 'Special Summon which Arcanite Magician?', xs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
@@ -247,9 +248,10 @@ E.addScripts({
   'Athena': { effs: [
     { type: 'trig', mand: true, label: '600 damage', on: (g, ev, c) => ev.type === 'summon' && ev.cs.some(x => x !== c && isMon(x) && faceUp(x) && race(x) === 'Fairy'),
       burn: true, res: function* (g, c, p) { damage(g, opp(p), 600, { src: c, srcP: p }); } },
-    { type: 'ign', opt: true, tags: { ss: 1 }, label: 'Send a Fairy: revive a Fairy',
-      cond: (g, c, p) => monsOf(g, p).some(x => x !== c && faceUp(x) && race(x) === 'Fairy' && !named(x, 'Athena')),
-      cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which face-up Fairy to the GY?', monsOf(g, p).filter(x => x !== c && faceUp(x) && race(x) === 'Fairy' && !named(x, 'Athena')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); } },
+    // "Tributing 1 Fairy-Type monster, except Athena, is a cost" (site ruling; pool wave 1, P2a)
+    { type: 'ign', opt: true, tags: { ss: 1 }, tribPool: true, label: 'Tribute a Fairy: revive a Fairy',
+      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => x !== c && faceUp(x) && race(x) === 'Fairy' && !named(x, 'Athena')),
+      cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute which face-up Fairy?', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && faceUp(x) && race(x) === 'Fairy' && !named(x, 'Athena')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Fairy from your GY?', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Fairy' && !named(x, 'Athena') && canSS(g, p, x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
   'Automatic Laser': { effs: [{ type: 'act', tags: { destroy: 1 },
@@ -272,11 +274,12 @@ E.addScripts({
     res: function* (g, c, p) { const xs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Dinosaur' && lv(x) <= 4 && canSS(g, p, x)); if (!xs.length || freeM(g, p) < 0) { shuffleDeck(g, p); return; }
       const [x] = yield* pick(g, p, 'Special Summon which Level 4 or lower Dinosaur from your Deck?', xs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
   // One of each name, none with a name you already control; with too few zones you pick which.
+  // no name of a monster face-up on either side of the field (site ruling; pool wave 1, P2a, edison-h03)
   'Backs to the Wall': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => g.p[p].lp > 100 && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(isSixSam),
+    cond: (g, c, p) => g.p[p].lp > 100 && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isSixSam(x) && !fieldMons(g).some(m => faceUp(m) && name(m) === D(x).n)),
     cost: function* (g, c, p) { pay(g, p, g.p[p].lp - 100); },
     res: function* (g, c, p) {
-      const have = new Set(monsOf(g, p).filter(faceUp).map(name)); const reps = new Map();
+      const have = new Set(fieldMons(g).filter(faceUp).map(name)); const reps = new Map();
       for (const x of g.p[p].gy) if (isSixSam(x) && !have.has(D(x).n) && !reps.has(D(x).n) && canSS(g, p, x)) reps.set(D(x).n, x);
       let xs = [...reps.values()]; const n = nFreeM(g, p); if (!xs.length || !n) return;
       if (xs.length > n) xs = yield* pick(g, p, `Special Summon which ${n} Six Samurai monster${n > 1 ? 's' : ''}?`, xs, n, n, 'good');
@@ -311,7 +314,7 @@ E.addScripts({
         if (L2.data.mode === 'summon') { if (!g.attempt) return; g.attempt.negated = true; log(g, 'The Normal Summon was negated.'); x = g.attempt.cs[0]; }
         else { const T = L2.data.L; T.negBy = p; negate(g, T, false); x = T.c; }
         if (x && onField(x)) { move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${D(x).n} was banished until the End Phase.`); (c.f35bd || (c.f35bd = [])).push({ x, turn: g.turnNo }); } } },
-    { type: 'trig', loc: 'any', mand: true, label: 'Return the banished card',
+    { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Return the banished card',   // "does not start a Chain" (ruling 2; P2a)
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!c.f35bd && c.f35bd.some(e => e.turn === g.turnNo),
       res: function* (g, c) { const due = c.f35bd.filter(e => e.turn === g.turnNo); c.f35bd = c.f35bd.filter(e => e.turn > g.turnNo);
         for (const e of due) if (e.x.zone === 'ban') { move(g, e.x, 'hand', { reason: 'effect' }); log(g, `${D(e.x).n} returned to ${PN(g, e.x.owner)}'s hand.`); } } }] },
@@ -382,17 +385,21 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.f35ssT === g.turnNo,
       res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
   // The turn player picks first; the monsters are destroyed in the End Phase of the next turn.
+  // both players' monsters are targeted at activation, the turn player's choice first (site rulings 2 and 3; a player who can't summon picks
+  // none, ruling 4); the discard is part of the resolution (pool wave 1, P2a, edison-h03)
   'Bone Temple Block': { effs: [
     { type: 'act', tags: { ss: 1 },
-      cond: (g, c, p) => g.p[p].hand.length > 0 && [g.p[0], g.p[1]].some(P => P.gy.some(x => isMon(x) && lv(x) <= 4)),
-      res: function* (g, c, p) {
+      cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && [0, 1].some(q => g.p[opp(q)].gy.some(x => isMon(x) && lv(x) <= 4 && canSS(g, q, x))),
+      target: function* (g, c, p, L2) { const picks = [];
+        for (const q of [g.tp, opp(g.tp)]) { if (freeM(g, q) < 0) continue;
+          const xs = g.p[opp(q)].gy.filter(x => isMon(x) && lv(x) <= 4 && canSS(g, q, x) && E.lib.canTarget(g, x, L2)); if (!xs.length) continue;
+          const [x] = yield* pick(g, q, `Target which Level 4 or lower monster in ${PN(g, opp(q))}'s GY?`, xs, 1, 1, 'good'); if (x) picks.push({ q, x, at: x.moved }); }
+        L2.t = picks.map(e => e.x); L2.data.picks = picks; },
+      res: function* (g, c, p, L2) {
         if (!g.p[p].hand.length) return; const [d] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (!d) return;
         move(g, d, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${D(d).n}.`);
-        const order = g.tp === p ? [p, opp(p)] : [opp(p), p]; const due = g.turnNo + 1;
-        for (const q of order) {
-          const xs = g.p[opp(q)].gy.filter(x => isMon(x) && lv(x) <= 4 && canSS(g, q, x)); if (!xs.length || freeM(g, q) < 0) continue;
-          const [x] = yield* pick(g, q, `Special Summon which Level 4 or lower monster from ${PN(g, opp(q))}'s GY?`, xs, 1, 1, 'good');
-          if (x && ss(g, q, x, 'atk')) { x.flags.f35btb = due; (c.f35btb || (c.f35btb = [])).push({ u: x.u, due }); } } } },
+        const due = g.turnNo + 1, grp = g.group;
+        for (const { q, x, at } of L2.data.picks || []) if (x.zone === 'gy' && x.moved === at && freeM(g, q) >= 0 && ss(g, q, x, 'atk', { group: grp })) { x.flags.f35btb = due; (c.f35btb || (c.f35btb = [])).push({ u: x.u, due }); } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the summoned monsters',
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!c.f35btb && c.f35btb.some(e => e.due === g.turnNo),
       res: function* (g, c, p) { const us = c.f35btb.filter(e => e.due === g.turnNo).map(e => e.u); c.f35btb = c.f35btb.filter(e => e.due > g.turnNo);
@@ -417,20 +424,23 @@ E.addScripts({
       log(g, 'Bountiful Artemis draws a card.'); draw(g, c.ctrl, 1); }
     return false; } }] },
   // Control lasts while this card is face-up on the field.
-  'Brainwashing Beam': { effs: [
+  // No Edison ruling: EDOPro (pool wave 1, P2a, edison-h03). The control belongs to this face-up Trap (negated or gone: the monster goes
+  // back), the End Phase removal starts no chain, and the card is destroyed as soon as the monster has no A-Counter or is destroyed.
+  'Brainwashing Beam': {
+    cont: { setCtrl: (g, s) => { const h = s.flags.f35bb; if (!h) return null; const t = fieldMons(g).find(x => x.u === h.u && x.moved === h.mv); return t ? { t, p: h.p, at: h.at } : null; } },
+    effs: [
     { type: 'act', cond: (g, c, p) => freeM(g, p) >= 0 && monsOf(g, opp(p)).some(x => ctr(x, 'A') > 0),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Take control of which monster with an A-Counter?', monsOf(g, opp(p)).filter(x => ctr(x, 'A') > 0), 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && ctr(t, 'A') > 0 && onField(c) && t.ctrl !== p && takeControl(g, p, t, false)) c.flags.f35bb = t.u; } },
+      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || !(ctr(t, 'A') > 0) || !onField(c) || t.ctrl === p) return; const from = t.ctrl;
+        if (takeControl(g, p, t, false, { cont: true })) { if (t.flags.ctrlBase == null) t.flags.ctrlBase = from; c.flags.f35bb = { u: t.u, mv: t.moved, p, at: E.lib.tick(g) }; g.seq++; } } },
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Remove an A-Counter',
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl && !!c.flags.f35bb,
-      res: function* (g, c) { const m = fieldMons(g).find(x => x.u === c.flags.f35bb); if (!m) return; addCtr(g, m, 'A', -1); log(g, `An A-Counter was removed from ${name(m)}.`); if (!ctr(m, 'A') && onField(c)) destroy(g, [c], { by: c.ctrl }); } },
+      res: function* (g, c) { const h = c.flags.f35bb, m = h && fieldMons(g).find(x => x.u === h.u && x.moved === h.mv); if (!m || !(ctr(m, 'A') > 0)) return; addCtr(g, m, 'A', -1); log(g, `An A-Counter was removed from ${name(m)}.`); if (!ctr(m, 'A') && onField(c)) destroy(g, [c], { rule: true }); } },
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy Brainwashing Beam',
-      noChain: true, on: (g, ev, c) => ev.type === 'move' && !!c.flags.f35bb && ev.c.u === c.flags.f35bb && ev.wasField && ev.destroyed,
-      res: function* (g, c) { if (onField(c)) destroy(g, [c], { by: c.ctrl }); } },
-    { type: 'trig', loc: 'any', mand: true, label: 'Control returns',
-      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && !!ev.snap && !!ev.snap.flags && !!ev.snap.flags.f35bb && fieldMons(g).some(m => m.u === ev.snap.flags.f35bb && m.ctrl !== m.owner),
-      res: function* (g, c, p, L2) { const m = fieldMons(g).find(x => x.u === L2.ev.snap.flags.f35bb); if (!m || m.ctrl === m.owner) return;
-        if (freeM(g, m.owner) >= 0) { takeControl(g, m.owner, m, false); log(g, `${name(m)} returned to ${PN(g, m.owner)}.`); } else move(g, m, 'gy', { reason: 'rule' }); } }] },
+      noChain: true, rule: true, on: (g, ev, c) => { const h = c.flags.f35bb; if (!h) return false;
+        if (ev.type === 'move' && ev.c.u === h.u && ev.wasField && ev.destroyed) return true;
+        const m = fieldMons(g).find(x => x.u === h.u && x.moved === h.mv); return !!m && !(ctr(m, 'A') > 0); },
+      res: function* (g, c) { if (onField(c)) destroy(g, [c], { rule: true }); } }] },
   // Fusion Materials are seen through their moves in the same group as the Fusion Summon (or Polymerization's own note).
   'Branch!': { effs: [actNoop,
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {

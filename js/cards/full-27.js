@@ -62,7 +62,7 @@ const guardian = [
   { type: 'trig', res: noop, on: (g, ev) => { if ((ev.type === 'afterCalc' || ev.type === 'dsEnd') && ev.a && ev.a.mods.some(m => m.guardZero)) { ev.a.mods = ev.a.mods.filter(m => !m.guardZero); g.seq++; } return false; } }];
 
 // Serial Spell (port of goat-2.js)
-function* discardAll(g, p) { const h = g.p[p].hand.slice(); for (const x of h) move(g, x, 'gy', { reason: 'discard', by: p }); if (h.length) log(g, `${PN(g, p)} discarded ${h.length} card${h.length > 1 ? 's' : ''}.`); }
+function* discardAll(g, p) { const h = g.p[p].hand.slice(); for (const x of h) move(g, x, 'gy', { reason: 'discard', by: g.resolvingL && !g.inCost ? g.resolvingL.p : p }); if (h.length) log(g, `${PN(g, p)} discarded ${h.length} card${h.length > 1 ? 's' : ''}.`); }
 
 // Serpentine Princess (port of goat-6.js)
 function princessTargets(g, p) { return g.p[p].deck.filter(x => isMon(x) && lv(x) <= 3 && !['ritual', 'token'].includes(D(x).k) && !forbid(g, { type: 'ss', c: x, p, how: 'special' })); }

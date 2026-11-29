@@ -248,7 +248,7 @@ T('Wicked Rebirth: revives a Synchro, negated, can\'t attack; it leaves when the
   const g = duel({ first: 1, board: [{ st: ['Wicked Rebirth'], gy: ['Stardust Dragon'], turn: 2 }, { hand: ['Mystical Space Typhoon'] }] });
   E.act(g, ['end']); for (let i = 0; i < 20 && g.prompt && !(g.prompt.p === 0 && g.prompt.type === 'respond'); i++) E.act(g, g.prompt.type === 'yesno' ? ['y'] : ['pass']);
   act(g, 0, 'Wicked Rebirth'); settle(g);
-  const s = on(g, 0, 'Stardust Dragon'); ok(s && s.flags.negated && g.p[0].lp === 7200, 'Stardust revived, negated, 800 paid');
+  const s = on(g, 0, 'Stardust Dragon'); ok(s && E.lib.negd(g, s) && g.p[0].lp === 7200, 'Stardust revived, negated, 800 paid');
   endTurn(g); act(g, 1, 'Mystical Space Typhoon'); settle(g);
   ok(inZ(g, 0, 'gy', 'Stardust Dragon'), 'Stardust destroyed with it');
 });

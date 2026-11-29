@@ -108,7 +108,7 @@ T('Fog King: 1 Tribute, ATK = the Tribute\'s original ATK, no Set, no other Trib
   const x = on(g, 0, 'Fog King');
   ok(x && E.atk(g, x) === 2100, `Fog King has ${x && E.atk(g, x)} ATK`);
   L.ss(g, 0, g.p[0].deck[0], 'atk'); g.seq++;
-  ok(g.p[0].m.filter(Boolean).every(m => m === x || m.flags.noTribute), 'other monsters cannot be Tributed');
+  ok(L.forbid(g, { type: 'tribute', p: 0 }) && L.forbid(g, { type: 'tribute', p: 1 }), 'neither player can Tribute');
 });
 T('Exchange of the Spirit swaps each GY with its Deck', () => {
   const gy = Array(15).fill(FILL);
@@ -202,7 +202,7 @@ T('Fortune Lady Fire: summoned by a Fortune Lady, destroys and burns', () => {
 });
 T('Flying Saucer Muusik\'i adds an Alien instead of drawing', () => {
   const g = duel({ board: [{ hand: [], m: ['Flying Saucer Muusik\'i'], deckTop: [FILL, 'Alien Grey'], turn: 2 }, {}] });
-  choose(g, 'yes'); if (g.prompt && g.prompt.type === 'pick') choose(g, 'Alien Grey');
+  choose(g, 'Add an Alien'); if (g.prompt && g.prompt.type === 'pick') choose(g, 'Alien Grey');
   ok(inZ(g, 0, 'hand', 'Alien Grey'), 'Alien Grey added');
 });
 T('Exarion Universe: -400 ATK and piercing', () => {

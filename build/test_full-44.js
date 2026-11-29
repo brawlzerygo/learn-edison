@@ -81,7 +81,7 @@ T('Sillva discarded by the opponent sends 2 of their cards to the Deck bottom', 
 T('Silver Wing is destroyed instead of the Dragon', () => {
   const g = duel({ board: [{ hand: ['Dark Hole'], m: ['Stardust Dragon'], st: [{ n: 'Silver Wing', pos: 'up' }], turn: 2 }, {}] });
   g.p[0].st[0].equipTo = g.p[0].m[0].u;
-  act(g, 0, 'Dark Hole'); passAll(g); passAll(g);
+  act(g, 0, 'Dark Hole'); passAll(g); yesAll(g); passAll(g);
   ok(!!on(g, 0, 'Stardust Dragon') && inZ(g, 0, 'gy', 'Silver Wing'), 'Stardust stays, Silver Wing destroyed');
 });
 T('Simorgh, Bird of Ancestry: WIND Tribute Summon bounces', () => {

@@ -83,11 +83,10 @@ E.addScripts({
   'Salamandra': { cont: eqBonus(700, 0), effs: [equipAct(isAttr('FIRE'), 'Equip to which face-up FIRE monster?')] },
   'Shine Palace': { cont: eqBonus(700, 0), effs: [equipAct(isAttr('LIGHT'), 'Equip to which face-up LIGHT monster?')] },
   'Silver Bow and Arrow': { cont: eqBonus(300, 300), effs: [equipAct(isRace('Fairy'), 'Equip to which face-up Fairy?')] },
-  // ENGINE: Jinzo (goat-2.js) forbids every Trap activation through its own cont.forbid, and nothing can exempt one player, so
-  // "does not negate the effects of its controller's Trap Cards" isn't applied. PARTIAL: "cannot be negated" isn't enforced either.
-  'Amplifier': { effs: [equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'),
-    { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Destroy the equipped monster', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.flags && ev.snap.flags.eqU != null,
-      res: function* (g, c, p, L2) { const m = fieldMons(g).find(x => x.u === L2.ev.snap.flags.eqU); if (m) destroy(g, [m], { by: p, src: c }); } }] },
+  // Jinzo's own lock (full-10.js trapLock) skips its controller's Traps while it has this equipped
+  'Amplifier': { effs: [{ ...equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'), noNeg: true },
+    { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Destroy the equipped monster', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && (ev.snap.equipTo || ev.snap.flags && ev.snap.flags.eqU) != null,
+      res: function* (g, c, p, L2) { const u = L2.ev.snap.equipTo || L2.ev.snap.flags.eqU, m = fieldMons(g).find(x => x.u === u); if (m) destroy(g, [m], { by: p, src: c }); } }] },
   'Cestus of Dagla': { cont: eqBonus(500, 0), effs: [equipAct(isRace('Fairy'), 'Equip to which face-up Fairy?'),
     { type: 'trig', loc: 'st', mand: true, label: 'Gain the damage as LP', on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.src && c.equipTo && ev.src.u === c.equipTo && ev.p === opp(c.ctrl),
       res: function* (g, c, p, L2) { gain(g, p, L2.ev.n); } }] },

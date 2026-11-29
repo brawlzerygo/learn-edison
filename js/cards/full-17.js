@@ -71,9 +71,9 @@ function battleNegator(test, gyToo) {
  Trap Card activation at Spell Speed 2, and sends the card to the GY after it resolves (as classic-5.js).
  ENGINE: no response window after a battle destruction or in the Standby Phase. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -389,7 +389,8 @@ E.addScripts({
   // the card's text.
   'Trap of Board Eraser': {
     cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => !o.battle && g.f17eraser && g.f17eraser.some(m => m.p === p && m.grp === g.group) ? 0 : undefined },
-    effs: [{ type: 'act', cond: (g, c, p, x) => !!x.top && !x.top.negated && E.lib.burns(x.top) && g.p[opp(p)].hand.length > 0,
+    // only against damage to your own LP (ruling 2, "see Barrel Behind the Door"; pool wave 1, P2c, goat-h08 F)
+    effs: [{ type: 'act', cond: (g, c, p, x) => !!x.top && !x.top.negated && E.lib.burns(x.top) && L.damagesPlayer(g, x.top, p) && g.p[opp(p)].hand.length > 0,
       discards: 'opp', res: function* (g, c, p) { (g.f17eraser = g.f17eraser || []).push({ p, grp: g.group + 1 }); if (g.f17eraser.length > 8) g.f17eraser.shift(); log(g, `${PN(g, p)} will take no damage from that effect.`);
         yield* discardPick(g, opp(p), 1, 'Discard 1 card'); } }] },
   // Copies a Normal Trap's activated effect from your GY (its costs aren't paid; its targets are chosen now), then

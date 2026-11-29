@@ -38,9 +38,9 @@ const flipDown = () => ({ type: 'ign', opt: true, label: 'Flip this card face-do
   res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } });
 // A Trap that activates when something happens (classic-5.js trapTrig): the event is kept on the card.
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // Special Summon 1 card from the hand and/or Deck
@@ -59,15 +59,6 @@ const spiritReturn = { type: 'trig', mand: true, label: 'Return to the hand',
 // Necrovalley's GY lock for Gravekeeper's Priestess (same reach as batch-4.js Necrovalley)
 const noFieldSpell = g => ![g.p[0].fz, g.p[1].fz].some(f => f && faceUp(f));
 // S/T cards a player activated this turn (each activation stamps c.used with the turn number)
-function stActsThisTurn(g, p) {
-  let n = 0;
-  for (const z of ['hand', 'deck', 'gy', 'ban', 'st']) for (const x of (g.p[p][z] || [])) {
-    if (!x || !isST(x)) continue; const sc = E.lib.SC(x); if (!sc || !sc.effs) continue;
-    if (sc.effs.some((e, i) => e.type === 'act' && x.used && x.used[i] === g.turnNo)) n++;
-  }
-  if (g.p[p].fz) { const x = g.p[p].fz; const sc = E.lib.SC(x); if (sc && sc.effs && sc.effs.some((e, i) => e.type === 'act' && x.used && x.used[i] === g.turnNo)) n++; }
-  return n;
-}
 
 /* ----- summon locks -----
  ENGINE: no generic "can't be Special Summoned" / "can't be Summoned unless" flag (build/ENGINE_TODO.md), so these are one
@@ -153,9 +144,7 @@ E.addScripts({
     cont: { forbid: (g, src, a) => a.type === 'attack' && a.c && a.c.ctrl !== src.ctrl && g.p[a.c.ctrl].deck.length < stOf(g, src.ctrl).filter(x => faceUp(x) && named(x, "Gravekeeper's Servant")).length } },
   "Gravekeeper's Spear Soldier": { self: { piercing: true } },
   // Its battle damage to the opponent becomes effect damage (no Battle Damage, so "battle damage" triggers don't see it).
-  "Gravekeeper's Vassal": { cont: { dmg: (g, src, p, n, o) => {
-    if (!o.battle || o.src !== src || p === src.ctrl || n <= 0) return undefined;
-    damage(g, p, n, { src, srcP: src.ctrl }); return 0; } } },
+  "Gravekeeper's Vassal": { self: { battleAsEffect: true } },
   // PARTIAL: with a Gravekeeper's monster on your side it can be Tribute Summoned with 1 Tribute, but the engine lets any
   // monster be that Tribute. The destruction replacement discards the first Gravekeeper's monster in the hand (no prompt).
   "Gravekeeper's Visionary": { self: {
@@ -192,11 +181,10 @@ E.addScripts({
     discards: 'opp', res: function* (g, c, p) { const P = g.p[opp(p)]; const names = [...new Set([...P.hand, ...P.deck, ...P.gy, ...P.extra].map(x => D(x).n))].sort(); if (!names.length) return;
       const nm = names[yield* choose(g, p, 'Declare 1 card name', names)]; log(g, `${PN(g, p)} declared ${nm} and looked at ${PN(g, opp(p))}'s hand.`);
       const xs = P.hand.filter(x => D(x).n === nm); for (const x of xs) move(g, x, 'gy', { reason: 'discard', by: p }); log(g, xs.length ? `${PN(g, opp(p))} discarded ${xs.length} ${nm}.` : `${PN(g, opp(p))} had no ${nm} in hand.`); } }] },
-  // PARTIAL: Spell/Trap activations are counted for the whole turn (also before Shien was on the field, and negated ones);
-  // the destruction replacement picks your lowest-ATK face-up Six Samurai monster with no prompt.
+  // the limit counts activations since Shien was face-up, a negated one not counted (rulings 3, 4: E.lib.cardActsSince)
   'Great Shogun Shien': {
     proc: { label: 'Special Summon (2 face-up Six Samurai)', cond: (g, c, p) => monsOf(g, p).filter(x => faceUp(x) && isSixSam(x)).length >= 2 },
-    cont: { forbid: (g, src, a) => a.type === 'activate' && a.p === opp(src.ctrl) && a.c && isST(a.c) && a.cardAct && stActsThisTurn(g, a.p) >= 1 },
+    cont: { forbid: (g, src, a) => a.type === 'activate' && a.p === opp(src.ctrl) && a.c && isST(a.c) && a.cardAct && E.lib.cardActsSince(g, a.p, E.lib.upT(src)) >= 1 },
     self: { replaceAsk: L.replaceOther((g, c) => monsOf(g, c.ctrl).filter(x => faceUp(x) && isSixSam(x)), 'Destroy another face-up Six Samurai monster instead of %s?', 'Destroy which Six Samurai instead?') } },
   'Great Spirit': { effs: [flipDown(),
     { type: 'trig', when: true, label: 'Switch the original ATK and DEF of an EARTH monster', on: (g, ev, c) => evSummoned(ev, c, ['flip']),

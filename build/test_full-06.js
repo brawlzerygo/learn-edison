@@ -195,7 +195,7 @@ T('Destiny End Dragoon destroys and burns, and comes back only if Fusion Summone
   ok(!!on(g, 0, 'Destiny End Dragoon'), 'Dragoon Fusion Summoned');
   choose(g, 'Destroy a monster'); passAll(g);
   ok(!on(g, 1, 'Cyber Dragon') && lp(g, 1) === 5900 && !hasOpt(g, 'bp'), '2100 damage and no Battle Phase');
-  const g2 = duel({ board: [{ hand: [], gy: ['Destiny End Dragoon', 'Destiny HERO - Plasma'], turn: 3 }, {}] });
+  const g2 = duel({ board: [{ hand: [], gy: [{ n: 'Destiny End Dragoon', proper: false }, 'Destiny HERO - Plasma'], turn: 3 }, {}] });
   ok(!(g2.prompt.type === 'yesno' && /Dragoon/.test(g2.prompt.text)), 'not offered when it was never Fusion Summoned');
 });
 T('Destiny Signal summons a Destiny HERO after a battle loss', () => {

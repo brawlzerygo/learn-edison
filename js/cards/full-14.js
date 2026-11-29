@@ -52,9 +52,9 @@ const lvCost = function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p })
  Card activation at Spell Speed 2 (Solemn Judgment can negate it), and sends the card to the GY after it resolves.
  ENGINE: no response window after a monster is destroyed or Set, so these Traps act as optional triggers. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -447,7 +447,8 @@ E.addScripts({
   'Soul-Absorbing Bone Tower': {
     self: { noAttackTarget: (g, c) => monsOf(g, c.ctrl).some(x => x !== c && faceUp(x) && race(x) === 'Zombie') },
     effs: [{ type: 'trig', mand: true, label: 'Send the top 2 cards of their Deck to the GY',
-      on: (g, ev, c) => ev.type === 'summon' && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how) && ev.cs.some(x => onField(x) && faceUp(x) && race(x) === 'Zombie'),
+      // not its own Special Summon, even with other Zombies (rulings 9 and 10; pool wave 1, P2c, edison-h19)
+      on: (g, ev, c) => ev.type === 'summon' && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how) && !ev.cs.includes(c) && ev.cs.some(x => onField(x) && faceUp(x) && race(x) === 'Zombie'),
       res: function* (g, c, p) { mill(g, opp(p), 2); } }] },
 });
 

@@ -204,7 +204,7 @@ E.addScripts({
     cont: { forbid: (g, src, a) => a.type === 'banish' || (a.type === 'activate' && (BANISHERS.includes(nm(a.c)) || effIs(a, 'Black Rose Dragon', 1))) } },
   'Scrap-Iron Scarecrow': { effs: [{ type: 'act', cond: (g, c, p) => (g.aw && g.aw.a.ctrl !== p) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
     target: function* (g, c, p, L) { L.t = [g.aw.a]; },
-    res: function* (g, c, p, L) { negateAttack(g); if (onField(c)) { L.keep = true; c.pos = 'set'; c.turnIn = g.turnNo; log(g, 'Scrap-Iron Scarecrow was Set again.'); } } }] },
+    res: function* (g, c, p, L) { negateAttack(g); if (onField(c) && E.lib.canSetBy(g, p, c)) { L.keep = true; c.pos = 'set'; c.turnIn = g.turnNo; log(g, 'Scrap-Iron Scarecrow was Set again.'); } } }] },   // under Dark Simorgh it goes to the GY
   'Black Brutdrago': { noSynchro: true, proc: synProc(8, () => true, isGemini),
     effs: [
       { type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Discard a Gemini: destroy a Spell/Trap',

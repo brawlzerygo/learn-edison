@@ -210,7 +210,7 @@ E.addScripts({
       g.f13ign = x.u; try { ss(g, p, x, 'atk'); } finally { g.f13ign = null; } if (fromDeck) shuffleDeck(g, p); } }] },
   // Replacing damage: a lasting damage hook (cont.lasting) that holds this turn wherever this card is.
   'Rainbow Life': {
-    cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n) => g.f13rl && g.f13rl[p] === g.turnNo ? { gain: n } : undefined },
+    cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n) => g.f13rl && g.f13rl[p] === g.turnNo ? { gain: n } : undefined, dmgGain: (g, src, p) => !!g.f13rl && g.f13rl[p] === g.turnNo },
     effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c),
       discardCost: true, cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 card', c); },
       res: function* (g, c, p) { (g.f13rl || (g.f13rl = {}))[p] = g.turnNo; log(g, `${PN(g, p)} gains LP instead of taking damage this turn.`); } }] },
@@ -356,7 +356,7 @@ E.addScripts({
 
   /* ----- Ritual ----- */
   'Ritual Buster': { effs: [{ type: 'act', cond: g => !!g.sw && g.sw.how === 'ritual' && g.sw.cs.some(onField),
-    res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'activate' && a.p === o && isST(a.c), { startOf: p }); log(g, `${PN(g, o)} can't activate Spell or Trap Cards until ${PN(g, p)}'s next turn.`); } }] },
+    res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'activate' && a.p === o && isST(a.c), { sbOf: p }); log(g, `${PN(g, o)} can't activate Spell or Trap Cards until ${PN(g, p)}'s next Standby Phase.`); } }] },
   // PARTIAL: "can't be targeted by monster effects" isn't applied (tgt() has no source check), and "destroyed by monster
   // effects" only catches effects that pass their card to destroy().
   'Ritual Cage': { effs: [{ type: 'act', res: noop }],

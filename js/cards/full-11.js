@@ -209,12 +209,12 @@ E.addScripts({
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
   // The counter stays on the Spell Card; this card's replacement is a lasting effect (cont.lasting), wherever this card is.
   'Magic Reflector': {
-    cont: { loc: 'gy', lasting: true, replaceDestroy: (g, src, c, o) => { if (o.rule || o.battle || c.zone !== 'st' || ctr(c, 'reflector') < 1) return false; addCtr(g, c, 'reflector', -1); log(g, `A counter was removed from ${name(c)} instead.`); return true; } },
-    effs: [{ type: 'act', cond: (g, c, p) => stOf(g, p).some(x => x !== c && faceUp(x) && x.zone === 'st' && (isSpell(x) || isMon(x))),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place a counter on which face-up Spell Card?', stOf(g, p).filter(x => x !== c && faceUp(x) && x.zone === 'st' && (isSpell(x) || isMon(x))), 1, 1, 'good'); },
+    cont: { loc: 'gy', lasting: true, replaceDestroy: (g, src, c, o) => { if (o.rule || o.battle || !['st', 'fz'].includes(c.zone) || ctr(c, 'reflector') < 1) return false; addCtr(g, c, 'reflector', -1); log(g, `A counter was removed from ${name(c)} instead.`); return true; } },
+    effs: [{ type: 'act', cond: (g, c, p) => stOf(g, p).some(x => x !== c && faceUp(x) && (isSpell(x) || isMon(x))),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place a counter on which face-up Spell Card?', stOf(g, p).filter(x => x !== c && faceUp(x) && (isSpell(x) || isMon(x))), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addCtr(g, t, 'reflector', 1); log(g, `${name(t)} got a counter.`); } } }] },
   'Magical Arm Shield': { effs: [
-    { type: 'act', cond: (g, c, p) => (!!(g.aw && g.aw.a.ctrl !== p)) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }) && monsOf(g, p).length > 0 && freeM(g, p) >= 0 && oppFaceUp(g, p).some(m => m !== g.aw.a),
+    { type: 'act', cond: (g, c, p) => (!!(g.aw && g.aw.a.ctrl !== p)) && !!g.aw && monsOf(g, p).length > 0 && freeM(g, p) >= 0 && oppFaceUp(g, p).some(m => m !== g.aw.a),
       target: function* (g, c, p, L2) { L2.data.a = g.aw.a; yield* tgt(g, p, L2, 'Take control of which face-up monster?', oppFaceUp(g, p).filter(m => m !== g.aw.a), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0], a = L2.data.a; if (!t || !faceUp(t) || t.ctrl === p) return; const from = t.ctrl;
         if (!takeControl(g, p, t, false)) return; (g.mas || (g.mas = [])).push({ by: c.u, u: t.u, from });
@@ -230,7 +230,8 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && g.phase === 'draw' && g.tp === c.owner && ev.c.owner === c.owner,
       res: function* (g, c, p, L2) { const x = L2.ev.c; if (c.zone !== 'gy') return; if (x.zone === 'hand') move(g, x, 'deckTop', { reason: 'rule' }); move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} gave up the draw and added Magical Blast to the hand.`); } }] },
   // ENGINE: ③ (pay a Spell Counter cost from this card instead) has no cost hook, so it isn't done.
-  'Magical Citadel of Endymion': { self: { replaceDestroy: (g, c, o) => { if (o.rule || o.battle || ctr(c, 'spell') < 1) return false; addCtr(g, c, 'spell', -1); log(g, 'Magical Citadel of Endymion removed a Spell Counter instead of being destroyed.'); return true; } },
+  'Magical Citadel of Endymion': { self: { replaceAsk: { opts: (g, h, c, o) => h === c && !o.rule && !o.battle && ctr(c, 'spell') >= 1 ? [true] : [],
+      text: () => 'Remove 1 Spell Counter from Magical Citadel of Endymion instead of destroying it?', apply: (g, h, c) => { addCtr(g, c, 'spell', -1); log(g, 'Magical Citadel of Endymion removed a Spell Counter instead of being destroyed.'); return true; } } },
     effs: [noop, spellCtr(1, 'fz'),
       // ② the counters on destroyed cards (remembered from the last event, since a card loses its counters as it leaves)
       { type: 'trig', loc: 'fz', on: (g, ev, c) => {
@@ -326,7 +327,7 @@ E.addScripts({
   // ENGINE: a move doesn't record which card's effect caused it. PARTIAL: counts a card effect that sends it from the field to
   // the GY while a face-up Continuous Spell is on the field.
   'Malice Doll of Demise': { effs: [
-    { type: 'trig', loc: 'gy', on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy' && ['effect', 'cost'].includes(ev.reason) && !ev.battle && stOnField(g).some(x => faceUp(x) && isSpell(x) && D(x).sub === 'Continuous')) c.flags.dollT = g.turnNo; return false; }, res: function* () {} },
+    { type: 'trig', loc: 'gy', on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy' && ev.reason === 'effect' && !ev.battle && stOnField(g).some(x => faceUp(x) && isSpell(x) && D(x).sub === 'Continuous')) c.flags.dollT = g.turnNo; return false; }, res: function* () {} },
     { type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: 'Special Summon this card',
       on: (g, ev, c) => { if (ev.type !== 'phase' || ev.ph !== 'standby' || ev.tp !== c.owner || !c.flags.dollT || g.turnNo <= c.flags.dollT) return false; c.flags.dollT = 0; return true; },
       res: function* (g, c, p) { if (c.zone === 'gy' && freeM(g, p) >= 0) ss(g, p, c, 'atk'); } }] },

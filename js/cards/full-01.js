@@ -23,7 +23,7 @@ const discard1 = function* (g, p, except) { const [x] = yield* pick(g, p, 'Disca
 function* posPick(g, p, x) { const i = yield* choose(g, p, `${nm(x)}: which position?`, ['Attack Position', 'Defense Position']); return i ? 'def' : 'atk'; }
 const canBeSSFromHand = x => isMon(x) && !['ritual', 'fusion', 'synchro', 'token'].includes(D(x).k) && !/Cannot be (Normal Summoned|Special Summoned)/i.test(D(x).ps || D(x).tx || '') && !/Must (first )?be Special Summoned/i.test(D(x).ps || D(x).tx || '') && !(D(x).ab || '').split(' ').includes('Spirit');
 // Opponent can't activate Spell/Trap Cards while this card attacks, until the end of the Damage Step (Ancient Gear)
-const atkLock = { forbid: (g, src, a) => a.type === 'activate' && a.cardAct && isST(a.c) && a.p !== src.ctrl && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) };
+const atkLock = { forbid: (g, src, a) => a.type === 'activate' && a.cardAct && isST(a.c) && a.p !== src.ctrl && !src.flags.battleDoomed && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) };   // not once destroyed by battle (Golem ruling 3)
 // "Special Summoned by the effect of a Gladiator Beast monster": the flag is set before the summon so "when summoned" checks see it
 function gbSS(g, p, x, pos = 'atk') { x.flags.gb = true; const ok = ss(g, p, x, pos); if (!ok) delete x.flags.gb; return ok; }
 const byGB = (ev, c) => evSummoned(ev, c) && c.flags.gb;
@@ -162,7 +162,7 @@ E.addScripts({
       cost: function* (g, c, p) { move(g, c, 'deck', { reason: 'cost' }); log(g, `${PN(g, p)} shuffled Gladiator Beast Torax into the Deck.`); },
       res: function* (g, c, p) { draw(g, p, 1); } }] },
   "Gladiator Beast's Battle Archfiend Shield": {
-    cont: { replaceDestroy: (g, src, m, o) => { if (src.equipTo !== m.u || o.rule || src.flags.shieldGone) return false; src.flags.shieldGone = true; const d = destroy(g, [src], { by: o.by, quietLog: true }); if (!d.length) { delete src.flags.shieldGone; return false; } log(g, `Gladiator Beast's Battle Archfiend Shield was destroyed instead of ${name(m)}.`); return true; } },
+    cont: { replaceDestroy: (g, src, m, o) => { if (src.equipTo !== m.u || o.rule || src.flags.shieldGone || !faceUp(src) || (o.batch && o.batch.includes(src))) return false; src.flags.shieldGone = true; const d = destroy(g, [src], { by: o.by, quietLog: true }); if (!d.length) { delete src.flags.shieldGone; return false; } log(g, `Gladiator Beast's Battle Archfiend Shield was destroyed instead of ${name(m)}.`); return true; } },
     effs: [equipAct(gbMon, 'Equip to which Gladiator Beast?'), eqTrack, gbEquipBack] },
   "Gladiator Beast's Battle Gladius": { cont: { atk: (g, src, m) => src.equipTo === m.u ? 300 : 0 },
     effs: [equipAct(gbMon, 'Equip to which Gladiator Beast?'), eqTrack, gbEquipBack] },
@@ -212,8 +212,7 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = lv(t); if (destroy(g, [t], { by: p, src: c }).length) yield* placeA(g, p, n, g2 => oppFaceUp(g2, p)); } }] },
 
   /* ===== "A ..." cards ===== */
-  'A Cat of Ill Omen': { effs: [{ type: 'trig', label: 'Choose a Trap from the Deck', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    cond: (g, c, p) => g.p[p].deck.some(isTrap),
+  'A Cat of Ill Omen': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Choose a Trap from the Deck', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,   // a mandatory FLIP effect (pool wave 1, P2a)
     res: function* (g, c, p) {
       const cs = g.p[p].deck.filter(isTrap); if (!cs.length) return;
       const [x] = yield* pick(g, p, 'Choose a Trap from your Deck', cs, 1, 1, 'good'); if (!x) return;
@@ -318,18 +317,13 @@ E.addScripts({
   'Ancient Gear Cannon': { effs: [{ type: 'ign', label: 'Tribute: 500 damage',
     cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed Ancient Gear Cannon.`); },
     burn: true, res: function* (g, c, p) { if (damage(g, opp(p), 500, { src: c, srcP: p }) > 0) { addRule(g, (g2, a) => a.type === 'activate' && a.cardAct && isTrap(a.c) && g2.phase === 'battle', { end: g.turnNo }); log(g, 'Neither player can activate Trap Cards in this Battle Phase.'); } } }] },
-  // ENGINE: no way to Tribute a Spell card in a Tribute Summon. PARTIAL: with enough counters an Ancient Gear monster can be
-  // summoned with "No Tribute", then this card is sent to the GY in its place (this also works for a Tribute Set).
+  // "If you Tribute Summon an Ancient Gear monster face-up, you can Tribute this card instead": part of the summon itself (cont.tribStandIn;
+  // pool wave 1, P2a, edison-h01: never for a Set, and not a chain link a response could destroy it with)
   'Ancient Gear Castle': {
     cont: { atk: (g, src, m) => isAG(m) ? 300 : 0,
-      tributes: (g, src, c, p, need) => src.ctrl === p && need > 0 && isAG(c) && ctr(src, 'gear') >= need && !((g._agf || {})[c.u] === g.turnNo) ? 0 : null },
+      tribStandIn: (g, src, c, p, need) => src.ctrl === p && need > 0 && isAG(c) && ctr(src, 'gear') >= need && !((g._agf || {})[c.u] === g.turnNo) },
     effs: [{ type: 'act', res: function* () {} },
-      { type: 'trig', loc: 'st', on: (g, ev, c) => { if ((ev.type === 'summon' && ['normal', 'tribute'].includes(ev.how)) || ev.type === 'set') addCtr(g, c, 'gear', 1); return false; }, res: function* () {} },
-      { type: 'trig', loc: 'st', mand: true, label: 'Tributed in place of monsters',
-        on: (g, ev, c) => { const x = ev.type === 'summon' && ev.how === 'normal' ? ev.cs[0] : ev.type === 'set' ? ev.c : null;
-          if (!x || ev.p !== c.ctrl || !isAG(x) || (ev.tribs && ev.tribs.length) || (x.tributes && x.tributes.length) || (g._agf || {})[x.u] === g.turnNo) return false;
-          const need = tribStd(x); return need > 0 && ctr(c, 'gear') >= need; },
-        res: function* (g, c, p) { if (!onField(c)) return; move(g, c, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Ancient Gear Castle.`); } }] },
+      { type: 'trig', loc: 'st', on: (g, ev, c) => { if ((ev.type === 'summon' && ['normal', 'tribute'].includes(ev.how)) || ev.type === 'set') addCtr(g, c, 'gear', 1); return false; }, res: function* () {} }] },
   'Ancient Gear Drill': { effs: [{ type: 'act',
     cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isAG(x)) && g.p[p].hand.some(x => x !== c) && g.p[p].deck.some(isSpell),
     discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, c); },

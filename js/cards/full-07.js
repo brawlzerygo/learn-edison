@@ -112,6 +112,8 @@ function hub(g, ev) {
       if (ELEM_WIND.has(nm(k)) && ev.prevCtrl !== k.ctrl) k.flags.f07kill = g.turnNo;
     }
   }
+  // "once again in a row": another monster attacking first ends it (pool wave 1, P2a, edison-h08)
+  if (ev.type === 'attack' && ev.a) for (const x of fieldMons(g)) if (x !== ev.a && x.flags.f07kill != null) x.flags.f07kill = null;
   // Elemental HERO Wildedge: the monsters it attacked this turn
   if (ev.type === 'attack' && ev.a && nm(ev.a) === 'Elemental HERO Wildedge' && ev.t) { const w = ev.a; if (!w.flags.f07wild || w.flags.f07wild.turn !== g.turnNo) w.flags.f07wild = { turn: g.turnNo, us: [] }; w.flags.f07wild.us.push(ev.t.u); }
   // Elemental HERO Chaos Neos (2 Heads): the negation lasts for the rest of the turn
@@ -257,7 +259,7 @@ const S = {
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Banish a Neos, Neo-Spacian or HERO monster from your GY', g.p[p].gy.filter(x => isMon(x) && (isNeosX(x) || isNSp(x) || isHEROm(x))), 1, 1, 'cost'); move(g, x, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished ${nm(x)}.`); },
       res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 500, own: true }); log(g, `${name(c)} gained 500 ATK.`); } } }] },
   'Elemental HERO Electrum': {
-    self: { atk: (g, c) => { const mine = attrsOf(g, c); return 300 * monsOf(g, opp(c.ctrl)).filter(x => faceUp(x) && attrsOf(g, x).some(a => mine.includes(a))).length; } },
+    self: { alsoAttr: ['WIND', 'WATER', 'FIRE', 'EARTH'], atk: (g, c) => { const mine = attrsOf(g, c); return 300 * monsOf(g, opp(c.ctrl)).filter(x => faceUp(x) && attrsOf(g, x).some(a => mine.includes(a))).length; } },
     effs: [{ type: 'trig', mand: true, label: 'Shuffle all banished cards into the Deck', on: (g, ev, c) => evSummoned(ev, c, ['fusion']),
       res: function* (g) { const bs = allCards(g, 'ban'); for (const x of bs) move(g, x, L.isExtraD(D(x)) ? 'extra' : 'deck', { reason: 'effect' }); if (bs.length) log(g, `${bs.length} banished card${bs.length > 1 ? 's were' : ' was'} shuffled into the Deck.`); } }] },
   // Ported from goat-3.js (Goat keeps that one). Edison: the original ATK, even if it left the GY.
@@ -372,7 +374,7 @@ const S = {
       if (fromGy) { move(g, inGy[0], 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added Polymerization from the GY to the hand.`); }
       else if (inDeck) yield* search(g, p, is('Polymerization'), 'Add Polymerization from your Deck'); } }] },
   // Ritual Summon only (summon rule in f07Rule); also WIND, WATER, FIRE and EARTH while face-up (seen by this file's cards only, see attrsOf).
-  'Elemental Mistress Doriado': { effs: [] },
+  'Elemental Mistress Doriado': { self: { alsoAttr: ['WIND', 'WATER', 'FIRE', 'EARTH'] }, effs: [] },   // pool wave 1, P2a
   'Elemental Recharge': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isEHERO(x)),
     res: function* (g, c, p) { gain(g, p, 1000 * monsOf(g, p).filter(x => faceUp(x) && isEHERO(x)).length); } }] },
   // 1 Tribute is allowed; then it is Level 5 with 1300/900 original stats (set in hub()). Can't be Special Summoned.

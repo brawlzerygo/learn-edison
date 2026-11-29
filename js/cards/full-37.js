@@ -34,9 +34,9 @@ const startCount = c => { c.flags.f37cd = 0; };
  the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation, and sends the
  card to the GY after it resolves. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = o.speed || 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = o.speed || 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -54,9 +54,6 @@ const LOCKS = {
 };
 const lockEff = { type: 'trig', loc: 'any', res: noop, on: (g, ev) => {
   if (!g.f37lock) { g.f37lock = true; addRule(g, (g2, a) => {
-    // Diabolos: no Normal Summon or Set without 2 DARK monsters to Tribute (the engine's Tribute pick can't be limited to DARK)
-    if ((a.type === 'ns' || a.type === 'set') && a.c && a.c.id != null && D(a.c).n === 'Diabolos, King of the Abyss')
-      return monsOf(g2, a.p).filter(m => E.lib.isAttr(m, 'DARK') && !m.flags.noTribute).length < 2;
     if (a.type !== 'ss' || !a.c || a.c.id == null) return false; const d = D(a.c); const f = d && LOCKS[d.n]; return !!f && f(g2, a); }); }
   if (ev.type === 'summon') for (const x of ev.cs) if (x) x.f37proper = true;
   return false; } };
@@ -133,16 +130,7 @@ const isGB = x => /^Gladiator Beast/.test(name(x));
 
 E.addScripts({
   /* ----- Dark ----- */
-  // ENGINE: gain() has no hook. PARTIAL (as full-19.js Bad Reaction to Simochi): while this card is face-up, an LP gain of the
-  // opponent is seen at the next game event, undone, and dealt as damage.
-  'Darklord Nurse Reficule': { effs: [{ type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
-    if (c.zone !== 'm' || !faceUp(c)) { c.flags.f37lp = null; return false; }
-    const o = opp(c.ctrl), P = g.p[o], was = c.flags.f37lp; c.flags.f37lp = { o, lp: P.lp };
-    if (!was || was.o !== o || P.lp <= was.lp || g.f37nurse) return false;
-    const d = P.lp - was.lp; g.f37nurse = true;
-    try { P.lp -= d; log(g, `Darklord Nurse Reficule turned ${PN(g, o)}'s ${d} LP gain into damage.`); damage(g, o, d, { src: c, srcP: c.ctrl }); }
-    finally { g.f37nurse = false; c.flags.f37lp = { o, lp: P.lp }; }
-    return false; } }] },
+  'Darklord Nurse Reficule': { cont: { gainDmg: (g, src, p) => p !== src.ctrl }, effs: [] },
   // "If" (no missed timing); it activates even if this card was also destroyed in that battle.
   'Darknight Parshath': { self: { atk: (g, c) => 100 * g.p[c.ctrl].gy.filter(x => isMon(x) && E.lib.isAttr(x, 'DARK')).length },
     effs: [{ type: 'trig', loc: 'any', label: 'Banish a DARK: draw 1 card',
@@ -257,7 +245,9 @@ E.addScripts({
   // PARTIAL: the 3000 damage when it leaves the field is a chain link (the ruling says no chain).
   'Destructive Draw': { effs: [actNoop,
     { type: 'trig', loc: 'st', mand: true, label: 'Draw 1 more card',
-      on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && ev.to === 'hand' && g.phase === 'draw' && ev.c.owner === g.tp && g.p[g.tp].hand.length === 1 && c.flags.f37ddr !== g.turnNo && (c.flags.f37ddr = g.turnNo, true),
+      // no cards in hand as the Draw Phase began: a hand discarded before the draw doesn't count (ruling 4; pool wave 1, P2a)
+      on: (g, ev, c) => { if (ev.type === 'move' && ev.from === 'hand' && g.phase === 'draw' && ev.c.owner === g.tp) { c.flags.f37left = g.turnNo; return false; }
+        return ev.type === 'move' && ev.reason === 'draw' && ev.to === 'hand' && g.phase === 'draw' && ev.c.owner === g.tp && g.p[g.tp].hand.length === 1 && c.flags.f37left !== g.turnNo && c.flags.f37ddr !== g.turnNo && (c.flags.f37ddr = g.turnNo, true); },
       res: function* (g, c, p, L2) { const q = L2.ev.c.owner; if (g.p[q].deck.length && (yield* yn(g, q, 'Destructive Draw: draw 1 more card?'))) draw(g, q, 1); } },
     { type: 'trig', loc: 'st', mand: true, label: 'Lose 700 LP', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; const n = Math.min(700, g.p[p].lp); g.p[p].lp -= n; log(g, `${PN(g, p)} lost ${n} LP.`); if (g.p[p].lp <= 0) { g.p[p].lp = 0; winDuel(g, opp(p), `${PN(g, p)} hit 0 LP`); } } },
@@ -281,10 +271,9 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster with an A-Counter?', fieldMons(g).filter(m => faceUp(m) && ctr(m, 'A') > 0), 1, 1, 'bad'); },
     burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || ctr(t, 'A') < 1) return; if (destroy(g, [t], { by: p, src: c }).length) { damage(g, opp(p), 1000, { src: c, srcP: p }); damage(g, p, 1000, { src: c, srcP: p }); } } }] },
   'Dharc the Dark Charmer': E.lib.charmer('DARK', false),
-  // ENGINE: no per-summon Tribute check: it needs 2 DARK monsters to be offered, but the Tribute pick itself isn't limited to DARK; no hook for "can't be Tributed by card
-  // effects". PARTIAL: the engine has no window before the normal draw, so the look happens at the end of your own turn
+  // ENGINE: no hook for "can't be Tributed by card effects". PARTIAL: the engine has no window before the normal draw, so the look happens at the end of your own turn
   // (the same top card the opponent draws next), once per turn.
-  'Diabolos, King of the Abyss': { effs: [lockEff,
+  'Diabolos, King of the Abyss': { self: { tribOk: (g, c, t) => E.lib.isAttr(t, 'DARK') }, effs: [lockEff,
     { type: 'trig', opt: true, label: 'Look at the top card of their Deck',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
       cond: (g, c, p) => g.p[opp(p)].deck.length > 0,
@@ -362,12 +351,14 @@ E.addScripts({
       res: function* (g, c, p) { destroy(g, summonedBy(g, 'f37shaman', c.u), { by: p }); } }] },
   'Doomkaiser Dragon Assault Mode': { effs: [lockEff,
     { type: 'trig', mand: true, tags: { ss: 1 }, label: 'Special Summon Zombies from the GYs', on: (g, ev, c) => evSummoned(ev, c) && !['normal', 'tribute', 'flip'].includes(ev.how),
-      res: function* (g, c, p) { const xs = allCards(g, 'gy').filter(x => isMon(x) && race(x) === 'Zombie' && !forbid(g, { type: 'ss', c: x, p, how: 'special' })); const n = Math.min(xs.length, L.nFreeM(g, p)); if (!n) return;
-        const ts = yield* pick(g, p, `Special Summon up to ${n} Zombies from the GYs`, xs, 0, n, 'good');
-        for (const t of ts) if (t.zone === 'gy' && freeM(g, p) >= 0 && ss(g, p, t, 'atk', { negate: true })) { t.flags.f37dk = g.turnNo; t.flags.f37dkBy = c.u; } } },
+      // "targets 1 or more monsters in the Graveyard(s)" (archive, EDOPro; pool wave 1, P2a, edison-h08)
+      cond: (g, c, p) => freeM(g, p) >= 0 && allCards(g, 'gy').some(x => isMon(x) && race(x) === 'Zombie' && !forbid(g, { type: 'ss', c: x, p, how: 'special' })),
+      target: function* (g, c, p, L2) { const xs = allCards(g, 'gy').filter(x => isMon(x) && race(x) === 'Zombie' && !forbid(g, { type: 'ss', c: x, p, how: 'special' })); const n = Math.min(xs.length, L.nFreeM(g, p)); if (!n) return;
+        const ts = yield* tgt(g, p, L2, `Special Summon up to ${n} Zombies from the GYs`, xs, 1, n, 'good'); L2.data.at = ts.map(t => t.moved); },
+      res: function* (g, c, p, L2) { (L2.t || []).forEach((t, i) => { if (t.zone === 'gy' && t.moved === L2.data.at[i] && freeM(g, p) >= 0 && ss(g, p, t, 'atk', { negate: true })) t.flags.f37dk = g.turnNo; }); } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the Zombies',
-      noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(m => m.flags.f37dk === g.turnNo && m.flags.f37dkBy === c.u),
-      res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => m.flags.f37dk === g.turnNo && m.flags.f37dkBy === c.u), { by: p }); } },
+      noChain: true, rule: true, on: (g, ev) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(m => m.flags.f37dk === g.turnNo),
+      res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => m.flags.f37dk === g.turnNo), { by: p }); } },
     { type: 'trig', loc: 'any', when: true, tags: { ss: 1 }, label: 'Special Summon Doomkaiser Dragon',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed,
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Doomkaiser Dragon')),

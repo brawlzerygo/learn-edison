@@ -44,9 +44,9 @@ const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, de
 function equipTrap(g, c, t, L2) { if (!onField(c) || !t || !onField(t) || !faceUp(t) || t.zone !== 'm') return false; equip(g, c, t); L2.keep = true; return true; }
 // "When ...": a Set Trap that answers an event with no response window of its own (port of full-17.js's trapTrig).
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // Umi on the field: Umi or A Legendary Ocean face-up, or Maiden of the Aqua face-up while no Field Spell is face-up
@@ -252,13 +252,11 @@ E.addScripts({
   // PARTIAL: done as a trigger that Sets 1 Trap from the hand and lets it be activated this turn (the text has no chain link).
   // Original 2010 text: "When this card is destroyed and sent to the Graveyard, you can activate Trap Cards from your hand
   // during the turn it was destroyed." So: only when destroyed, any number of Traps, no once-per-turn (all later errata).
-  'Makyura the Destructor': { effs: [{ type: 'trig', loc: 'gy', label: 'Ready Traps from the hand',
+  // Destroyed and sent from the Monster Zone to the GY (the 2010 text; Edison). A continuous effect, no chain (site ruling): its owner can activate Traps from the hand for the rest of this turn
+  // (any number; pool wave 1, P2b, edison-h14)
+  'Makyura the Destructor': { effs: [{ type: 'trig', loc: 'gy', mand: true, noChain: true, label: 'Traps from the hand',
     on: (g, ev, c) => fromFieldToGY(ev, c) && ev.from === 'm' && !!ev.destroyed,
-    cond: (g, c, p) => freeST(g, p) >= 0 && g.p[p].hand.some(isTrap),
-    res: function* (g, c, p) { const n = 5 - g.p[p].st.filter(Boolean).length; if (n <= 0) return;
-      const xs = yield* pick(g, p, 'Which Traps do you want to be able to activate this turn?', g.p[p].hand.filter(isTrap), 1, Math.min(n, g.p[p].hand.filter(isTrap).length), 'good');
-      let k = 0; for (const x of xs) { if (freeST(g, p) < 0) break; move(g, x, 'st', { ctrl: p, pos: 'set', reason: 'set' }); x.turnIn = g.turnNo - 1; k++; }
-      if (k) log(g, `${PN(g, p)} Set ${k === 1 ? 'a Trap' : k + ' Traps'} from the hand. They can be activated this turn.`); } }] },
+    res: function* (g, c) { (g.handTraps || (g.handTraps = []))[c.owner] = g.turnNo; log(g, `${PN(g, c.owner)} can activate Trap Cards from the hand this turn.`); } }] },
   'Man-Thro\' Tro\'': { effs: [{ type: 'ign', label: 'Tribute a Normal Monster: 800 damage',
     tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => D(x).k === 'normal'),
     cost: function* (g, c, p) { yield* tributeCost(g, p, 'Tribute 1 Normal Monster', x => D(x).k === 'normal'); },
@@ -266,8 +264,8 @@ E.addScripts({
   'Manga Ryu-Ran': toon(2),
   'Manticore of Darkness': { effs: [
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.to === 'gy') c.f24mant = g.turnNo; return false; } },
-    { type: 'trig', loc: 'gy', tags: { ss: 1 }, label: 'Send a Beast: Special Summon it',
-      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.f24mant === g.turnNo,
+    { type: 'trig', loc: 'gy', handLimitOk: true, tags: { ss: 1 }, label: 'Send a Beast: Special Summon it',
+      on: (g, ev, c) => (ev.type === 'phase' && ev.ph === 'end' && c.f24mant === g.turnNo) || (ev.type === 'move' && ev.c === c && ev.to === 'gy' && g.phase === 'end'),
       cond: (g, c, p) => freeM(g, p) >= 0 && [...g.p[p].hand, ...monsOf(g, p)].some(x => isMon(x) && D(x).k !== 'token' && ['Beast', 'Beast-Warrior', 'Winged Beast'].includes(race(x))),
       cost: function* (g, c, p) { const cs = [...g.p[p].hand, ...monsOf(g, p)].filter(x => isMon(x) && D(x).k !== 'token' && ['Beast', 'Beast-Warrior', 'Winged Beast'].includes(race(x)));
         const [x] = yield* pick(g, p, 'Send which Beast, Beast-Warrior or Winged Beast to the GY?', cs, 1, 1, 'cost'); if (!x) return; const nm = x.zone === 'm' ? shownName(x) : name(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${nm} to the GY.`); },

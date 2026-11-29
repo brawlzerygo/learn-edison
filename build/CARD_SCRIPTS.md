@@ -174,3 +174,32 @@ From `learn-edison/`:
 - "Goat already has a goat-only script": read it, and port it as the shared script, adjusted to the Edison text and rulings.
 - Every card gets an entry, nothing left out: an exact script, or the closest version marked `// PARTIAL: what differs`. A card no rule can make work yet still gets its summon rules right and `// ENGINE:` for the gap. Never edit `js/engine.js` or other card files; list engine gaps in your report.
 - Tests, from `learn-edison/`: `node build/test_cards.js js/cards/full-NN.js 12` (no crashes, no stuck games; check every "ok?"), a scenario file `build/test_full-NN.js` (copy the helpers from `build/test_batch-7.js`) with a check for every card whose effect is more than a stat line or a simple search/destroy, and finally `node build/test_engine.js 200 all` and `node build/test_goat.js 200 all` (0 crashes, 0 stuck).
+
+## Hooks added in pool wave 1, P2a (2026-11-28)
+- `cont.tribStandIn(g, src, c, p, need)`: src may be Tributed instead of all of a face-up Tribute Summon's monsters (Ancient Gear Castle).
+- `cont.gainDmg(g, src, p, n)`: player p's LP gain is damage instead (Bad Reaction to Simochi, Darklord Nurse Reficule).
+- `cont.bpLock(g, src, p)`: p can't enter the Battle Phase while it applies.
+- `cont.setCtrl` may return a list of `{ t, p, at }` (Alien Hypno).
+- `forbid({ type: 'setByEffect', p, c })` / `E.lib.canSetBy`: Sets by effects (Dark Simorgh).
+- Script `tempKeep: [flag]`: flags kept over a temporary banish (`banishTemp`). Mod `whileEq: { u, mv }`: only while that card stays equipped.
+- `self.alsoAttr` may be a list.
+
+## Hooks added in pool wave 1, P2b (2026-11-28)
+- `self.tribOk(g, c, t)`: may t be Tributed for c's Normal Summon or Set ("the Tribute must be DARK").
+- `cont.monCap(g, src, p)`: the most monsters p may have; a Synchro or contact Fusion counts its own materials (Kaiser Colosseum).
+- `cont.lockZones` may return a list of `{ p, zs }` (Ground Collapse locks either side).
+- `self.equipReq(m)`: any face-up equip (not only Equip Spells) is destroyed when m stops meeting it (Plant Food Chain).
+- `self.battleAsEffect`: this monster's battle damage to the opponent is effect damage (Gravekeeper's Vassal).
+- `self.grant` flag `noAttackTargetSet`: a face-down monster can't be selected as an attack target.
+- Trigger-modeled Traps use `E.lib.trapLive(g, c)` / `E.lib.trapFlip(g, c)`, so `g.handTraps[p] = turn` (Makyura) lets them activate from the hand.
+- `E.lib.cardActsSince(g, p, since)`: p's Spell/Trap Card activations this turn after clock `since` (`E.lib.upT(card)`).
+- A `faceDown` event `{ c, from }` when a face-up monster is turned face-down; `eff.handLimitOk` lets an optional trigger activate after the hand-size discard.
+
+
+## Hooks added in pool wave 1, P2c (2026-11-28)
+- `addRule(g, fn, { sbOf: p })`: the rule ends when p's next Standby Phase starts (Ritual Buster).
+- `E.lib.origStat(g, c, 'atk'|'def')`: the original value after "switch" and "becomes" effects (Reverse Trap).
+- `cont.dmgGain(g, src, p)`: effect damage to p would be a LP gain (Rainbow Life, Prime Material Dragon); `E.lib.dmgBecomesGain(g, p)`, and `E.lib.damagesPlayer(g, link, p)` for "damage to your LP" responses.
+- `forbid({ type: 'costUse', c, p })`: c in the hand can't pay a cost (Vicious Claw); cost picks leave it out.
+- `replaceAsk.once`: one question covers every card of the same destruction (Telekinetic Shocker).
+- `script.boundEquip`: an Equip bound to the monster it summoned or took; Tailor of the Fickle can't move it.

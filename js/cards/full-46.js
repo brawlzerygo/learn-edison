@@ -124,9 +124,9 @@ function contactProc(names) {
  is Set (and wasn't Set this turn). It turns face-up, counts as a Trap Card activation at Spell Speed 2 and goes to the GY
  after it resolves (port of classic-5.js trapTrig). ENGINE: no response window after battle damage. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -145,6 +145,17 @@ function tunerSets(g, p, n, k) {
 }
 const varietyOk = (g, p, x) => faceUp(x) && D(x).k === 'synchro' && tunerSets(g, p, lv(x), nFreeM(g, p) + 1).length > 0;
 
+/* "During the turn this card is returned to your hand, you can't use "Vicious Claw" from your hand": that player can't activate, Set or pay
+ a cost with any Vicious Claw in their hand (rulings 5 and 7: the opponent who takes one can use it; pool wave 1, P2c, edison-h23) */
+function lockClaws(g, q) {
+  const T = g.turnNo, claw = (g2, x) => g2.p[q].hand.includes(x) && name(x) === 'Vicious Claw';
+  addRule(g, (g2, a) => { if (g2.turnNo !== T || a.p !== q || !a.c) return false;
+    if ((a.type === 'activate' || a.type === 'setST' || a.type === 'costUse') && claw(g2, a.c)) return true;
+    // a discard cost with nothing but locked Claws to pay it with
+    if (a.type !== 'activate' || !a.eff || !a.eff.discardCost) return false;
+    const h = g2.p[q].hand.filter(x => x !== a.c); return h.length > 0 && h.every(x => claw(g2, x)); }, { end: T });
+  log(g, `${PN(g, q)} can't use Vicious Claw from the hand this turn.`);
+}
 E.addScripts({
   /* ----- V ----- */
   // PARTIAL: the ② effects resolve as part of the Special Summon (no new chain), each target is picked as it resolves, and the
@@ -171,7 +182,8 @@ E.addScripts({
   'Vanity\'s Call': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => g.chain.length >= 3 && g.p[p].lp > 1,
     cost: function* (g, c, p) { pay(g, p, Math.floor(g.p[p].lp / 2)); },
-    res: function* (g, c, p) { for (const L2 of g.chain.slice()) if (L2.c !== c && !L2.negated) { L2.negBy = p; negate(g, L2, true); } } }] },
+    // only activations that can be negated: not the effect of a face-up Spell/Trap (site ruling: Stumbling; pool wave 1, P2c, edison-h23)
+    res: function* (g, c, p) { for (const L2 of g.chain.slice()) if (L2.c !== c && !L2.negated && !(E.lib.isST(L2.c) && !L2.cardAct)) { L2.negBy = p; negate(g, L2, true); } } }] },
   'Vanity\'s Ruler': { cont: { forbid: (g, src, a) => a.type === 'ss' && a.p !== src.ctrl },
     effs: [lockInstall] },
   // Negates an inherent summon (Normal, Flip, Synchro, a summon by a card's own rule) with no chain going.
@@ -242,11 +254,12 @@ E.addScripts({
       { type: 'trig', loc: 'hand', mand: true, tags: { destroy: 1 }, label: 'Destroy a monster, 600 damage, Evil Token',
         noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'hand' && !!c.f46claw,
         burn: true, res: function* (g, c) {
-          const r = c.f46claw; c.f46claw = null; if (!r) return; const p = r.p, u = c.u, owner = c.owner;
-          addRule(g, (g2, a) => (a.type === 'activate' || a.type === 'setST') && a.c && a.c.u === u, { end: g.turnNo });
-          log(g, `${PN(g, owner)} can't use that Vicious Claw from the hand this turn.`);
-          const cs = fieldMons(g).filter(x => x.u !== r.other);
-          if (cs.length) { const [t] = yield* pick(g, p, 'Destroy which monster?', cs, 1, 1, 'bad'); if (t && destroy(g, [t], { by: p, src: c }).length) damage(g, opp(p), 600, { src: c, srcP: p }); }
+          const r = c.f46claw; c.f46claw = null; if (!r) return; const p = r.p;
+          lockClaws(g, c.owner);
+          const cs = fieldMons(g).filter(x => x.u !== r.other); if (!cs.length) return;
+          const [t] = yield* pick(g, p, 'Destroy which monster?', cs, 1, 1, 'bad'); if (!t || !destroy(g, [t], { by: p, src: c }).length) return;
+          // the 600 damage, and only after it the Evil Token (EDOPro; pool wave 1, P2c, edison-h23)
+          damage(g, opp(p), 600, { src: c, srcP: p });
           tokens(g, opp(p), { n: 'Evil Token', a: 'DARK', r: 'Fiend', lv: 7, atk: 2500, def: 2500 }, 1, 'atk'); } }] },
   'Victoria': {
     cont: { grant: (g, src, m, flag) => flag === 'noAttackTarget' && m !== src && m.ctrl === src.ctrl && m.zone === 'm' && faceUp(m) && race(m) === 'Fairy' },
@@ -378,13 +391,18 @@ E.addScripts({
     on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
     res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'activate' && a.p === o && a.c && isST(a.c) && a.cardAct, { end: g.turnNo }); log(g, `${PN(g, o)} can't activate Spell or Trap Cards this turn.`); } }] },
   // PARTIAL: its tie works both ways through link() (either one leaving the field destroys the other).
-  'Wicked Rebirth': { effs: [{ type: 'act', tags: { ss: 1 },
+  // the negation and the attack lock are this card's effects while it is on the field (ruling 2: Royal Decree gives both back; a Tributed
+  // monster isn't linked any more, ruling 3; pool wave 1, P2c, edison-h23)
+  'Wicked Rebirth': { cont: {
+      negates: (g, src, x) => !!src.linkTo && src.linkTo === x.u && x.zone === 'm',
+      forbid: (g, src, a) => a.type === 'attack' && !!a.c && src.linkTo === a.c.u && src.flags.f46wr === g.turnNo },
+    effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => E.lib.canPay(g, p, 800, c) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => D(x).k === 'synchro'),
     cost: function* (g, c, p) { pay(g, p, 800); },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Synchro Monster from your GY?', g.p[p].gy.filter(x => D(x).k === 'synchro'), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0];
-      if (!t || t.zone !== 'gy' || !onField(c) || !ss(g, p, t, 'atk', { negate: true })) { if (onField(c)) move(g, c, 'gy', { reason: 'rule' }); return; }
-      link(g, c, t); const u = t.u; addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.u === u, { end: g.turnNo }); log(g, `${name(t)}'s effects are negated and it can't attack this turn.`); } }] },
+      if (!t || t.zone !== 'gy' || !onField(c) || !ss(g, p, t, 'atk')) { if (onField(c)) move(g, c, 'gy', { reason: 'rule' }); return; }
+      link(g, c, t); c.flags.f46wr = g.turnNo; log(g, `${name(t)}'s effects are negated and it can't attack this turn.`); } }] },
   // The 2 monsters are held on the card (c.f46dud). PARTIAL: its destructions use a chain link.
   'Widespread Dud': { effs: [{ type: 'act', cond: g => fieldMons(g).filter(x => x.pos === 'atk' && faceUp(x)).length >= 2,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select 2 Attack Position monsters', fieldMons(g).filter(x => x.pos === 'atk' && faceUp(x)), 2, 2, 'bad'); },
@@ -499,8 +517,8 @@ E.addScripts({
       cost: function* (g, c, p, grp) { const cs = E.lib.tribPool(g, p, { known: true }).filter(x => name(x) === 'Eva Token'); const [x] = cs.length > 1 ? yield* pick(g, p, 'Tribute which Eva Token?', cs, 1, 1, 'cost') : cs; if (x) { move(g, x, 'gy', { reason: 'cost', by: p, group: grp }); log(g, `${PN(g, p)} Tributed an Eva Token.`); } } },
     effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: 'Special Summon an Eva Token',
       on: (g, ev, c) => ev.type === 'move' && ev.to === 'ban' && ev.wasField && ev.prevCtrl !== c.owner && !!ev.snap && ev.snap.mon,
-      cond: (g, c, p) => freeM(g, p) >= 0,
-      res: function* (g, c, p) { if (c.zone === 'gy') tokens(g, p, { n: 'Eva Token', a: 'DARK', r: 'Fiend', lv: 2, atk: 500, def: 500 }, 1, 'atk'); } }] },
+      // it activates with full zones too, and still summons after Zeta leaves the GY (rulings 3 and 5; pool wave 1, P2c, edison-h24)
+      res: function* (g, c, p) { tokens(g, p, { n: 'Eva Token', a: 'DARK', r: 'Fiend', lv: 2, atk: 500, def: 500 }, 1, 'atk'); } }] },
   'Zombie Mammoth': { effs: [
     selfDestroyIf((g, c) => !g.p[c.ctrl].gy.some(x => isMon(x) && race(x) === 'Zombie'), 'Destroyed with no Zombie in the GY'),
     // a face-up Zombie Mammoth destroyed by a card effect (not by battle: ruling)

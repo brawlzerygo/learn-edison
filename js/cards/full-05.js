@@ -17,7 +17,7 @@ const isNormalSpell = c => isSpell(c) && D(c).sub === 'Normal';
 const darkMon = c => isMon(c) && E.lib.isAttr(c, 'DARK');
 // negate an effect (not the activation) of a chain link, optionally destroying the card
 function negLink(g, T, p, destroyIt) { if (!T || T.negated) return; T.negated = true; T.negBy = p; log(g, `${name(T.c)}'s effect was negated.`); if (destroyIt && onField(T.c)) destroy(g, [T.c], { by: p }); }
-function* discardPick(g, p, n, text, not) { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return []; const xs = yield* pick(g, p, text, h, Math.min(n, h.length), Math.min(n, h.length), 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'discard', by: p }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')}.`); return xs; }
+function* discardPick(g, p, n, text, not) { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return []; const xs = yield* pick(g, p, text, h, Math.min(n, h.length), Math.min(n, h.length), 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'discard', by: g.resolvingL && !g.inCost ? g.resolvingL.p : p }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')}.`); return xs; }
 function randomDiscard(g, p, by) { const h = g.p[p].hand; if (!h.length) return null; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard', by }); log(g, `${PN(g, p)} discarded ${name(x)} at random.`); return x; }
 const fromHandDeck = (g, p, n) => [...g.p[p].hand, ...g.p[p].deck].filter(x => named(x, n));
 function* ssFromHandDeck(g, p, n, text) { const cs = fromHandDeck(g, p, n); if (!cs.length || freeM(g, p) < 0) return null; const [x] = yield* pick(g, p, text, cs, 1, 1, 'good'); if (!x) return null; const fromDeck = x.zone === 'deck'; const ok = ss(g, p, x); if (fromDeck) shuffleDeck(g, p); return ok ? x : null; }
@@ -94,7 +94,7 @@ const spellCounterAny = { type: 'trig', res: function* () {}, on: (g, ev, c) => 
 
 const DSC = ['Don Zaloog', 'Dark Scorpion - Cliff the Trap Remover', 'Dark Scorpion - Chick the Yellow', 'Dark Scorpion - Gorg the Strong', 'Dark Scorpion - Meanae the Thorn'];
 const lucius = (next, flag) => ({ type: 'trig', opt: true, tags: { ss: 1 }, label: `Send it: summon ${next}`,
-  on: (g2, ev, c2) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c2.ctrl && c2.flags[flag] != null && g2.turnNo - c2.flags[flag] === 2,
+  on: (g2, ev, c2) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c2.ctrl && c2.flags[flag] != null && g2.turnNo > c2.flags[flag] && g2.turnNo - c2.flags[flag] <= 2,
   cond: (g2, c2, p2) => fromHandDeck(g2, p2, next).length > 0,
   cost: function* (g2, c2) { move(g2, c2, 'gy', { reason: 'cost' }); log(g2, `${name(c2)} was sent to the GY.`); },
   res: function* (g2, c2, p2) { const x = yield* ssFromHandDeck(g2, p2, next, `Special Summon ${next} from your hand or Deck`); if (x) x.flags.lucFrom = D(c2).n; } });
@@ -225,10 +225,13 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which card?', allField(g), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } }] },
   // Original 2004/2010 text: no once-per-turn on the End Phase Spell return (added by later errata).
+  // "You can only use this effect of Dark Magician of Chaos once per turn" (card text, site ruling 5: only one in the End Phase; the site's
+  // other bullets describe a summon trigger, so EDOPro decides: pool wave 1, P2a, edison-h06)
   'Dark Magician of Chaos': { effs: [
     { type: 'trig', label: 'Add a Spell from the GY',
       on: (g, ev, c) => { if (evSummoned(ev, c) && ev.how !== 'flip') { c.flags.dmoc = g.turnNo; c.flags.banishOnLeave = true; } if (ev.type === 'flip' && ev.c === c) c.flags.banishOnLeave = true; return ev.type === 'phase' && ev.ph === 'end' && c.flags.dmoc === g.turnNo; },
-      cond: (g, c, p) => g.p[p].gy.some(isSpell),
+      cond: (g, c, p) => g.p[p].gy.some(isSpell) && !(g.dmocTurn && g.dmocTurn[p] === g.turnNo),
+      after: (g, c, p) => { (g.dmocTurn || (g.dmocTurn = {}))[p != null ? p : c.ctrl] = g.turnNo; },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Spell from your GY to your hand?', g.p[p].gy.filter(isSpell), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); } } },
     // "If this card destroys an opponent's monster by battle, after damage calculation: Banish that opponent's monster" (Edison text): banished
@@ -307,8 +310,8 @@ E.addScripts({
     on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.src === c && ev.p !== c.ctrl,
     res: function* (g, c, p) { const o = opp(p); const cs = g.p[o].deck.filter(isSpell); if (!cs.length) { shuffleDeck(g, o); return; }
       const [x] = yield* pick(g, o, 'Send a Spell from your Deck to the GY', cs, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, o)} sent ${name(x)} from the Deck to the GY.`); } shuffleDeck(g, o); } }] },
-  'Dark Simorgh': { self: { alsoAttr: 'WIND' },   // ④ "also WIND" (the engine's attrs(), 2026-11-28 audit, E4b). Setting by a card effect isn't blocked.
-    cont: { forbid: (g, src, a) => (a.type === 'set' || a.type === 'setST') && a.p !== src.ctrl },
+  'Dark Simorgh': { self: { alsoAttr: 'WIND' },   // ④ "also WIND" (the engine's attrs(), 2026-11-28 audit, E4b). ③ covers Sets by effects (canSetBy; pool wave 1, P2a)
+    cont: { forbid: (g, src, a) => (a.type === 'set' || a.type === 'setST' || a.type === 'setByEffect') && a.p !== src.ctrl },
     effs: [
       { type: 'ign', loc: 'hand', tags: { ss: 1 }, label: 'Banish a DARK and a WIND from the GY: summon',
         cond: (g, c, p) => c.zone === 'hand' && freeM(g, p) >= 0 && g.p[p].gy.some(darkMon) && g.p[p].gy.some(x => isMon(x) && E.lib.isAttr(x, 'WIND')),
@@ -472,6 +475,6 @@ E.addScripts({
       if (g.aw && g.aw.a === L2.data.a) stopAttack(g); log(g, 'The attack was negated.');
       const cs = monsOf(g, opp(p)).filter(m => faceUp(m) && m !== L2.data.a); if (!cs.length) return;
       const [n] = yield* pick(g, p, 'Which of their monsters attacks instead?', cs, 1, 1, 'bad'); if (!n) return;
-      toAtk(g, n); n.attacks++; miniBattle(g, n, L2.data.t && onField(L2.data.t) ? L2.data.t : null); } }] },
+      toAtk(g, n); miniBattle(g, n, L2.data.t && onField(L2.data.t) ? L2.data.t : null); } }] },
 });
 })();

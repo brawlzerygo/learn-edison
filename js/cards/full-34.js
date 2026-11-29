@@ -327,6 +327,9 @@ E.addScripts({
   'Volcanic Doomfire': {
     proc: { label: 'Special Summon (send Tri-Blaze Accelerator)', cond: (g, c, p) => stOf(g, p).some(x => faceUp(x) && named(x, 'Tri-Blaze Accelerator')) && markProc(g, c),
       cost: function* (g, c, p, grp) { const x = stOf(g, p).find(y => faceUp(y) && named(y, 'Tri-Blaze Accelerator')); if (x) { move(g, x, 'gy', { reason: 'cost', by: p, group: grp }); log(g, `${PN(g, p)} sent Tri-Blaze Accelerator to the GY.`); } c.f34nomi = true; } },
+    // "During your opponent's Battle Phase, your opponent must attack this monster with any Attack Position monsters they control"
+    // (pool wave 1, P2c, edison-h23)
+    cont: { grant: (g, src, c, flag) => g.tp !== src.ctrl && g.phase === 'battle' && ((flag === 'noAttackTarget' && c !== src && c.ctrl === src.ctrl) || (flag === 'mustAttack' && c.ctrl !== src.ctrl && c.zone === 'm' && c.pos === 'atk')) },
     effs: [REC, { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy all their monsters: 500 each', on: (g, ev, c) => battleKill(ev, c),
       burn: true, res: function* (g, c, p) { const xs = destroy(g, monsOf(g, opp(p)), { by: p }); if (xs.length) damage(g, opp(p), 500 * xs.length, { src: c, srcP: p }); } }] },
   'Volcanic Eruption': { effs: [{ type: 'act', tags: { destroy: 1 },

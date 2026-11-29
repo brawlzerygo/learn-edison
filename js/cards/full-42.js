@@ -32,27 +32,16 @@ const equipAct = (filter = () => true, text = 'Equip to which face-up monster?',
   res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && filter(t) && (!mine || t.ctrl === p) && onField(c) && equip(g, c, t) && after) after(g, c, t); } });
 // "Cyber Dragon" (same as full-04.js): Proto-Cyber Dragon counts while on the field.
 const cyberDragon = x => named(x, 'Cyber Dragon') || name(x) === 'Cyber Dragon' || (named(x, 'Proto-Cyber Dragon') && onField(x));
-// "by a card effect" spell activations (same as full-15.js): a Normal or Quick-Play Spell as it goes to the GY after resolving,
-// a Continuous, Equip or Field Spell as it is activated from the hand. Returns the player who activated it, or -1.
-// PARTIAL: a Set Continuous, Equip or Field Spell flipped face-up to activate is not seen (no engine event).
-const STAYS = ['Continuous', 'Equip', 'Field'];
 const gem = x => isMon(x) && (/Gemini/.test(D(x).ab || '') || isGemini(x));
-function spellActBy(ev) {
-  if (ev.type !== 'move' || !isSpell(ev.c)) return -1;
-  const stays = STAYS.includes(D(ev.c).sub);
-  if (!stays && ev.from === 'st' && ev.to === 'gy' && ev.reason === 'rule') return ev.prevCtrl;
-  if (stays && ev.from === 'hand' && ev.reason === 'activate') return ev.c.ctrl;
-  return -1;
-}
 
 /* A Trap that answers a moment with no response window in the engine (same as full-26.js): a trigger that only fires while
  the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation at Spell Speed 2,
  and sends the card to the GY after it resolves.
  ENGINE: no response window after a monster is destroyed by battle (Option Hunter). */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -174,6 +163,7 @@ function rallisBack(g, c) {
 // "can't be Synchro Material" hook.
 const isEI = x => isMon(x) && /^Earthbound Immortal/.test(D(x).n);
 
+const parryGB = h => isMon(h) && /Gladiator Beast/.test(D(h).n);
 E.addScripts({
   /* ----- O ----- */
   'Obelisk the Tormentor': { cont: godLock,
@@ -183,8 +173,8 @@ E.addScripts({
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!c.summonType && !['normal', 'tribute'].includes(c.summonType),
         res: function* (g, c) { if (onField(c)) { move(g, c, 'gy', { reason: 'effect' }); log(g, `${name(c)} was sent to the GY.`); } } },
       { type: 'ign', tags: { destroy: 1 }, label: 'Tribute 2: destroy their monsters',
-        cond: (g, c, p) => monsOf(g, p).filter(x => x !== c && !E.lib.noTribCost(x)).length >= 2 && monsOf(g, opp(p)).length > 0,
-        cost: function* (g, c, p) { yield* tributeN(g, p, 2, 'Tribute 2 monsters', c); },
+        tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).length >= 2 && monsOf(g, opp(p)).length > 0,   // itself too (site ruling)
+        cost: function* (g, c, p) { yield* tributeN(g, p, 2, 'Tribute 2 monsters'); },
         after: (g, c) => { c.flags.obeliskUsed = g.turnNo; },
         res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p, src: c }); } }] },
   // The ATK of the monster it battles, as it is during damage calculation.
@@ -307,7 +297,7 @@ E.addScripts({
       if (!monsOf(g, p).some(m => faceUp(m) && lv(m) >= 7 && m.summonType === 'tribute')) return false;
       return (spellTrapAct(T) && isTrap(T.c)) || (isMon(T.c) && T.eff.type !== 'act'); },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
-    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, false); if (onField(T.c) || ['hand', 'gy'].includes(T.c.zone)) { if (onField(T.c)) destroy(g, [T.c], { by: p }); else { move(g, T.c, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, `${name(T.c)} was destroyed.`); } } } }] },
+    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true); } }] },
   'Overworked': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: g => fieldMons(g).some(m => faceUp(m) && atk(g, m) > origAtk(m)),
     res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => faceUp(m) && atk(g, m) > origAtk(m)), { by: p }); } }] },
@@ -345,10 +335,10 @@ E.addScripts({
   'Parasitic Ticky': { self: { atk: (g, c) => 500 * fieldMons(g).filter(x => D(x).k === 'token').length, def: (g, c) => 500 * fieldMons(g).filter(x => D(x).k === 'token').length } },
   // The Gladiator Beast goes back to the Deck as part of the effect (not a cost).
   'Parry': { effs: [{ type: 'act',
-    cond: (g, c, p, x) => spellTrapAct(x.top) && isTrap(x.top.c) && !x.top.negated && g.p[p].hand.some(h => /Gladiator Beast/.test(D(h).n)),
+    cond: (g, c, p, x) => spellTrapAct(x.top) && isTrap(x.top.c) && !x.top.negated && g.p[p].hand.some(parryGB),
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) {
-      const hs = g.p[p].hand.filter(h => /Gladiator Beast/.test(D(h).n));
+      const hs = g.p[p].hand.filter(parryGB); if (!hs.length) return;
       const [x] = yield* pick(g, p, 'Return which Gladiator Beast card to the Deck?', hs, 1, 1, 'cost');
       if (x) { move(g, x, 'deck', { reason: 'effect' }); log(g, `${PN(g, p)} showed and returned ${D(x).n} to the Deck.`); }
       const T = L2.data.L; T.negBy = p; negate(g, T, true); } }] },
@@ -369,12 +359,11 @@ E.addScripts({
     cost: function* (g, c, p) { const h = g.p[p].hand.slice(); for (const x of h) move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent the whole hand to the GY.`); },
     res: function* (g, c, p) { if (!E.lib.canTokens(g, p, 3, { n: 'Phantasmal Martyr Token', a: 'DARK', r: 'Fiend', lv: 1, atk: 0, def: 0 })) return; tokens(g, p, { n: 'Phantasmal Martyr Token', a: 'DARK', r: 'Fiend', lv: 1, atk: 0, def: 0 }, 3, 'atk'); } }] },
   'Phoenix Gearfried': { effs: [
-    { type: 'trig', tags: { ss: 1 }, label: 'Special Summon a Gemini from your GY',
-      on: (g, ev, c) => !!c.flags.gemini && spellActBy(ev) === opp(c.ctrl),
-      cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => gem(x) && canSS(g, p, x)),
+    { type: 'quick', gemini: true, tags: { ss: 1 }, label: 'Special Summon a Gemini from your GY',
+      cond: (g, c, p, x) => !!x.top && x.top.cardAct && isSpell(x.top.c) && x.top.p !== p && freeM(g, p) >= 0 && g.p[p].gy.some(x => gem(x) && canSS(g, p, x)),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Gemini monster from your GY?', g.p[p].gy.filter(x => gem(x) && canSS(g, p, x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk'); } },
-    { type: 'quick', gemini: true, label: 'Send an Equip Card: negate',
+    { type: 'quick', gemini: true, ds: true, sameChain: true, label: 'Send an Equip Card: negate',   // rulings 4 and 6
       cond: (g, c, p, x) => { const T = x.top; return !!T && !T.negated && spellTrapAct(T) && (T.t || []).some(t => t && isMon(t) && t.zone === 'm') && stOf(g, p).some(e => faceUp(e) && !!e.equipTo); },
       cost: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; const [e] = yield* pick(g, p, 'Send which face-up Equip Card to the GY?', stOf(g, p).filter(e => faceUp(e) && !!e.equipTo), 1, 1, 'cost'); if (e) { move(g, e, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${D(e).n} to the GY.`); } },
       res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true); } }] },
@@ -406,19 +395,19 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.f42wolf === g.turnNo,
       res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
   // A Normal Trap that stays on the field as an Equip Card.
-  'Plant Food Chain': {
+  'Plant Food Chain': { self: { equipReq: m => race(m) === 'Plant' },
     cont: { atk: (g, src, m) => src.flags.f42pfc && src.equipTo === m.u ? 500 : 0 },
     effs: [{ type: 'act',
       cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && race(m) === 'Plant'),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip to which face-up Plant?', monsOf(g, p).filter(m => faceUp(m) && race(m) === 'Plant'), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && race(t) === 'Plant' && t.ctrl === p && onField(c) && equip(g, c, t)) { c.flags.f42pfc = true; L2.keep = true; g.seq++; } } },
     { type: 'trig', loc: 'gy', tags: { ss: 1 }, label: 'Special Summon a Plant from your GY',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.from === 'st' && ev.destroyed && !ev.battle && !!ev.snap && !!ev.snap.flags && !!ev.snap.flags.f42pfc,
+      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.from === 'st' && ev.destroyed && !ev.battle && !ev.rule && !!ev.snap && !!ev.snap.flags && !!ev.snap.flags.f42pfc,
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => isMon(x) && race(x) === 'Plant' && canSS(g, p, x)),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Plant from your GY?', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Plant' && canSS(g, p, x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
   'Pollinosis': { effs: [{ type: 'act', negSummon: true,
-    cond: (g, c, p, x) => monsOf(g, p).some(m => race(m) === 'Plant' && !E.lib.noTribCost(m)) &&
+    cond: (g, c, p, x) => E.lib.tribPool(g, p, { known: true }).some(m => race(m) === 'Plant' && !E.lib.noTribCost(m)) &&
       ((!x.top && !!g.attempt && g.attempt.how !== 'flip') || (spellTrapAct(x.top) && !x.top.negated)),
     cost: function* (g, c, p, L2) { L2.data.mode = g.chain.length ? 'link' : 'summon'; L2.data.L = g.chain[g.chain.length - 1];
       const [m] = yield* pick(g, p, 'Tribute a Plant monster', E.lib.tribPool(g, p, { known: true }).filter(m => race(m) === 'Plant' && !E.lib.noTribCost(m)), 1, 1, 'cost');
@@ -515,8 +504,8 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which 2 Batteryman monsters to your hand?', g.p[p].gy.filter(x => isMon(x) && /Batteryman/.test(D(x).n) && lv(x) <= 4), 2, 2, 'good'); },
     res: function* (g, c, p, L2) { const xs = L2.t.filter(x => x.zone === 'gy'); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${PN(g, p)} added ${xs.map(x => D(x).n).join(' and ')} to the hand.`); } }] },
   'Quillbolt Hedgehog': { effs: [{ type: 'ign', loc: 'gy', tags: { ss: 1 }, label: 'Special Summon from the GY',
-    cond: (g, c, p) => freeM(g, p) >= 0 && monsOf(g, p).some(m => faceUp(m) && D(m).tu),
-    res: function* (g, c, p) { if (c.zone === 'gy' && monsOf(g, p).some(m => faceUp(m) && D(m).tu)) ss(g, p, c, 'atk', { banishOnLeave: true }); } }] },
+    cond: (g, c, p) => freeM(g, p) >= 0 && monsOf(g, p).some(m => faceUp(m) && E.lib.isTunerNow(g, m)),
+    res: function* (g, c, p) { if (c.zone === 'gy' && monsOf(g, p).some(m => faceUp(m) && E.lib.isTunerNow(g, m))) ss(g, p, c, 'atk', { banishOnLeave: true }); } }] },
 
   /* ----- R ----- */
   'Rai-Jin': {

@@ -39,6 +39,8 @@ const goblinLock = (more = {}) => ({ ...more,
 // Flint
 const flintOf = (g, m) => stOnField(g).find(x => faceUp(x) && named(x, 'Flint') && x.equipTo === m.u) || null;
 const flintImmune = (g, m) => named(m, 'Flint Lock') && faceUp(m) && !negd(g, m);
+// "This card can only be equipped with 1 Flint" (Flint Lock ruling 2: Flint can't target one that has a Flint)
+const flintRoom = (g, m) => !(flintImmune(g, m) && flintOf(g, m));
 // Gaia Plate: halve during damage calculation (E.lib.dcalc) (the inner stat() call skips this cont, so it halves the rest)
 let HALVING = 0;
 const battling = (g, src, c) => E.lib.dcalc(g) && g.battle && c !== src && ((g.battle.a === src && g.battle.t === c) || (g.battle.t === src && g.battle.a === c));
@@ -114,7 +116,7 @@ E.addScripts({
     { type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Special Summon a Level 5 from your GY',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.to === 'gy',
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => x !== c && isMon(x) && lv(x) === 5),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Level 5 monster?', g.p[p].gy.filter(x => x !== c && isMon(x) && lv(x) === 5), 1, 1, 'good'); },
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Level 5 monster?', g.p[p].gy.filter(x => x !== c && isMon(x) && lv(x) === 5 && E.lib.ssable(g, p, x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk', { negate: true })) { t.flags.ascator = g.turnNo; c.flags.ascTurn = g.turnNo; } } },
     { type: 'trig', loc: 'any', mand: true, label: 'Send the summoned monster to the GY',
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.ascTurn === g.turnNo && fieldMons(g).some(x => x.flags.ascator === g.turnNo),
@@ -151,13 +153,15 @@ E.addScripts({
   'Flint': {
     cont: { atk: (g, src, m) => src.equipTo === m.u && !flintImmune(g, m) ? -300 : 0,
       forbid: (g, src, a) => (a.type === 'pos' || a.type === 'attack') && a.c && src.equipTo === a.c.u && !flintImmune(g, a.c) },
-    effs: [{ ...equipAct(), res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && onField(c) && equip(g, c, t)) c.flags.flintTo = t.u; } },
+    effs: [{ ...equipAct(), cond: g => fieldMons(g).some(m => faceUp(m) && flintRoom(g, m)),
+        target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Flint to which monster?', fieldMons(g).filter(m => faceUp(m) && flintRoom(g, m)), 1, 1, 'bad'); },
+        res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && flintRoom(g, t) && onField(c) && equip(g, c, t)) c.flags.flintTo = t.u; } },
       { type: 'trig', loc: 'gy', mand: true, label: 'Equip Flint to another monster',
         on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy' && ev.reason === 'rule' && ev.snap && ev.snap.flags.flintTo &&
           g.events.some(e => e.type === 'move' && e.c.u === ev.snap.flags.flintTo && e.destroyed && e.group === ev.group),
-        cond: (g, c, p) => freeST(g, p) >= 0 && fieldMons(g).some(faceUp),
-        target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Flint to which monster?', fieldMons(g).filter(faceUp), 1, 1, 'bad'); },
-        res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || c.zone !== 'gy' || freeST(g, p) < 0) return; move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'equip' }); if (equip(g, c, t)) c.flags.flintTo = t.u; } }] },
+        cond: (g, c, p) => freeST(g, p) >= 0 && fieldMons(g).some(m => faceUp(m) && flintRoom(g, m)),
+        target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Flint to which monster?', fieldMons(g).filter(m => faceUp(m) && flintRoom(g, m)), 1, 1, 'bad'); },
+        res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || !flintRoom(g, t) || c.zone !== 'gy' || freeST(g, p) < 0) return; move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'equip' }); if (equip(g, c, t)) c.flags.flintTo = t.u; } }] },
   'Flint Lock': { self: { noBattleDestroy: (g, c) => !!flintOf(g, c) },
     effs: [
       { type: 'ign', opt: true, label: 'Equip a Flint to this card',
@@ -165,9 +169,9 @@ E.addScripts({
         target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip which Flint to Flint Lock?', stOnField(g).filter(x => faceUp(x) && named(x, 'Flint') && x.equipTo), 1, 1, 'good'); },
         res: function* (g, c, p, L2) { const f = live(L2)[0]; if (f && faceUp(f) && onField(c) && faceUp(c) && !flintOf(g, c) && equip(g, f, c)) f.flags.flintTo = c.u; } },
       { type: 'ign', label: 'Move Flint to another monster',
-        cond: (g, c) => !!flintOf(g, c) && fieldMons(g).some(x => x !== c && faceUp(x)),
-        target: function* (g, c, p, L2) { const f = flintOf(g, c); yield* tgt(g, p, L2, 'Equip Flint to which monster?', fieldMons(g).filter(x => x !== c && faceUp(x)), 1, 1, 'bad'); L2.t = [f, ...L2.t]; },
-        res: function* (g, c, p, L2) { const [f, m] = L2.t; if (f && m && onField(f) && f.equipTo === c.u && onField(m) && faceUp(m) && equip(g, f, m)) f.flags.flintTo = m.u; } }] },
+        cond: (g, c) => !!flintOf(g, c) && fieldMons(g).some(x => x !== c && faceUp(x) && flintRoom(g, x)),
+        target: function* (g, c, p, L2) { const f = flintOf(g, c); yield* tgt(g, p, L2, 'Equip Flint to which monster?', fieldMons(g).filter(x => x !== c && faceUp(x) && flintRoom(g, x)), 1, 1, 'bad'); L2.t = [f, ...L2.t]; },
+        res: function* (g, c, p, L2) { const [f, m] = L2.t; if (f && m && onField(f) && f.equipTo === c.u && onField(m) && faceUp(m) && flintRoom(g, m) && equip(g, f, m)) f.flags.flintTo = m.u; } }] },
   'Flint Missile': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(m => flintOf(g, m)),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster equipped with Flint?', fieldMons(g).filter(m => flintOf(g, m)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && flintOf(g, t)) destroy(g, [t], { by: p, src: c });
@@ -195,7 +199,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, false); const fs = g.p[p].extra.filter(x => D(x).k === 'fusion'); if (fs.length) { const x = fs[Math.floor(g.rnd() * fs.length)]; move(g, x, 'gy', { reason: 'effect' }); log(g, `${PN(g, p)} sent ${D(x).n} from the Extra Deck to the GY.`); } } }] },
   // Fusion Material is marked as it goes to the GY (this card watches from wherever it is); old events are a fallback.
-  'Fusion Recovery': (() => { const wasMat = (g, x) => x.flags.fusMat || g.events.some(e => e.type === 'move' && e.c === x && e.reason === 'fusion' && e.to === 'gy');
+  'Fusion Recovery': (() => { const wasMat = (g, x) => !!x.flags.fusMat;   // set by the watcher below; leaving the GY clears it
     const mats = (g, p) => g.p[p].gy.filter(x => isMon(x) && wasMat(g, x)), polys = (g, p) => g.p[p].gy.filter(x => named(x, 'Polymerization'));
     return { effs: [
       { type: 'act', cond: (g, c, p) => mats(g, p).length > 0 && polys(g, p).length > 0,

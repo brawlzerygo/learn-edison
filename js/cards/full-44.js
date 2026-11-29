@@ -61,8 +61,6 @@ const LOCKS = {
   // once properly summoned it may come back from the GY or banished pile (rulings)
   'Supersonic Skull Flame': a => a.c.zone !== 'hand' && !(['gy', 'ban'].includes(a.c.zone) && a.c.f44nomi),
 };
-// Simorgh, Bird of Divinity: enough face-up WIND monsters to Tribute (1 while a face-up Simorgh, Bird of Ancestry lowers the cost)
-const divinityTributes = (g, p) => { const need = allField(g).some(x => x.zone === 'm' && faceUp(x) && named(x, 'Simorgh, Bird of Ancestry') && !negd(g, x)) ? 1 : 2; return monsOf(g, p).filter(x => faceUp(x) && E.lib.isAttr(x, 'WIND')).length >= need; };
 // Sky Scourge Invicil: mark Spell/Trap chain links negated while a face-up Invicil with that effect applies (not GY effects).
 function invicilScan(g) {
   if (!g.chain || !g.chain.length) return;
@@ -79,7 +77,6 @@ const lockInstall = { type: 'trig', loc: 'any', res: noop,
   on: (g, ev, c) => {
     if (!g.f44lock) { g.f44lock = true; addRule(g, (g2, a) => {
       if (!a.c || !a.c.id) return false; const d = D(a.c);
-      if (a.type === 'ns' && d && d.n === 'Simorgh, Bird of Divinity') return !divinityTributes(g2, a.p);
       if (a.type !== 'ss') return false; const f = d && LOCKS[d.n]; return !!f && f(a); }); }
     if (ev.type === 'summon' && ev.cs.includes(c) && c.flags.f44proc) c.f44nomi = true;
     return false; } };
@@ -177,8 +174,11 @@ E.addScripts({
       replaceDestroy: (g, src, m, o) => {
         if (src.equipTo !== m.u || !onField(src) || !faceUp(src)) return false;
         if (o.battle) { const b = m.flags.f44swb && m.flags.f44swb.t === g.turnNo ? m.flags.f44swb : (m.flags.f44swb = { t: g.turnNo, n: 0 }); if (b.n >= 2) return false; b.n++; log(g, `${name(m)} was not destroyed by battle (Silver Wing).`); return true; }
-        if (src.f44used === g.seq) return false; src.f44used = g.seq;
-        E.lib.laterDestroy(g, src, src); log(g, `Silver Wing was destroyed instead of ${name(m)}.`); return true; } },
+        return false; },
+      // a card effect: "you can destroy this card instead", not when both would be destroyed together (ruling 2; pool wave 1, P2c, edison-h19)
+      replaceAsk: { opts: (g, h, m, o) => !o.battle && !o.rule && h.zone === 'st' && onField(h) && faceUp(h) && !E.lib.negd(g, h) && h.equipTo === m.u && !h.flags.f44gone && !(o.batch && o.batch.includes(h)) ? [true] : [],
+        who: (g, h) => h.ctrl, text: (g, h, m) => `Destroy Silver Wing instead of ${name(m)}?`,
+        apply: (g, h, m) => { h.flags.f44gone = true; E.lib.laterDestroy(g, h, h); log(g, `Silver Wing was destroyed instead of ${name(m)}.`); return true; } } },
     effs: [equipAct(m => D(m).k === 'synchro' && race(m) === 'Dragon' && lv(m) >= 8, 'Equip to which Level 8 or higher Dragon Synchro Monster?')] },
   // Both players' WIND monsters need 1 less Tribute while it is face-up. Treated as a Normal Monster in the hand (no effect
   // in the engine needs that). Tribute Summoned with only WIND Tributes: return up to 2 of the opponent's cards (targets).
@@ -189,9 +189,8 @@ E.addScripts({
       cond: (g, c, p) => fieldOf(g, opp(p)).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which 1 or 2 of their cards to the hand?', fieldOf(g, opp(p)), 1, 2, 'bad'); },
       res: function* (g, c, p, L2) { const xs = live(L2); for (const x of xs) move(g, x, 'hand', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.map(x => D(x).n).join(' and ')} returned to the hand.`); } }] },
-  // ENGINE: no per-summon Tribute restriction, so its Tribute Summon (not its Set) is only offered while you have 2 face-up WIND monsters to
-  // Tribute (PARTIAL: you can still pick others). It can't be Special Summoned (lock).
-  'Simorgh, Bird of Divinity': {
+  // all Tributes must be WIND (self.tribOk); it can't be Special Summoned (lock)
+  'Simorgh, Bird of Divinity': { self: { tribOk: (g, c, t) => E.lib.isAttr(t, 'WIND') },
     effs: [lockInstall,
       { type: 'trig', mand: true, label: 'End Phase damage',
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end',

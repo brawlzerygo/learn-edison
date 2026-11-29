@@ -93,8 +93,8 @@ E.addScripts({
     self: { tribExact: 3, cantBeTargeted: true, cantAttack: (g, c) => c.flags.obeliskUsed === g.turnNo },
     effs: [godRules, godReturn,
       { type: 'ign', tags: { destroy: 1 }, label: 'Tribute 2: destroy their monsters',
-        cond: (g, c, p) => monsOf(g, p).filter(x => x !== c).length >= 2 && monsOf(g, opp(p)).length > 0,
-        cost: function* (g, c, p) { yield* tributeN(g, p, 2, 'Tribute 2 monsters', c); },
+        cond: (g, c, p) => monsOf(g, p).length >= 2 && monsOf(g, opp(p)).length > 0,   // itself too (site ruling)
+        cost: function* (g, c, p) { yield* tributeN(g, p, 2, 'Tribute 2 monsters'); },
         after: (g, c) => { c.flags.obeliskUsed = g.turnNo; },
         res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p }); } }] },
   // ATK/DEF "?" (stored as -1): the +1 brings the base to 0 before 1000 for each card in the hand.

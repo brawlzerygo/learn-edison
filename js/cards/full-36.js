@@ -32,9 +32,9 @@ const eqBonus = n => ({ atk: (g, src, m) => src.equipTo === m.u ? n : 0 });
 // A Trap that responds to an event with no response window of its own (a battle destruction): an optional trigger while Set.
 // Same shape as classic-5.js. The event is kept on the card: the engine sets L.ev only after cost and target have run.
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; log(g, `${PN(g, p)} flipped up ${name(c)}.`); if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; log(g, `${PN(g, p)} flipped up ${name(c)}.`); if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 const battleDeath = (ev, q) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && ev.wasField && ev.from === 'm' && isMon(ev.c) && ev.prevCtrl === q;
@@ -71,19 +71,7 @@ const endDestroy = { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 },
 // Combo Fighter / Combo Master: a Chain of 2 or more Links is seen when a game event happens while a Chain Link is still waiting
 // (the costs and resolution of Link 2 and up). PARTIAL: a Link 2 that makes no game event at all (a bare negation) isn't seen.
 const comboEff = { type: 'trig', res: noop, on: (g, ev, c) => { if (g.tp === c.ctrl && g.phase === 'main1' && g.chain.length >= 1 && c.flags.extraAttack !== g.turnNo) { c.flags.extraAttack = g.turnNo; log(g, `${name(c)} can attack twice this turn.`); } return false; } };
-// Clear World: Spells activated while you control a WIND monster cost 500 LP. ENGINE: no activation cost hook, so the LP is
-// paid as the Spell is played from the hand, or (a Set Normal or Quick-Play Spell) as it leaves the field after resolving.
-// PARTIAL: a Set Continuous, Equip or Field Spell flipped face-up isn't charged.
-function cwWind(g, ev, src) {
-  if (ev.type !== 'move' || !isSpell(ev.c) || ev.c === src) return; // Clear World's own activation is not charged (it is not applying yet)
-  g.f36cw = g.f36cw || {};
-  let who = null;
-  if (ev.reason === 'activate' && ev.from === 'hand') { who = ev.c.ctrl; g.f36cw[ev.c.u] = true; }
-  else if (ev.reason === 'rule' && ev.wasField && ev.to === 'gy' && ev.snap && ev.snap.faceUp) { if (g.f36cw[ev.c.u]) { delete g.f36cw[ev.c.u]; return; } if (['Normal', 'Quick-Play', 'Ritual'].includes(D(ev.c).sub) || !D(ev.c).sub) who = ev.prevCtrl; }
-  if (who == null || g.f36cwSeq === ev.seq || !ctrlsAttr(g, who, 'WIND')) return;
-  g.f36cwSeq = ev.seq; log(g, `${PN(g, who)} pays 500 LP for the Spell (Clear World).`); pay(g, who, 500);
-}
-
+const cdShare = (y, as, L) => isMon(y) && lv(y) === L && E.lib.attrs(y).some(a => as.includes(a));   // Cyborg Doctor
 E.addScripts({
   /* ----- B ----- */
   'Broken Bamboo Sword': { cont: eqBonus(0), effs: [equipAct()] },
@@ -198,13 +186,16 @@ E.addScripts({
     burn: true, res: function* (g, c, p, L2) { destroy(g, [L2.data.a, L2.data.t].filter(x => x && onField(x)), { by: p }); damage(g, opp(p), 800, { src: c, srcP: p }); } }] },
   // Each player gets the effects of the Attributes they control. PARTIAL: LIGHT (play with your hand revealed) does nothing here.
   'Clear World': {
-    cont: { forbid: (g, src, a) => {
+    // WIND: "You must pay 500 LP to activate a Spell Card": paid as part of every Spell Card activation (ruling 4: activations only), so a
+    // negated one has paid too, and Spell Economics doesn't waive it (ruling 3; pool wave 1, P2a, edison-h04)
+    cont: { actCost: (g, src, L) => L.c !== src && L.cardAct && isSpell(L.c) && ctrlsAttr(g, L.p, 'WIND') ? 500 : 0,
+      forbid: (g, src, a) => {
       if (a.type === 'attack' && a.c) { const q = a.c.ctrl; return ctrlsAttr(g, q, 'DARK') && monsOf(g, q).length >= 2; }
       if (a.type === 'activate' && a.cardAct && a.c && isSpell(a.c) && ctrlsAttr(g, a.p, 'WIND') && !E.lib.canPay(g, a.p, 500)) return true;
       return false; } },
     effs: [actNoop,
       { type: 'trig', loc: 'fz', mand: true, label: 'Pay 500 LP or destroy Clear World',
-        noChain: true, rule: true, on: (g, ev, c) => { cwWind(g, ev, c); return ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl; },
+        noChain: true, rule: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
         res: function* (g, c, p) { if (!onField(c)) return;
           if (E.lib.canPay(g, p, 500) && (yield* choose(g, p, 'Clear World: pay 500 LP or destroy it?', ['Pay 500 LP', 'Destroy Clear World'])) === 0) pay(g, p, 500);
           else destroy(g, [c], { by: p, rule: true }); } },
@@ -463,10 +454,11 @@ E.addScripts({
       res: function* (g, c, p, L2) { if (c.zone !== 'gy') return; const ts = live(L2).filter(x => x.pos === 'set'); c.f36fig = ts.map(x => ({ u: x.u, t: x.turnIn })); if (ts.length) log(g, `${ts.length} Set card${ts.length > 1 ? 's' : ''} can't be activated while they stay Set.`); } }] },
   // Tributing the Tuner is the cost; the target is another monster in your GY with its Attribute and Level.
   'Cyborg Doctor': { effs: [{ type: 'ign', opt: true, tags: { ss: 1 }, label: 'Tribute a Tuner: revive a monster',
-    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(t => D(t).tu && g.p[p].gy.some(y => isMon(y) && attr(y) === attr(t) && lv(y) === lv(t) && canSS(g, p, y))),
-    cost: function* (g, c, p, L2) { const [t] = yield* pick(g, p, 'Tribute which Tuner?', E.lib.tribPool(g, p, { known: true }).filter(t => D(t).tu && g.p[p].gy.some(y => isMon(y) && attr(y) === attr(t) && lv(y) === lv(t))), 1, 1, 'cost');
-      L2.data.a = attr(t); L2.data.lv = lv(t); L2.data.u = t.u; move(g, t, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`); },
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which monster from your GY?', g.p[p].gy.filter(y => y.u !== L2.data.u && isMon(y) && attr(y) === L2.data.a && lv(y) === L2.data.lv && canSS(g, p, y)), 1, 1, 'good'); },
+    // any shared Attribute (Doriado's five: ruling 4), current Tuners; the Tributed Tuner itself can be the target (EDOPro; pool wave 1, P2a)
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(t => E.lib.isTunerNow(g, t) && g.p[p].gy.some(y => cdShare(y, E.lib.attrs(t), lv(t)) && canSS(g, p, y))),
+    cost: function* (g, c, p, L2) { const [t] = yield* pick(g, p, 'Tribute which Tuner?', E.lib.tribPool(g, p, { known: true }).filter(t => E.lib.isTunerNow(g, t) && g.p[p].gy.some(y => cdShare(y, E.lib.attrs(t), lv(t)))), 1, 1, 'cost');
+      L2.data.a = E.lib.attrs(t); L2.data.lv = lv(t); move(g, t, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`); },
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which monster from your GY?', g.p[p].gy.filter(y => cdShare(y, L2.data.a, L2.data.lv) && canSS(g, p, y)), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && freeM(g, p) >= 0) ss(g, p, t, 'atk'); } }] },
   'Cyclone Blade': { effs: [equipAct(m => /^Destiny HERO/.test(name(m)), 'Equip to which Destiny HERO?'),
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy a Spell/Trap',

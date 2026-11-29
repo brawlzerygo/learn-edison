@@ -43,7 +43,7 @@ const dmgHook = (g, src, p, n, o) => {
   const z = g.f04zero || {};
   if (z[p] === g.turnNo) { log(g, `${PN(g, p)} took no effect damage.`); r = 0; }
   else {
-    const cf = (g.f04crimson || []).find(e => e.p === p && e.turn === g.turnNo && !g.chain.includes(e.L) && (o.src ? o.src.u === e.u : onField(e.c)));
+    const cf = (g.f04crimson || []).find(e => e.p === p && e.turn === g.turnNo && g.resolvingL === e.L && (o.src ? o.src.u === e.u : onField(e.c)));   // that activation's damage only (pool wave 1, P2a, edison-h05)
     if (cf) { o._f04 = { k, r: 0 }; log(g, `Crimson Fire turned the damage back on ${PN(g, opp(p))}.`); damage(g, opp(p), 2 * n, { src: cf.fire, srcP: p }); r = 0; }
   }
   o._f04 = { k, r }; return r;
@@ -244,7 +244,8 @@ E.addScripts({
     self: {
       noBattleDestroy: (g, c) => monsOf(g, opp(c.ctrl)).length === 1,
       atk: (g, c) => { if (c._f04g || monsOf(g, opp(c.ctrl)).length !== 2) return 0; c._f04g = true; try { return stat(g, c, 'atk'); } finally { c._f04g = false; } } },
-    cont: { negates: (g, src, c) => c.ctrl !== src.ctrl && c.zone === 'm' && monsOf(g, opp(src.ctrl)).length === 3 },
+    // Spell and Trap Cards too, and costed effects can still be activated, checked again at resolution (rulings; pool wave 1, P2a)
+    cont: { actOk: true, negates: (g, src, c) => c.ctrl !== src.ctrl && onField(c) && monsOf(g, opp(src.ctrl)).length === 3 },
     effs: [] },
   'Cyber Dinosaur': { effs: [{ type: 'trig', loc: 'hand', when: true, tags: { ss: 1 }, label: 'Special Summon this card',
     on: (g, ev, c) => ev.type === 'summon' && ev.p !== c.owner && !g.inDS && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how)
@@ -377,15 +378,10 @@ E.addScripts({
       if (onField(c) || c.zone === 'gy') { move(g, c, 'ban', { reason: 'effect', by: p }); log(g, 'D.D. Assailant was banished.'); } } }] },
   // PARTIAL: "can't conduct the Battle Phase" removes the Battle Phase option when an event shows the condition, and
   // attacks are forbidden as a fallback (a Set D.D. Borderline flipped up makes no event).
+  // "neither player can conduct their Battle Phase": a live lock, gone with the card or a Spell in your GY (pool wave 1, P2a, edison-h05)
   'D.D. Borderline': {
-    cont: { forbid: (g, src, a) => a.type === 'attack' && !g.p[src.ctrl].gy.some(isSpell) },
-    effs: [{ type: 'act', res: noop },
-      { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => {
-        if (!['main1', 'main2'].includes(g.phase)) return false;
-        const lock = !g.p[c.ctrl].gy.some(isSpell);
-        if (lock && !g.noBP[g.tp]) { g.noBP[g.tp] = true; g.f04bord = g.turnNo; }
-        else if (!lock && g.f04bord === g.turnNo) { g.noBP[g.tp] = false; g.f04bord = null; }
-        return false; } }] },
+    cont: { forbid: (g, src, a) => a.type === 'attack' && !g.p[src.ctrl].gy.some(isSpell), bpLock: (g, src) => !g.p[src.ctrl].gy.some(isSpell) },
+    effs: [{ type: 'act', res: noop }] },
   // The monster it destroys by battle is banished instead of going to the GY (not when both are destroyed, ruling).
   'D.D. Crazy Beast': {
     cont: { replaceDestroy: (g, src, v, o) => {

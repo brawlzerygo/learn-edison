@@ -81,9 +81,9 @@ const unionCont = { replaceDestroy: (g, src, m, o) => E.lib.unionStandInBattle(g
 // A Trap that answers an event the engine opens no window for (the Standby Phase): offered as an optional trigger while Set
 // (same shape as full-02.js).
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // Spell Counters on your side of the field (Miracle Restoring's cost)
@@ -138,10 +138,10 @@ E.addScripts({
     { type: 'ign', loc: 'st', opt: true, tags: { ss: 1 }, label: 'Special Summon a Plant from your GY',
       cond: (g, c, p) => g.ns[p] === 0 && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && race(x) === 'Plant'),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Plant from your GY?', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Plant'), 1, 1, 'good'); },
-      res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy' || !ss(g, p, t, 'atk')) return; t.flags.fert = c.u;
+      res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy' || !ss(g, p, t, 'atk')) return; if (onField(c)) c.flags.fert = [...(c.flags.fert || []), t.u];
         const turn = g.turnNo; addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'set') && a.p === p && g2.turnNo === turn, { end: turn }); log(g, `${PN(g, p)} can't Normal Summon or Set this turn.`); } },
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy Miracle Fertilizer',
-      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.c !== c && ev.snap && ev.snap.flags && ev.snap.flags.fert === c.u,
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.c !== c && ev.to !== 'm' && (c.flags.fert || []).includes(ev.c.u),
       res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
 
   // "destroyed by the effect of a Spell or Trap Card": the destroy event names its source (pool wave 1, P1b)
@@ -398,7 +398,7 @@ E.addScripts({
 
   // Fusion Summons are blocked, and so are the Spells that Fusion Summon (Polymerization, Miracle Fusion, Power Bond).
   'Non-Fusion Area': {
-    cont: { forbid: (g, src, a) => (a.type === 'ss' && a.how === 'fusion') || (a.type === 'activate' && a.cardAct && isSpell(a.c) && /Fusion Summon/i.test(txt(a.c))) },
+    cont: { forbid: (g, src, a) => (a.type === 'ss' && a.how === 'fusion') || (a.type === 'activate' && a.cardAct && isSpell(a.c) && ['Normal', 'Quick-Play'].includes(D(a.c).sub) && /Fusion Summon/i.test(txt(a.c))) },
     effs: [{ type: 'act', res: noop }] },
 
   'Non-Spellcasting Area': { cont: { grant: (g, src, m, flag) => flag === 'unaffectedSpells' && m.zone === 'm' && faceUp(m) && !isEffMon(m) }, effs: [{ type: 'act', res: noop }] },

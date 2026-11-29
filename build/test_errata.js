@@ -57,13 +57,13 @@ function suite(format) {
     ok(g.p[0].hand.every(x => !E.lib.forbid(g, { type: 'activate', c: x, p: 0, eff: E.lib.effsOf(x)[0] })), F + 'the added cards are not locked this turn');
   });
 
-  T(F + 'Makyura the Destructor: only when destroyed, any number of Traps, no once per turn', () => {
+  T(F + 'Makyura the Destructor: Traps from the hand (Edison: destroyed; Goat: any send), no once per turn', () => {
     const g = duel({ board: [{ hand: ['Jar of Greed', 'Jar of Greed'], m: ['Makyura the Destructor'], turn: 2 }, { m: ['Blue-Eyes White Dragon'] }] });
     const mk = on(g, 0, 'Makyura the Destructor'), e = E.lib.effsOf(mk)[0];
     ok(!e.opt, F + 'no once per turn');
-    ok(!e.on(g, { type: 'move', c: mk, wasField: true, from: 'm', to: 'gy', reason: 'cost' }, mk), F + 'sent to the GY without being destroyed: no effect');
+    ok(e.on(g, { type: 'move', c: mk, wasField: true, from: 'm', to: 'gy', reason: 'cost' }, mk) === (format === 'goat'), F + 'sent to the GY without being destroyed: ' + (format === 'goat' ? 'it applies (archive)' : 'no effect'));
     choose(g, 'bp'); auto(g); choose(g, `atk:${mk.u}:${on(g, 1, 'Blue-Eyes White Dragon').u}`); auto(g, 'Traps');
-    ok(cnt(g, 0, 'st', 'Jar of Greed') === 2, F + `destroyed by battle: both Traps readied (${cnt(g, 0, 'st', 'Jar of Greed')})`);
+    ok((g.handTraps || [])[0] === g.turnNo && cnt(g, 0, 'hand', 'Jar of Greed') === 2, F + 'destroyed by battle: Traps can be activated from the hand (none Set)');
   });
 
   T(F + 'Exchange of the Spirit: no once per Duel', () => {
