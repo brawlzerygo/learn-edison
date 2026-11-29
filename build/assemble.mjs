@@ -21,13 +21,16 @@ const FORMATS = [
   { dir: 'goat', root: GOAT, skip: ['preview/', 'build/', 'research/', 'NOTE-', 'CNAME', 'README.md', 'LICENSE', 'robots.txt', '.gitignore'] },
 ];
 const badge = '<a href="https://learnretro.com/" title="This is the preview site. Open the live site." style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#c2410c;color:#fff;font:700 12px/1 Verdana,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Preview</a>';
-const previewHTML = s => s.replace(/<meta name="robots"[^>]*>\n?/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">').replace(/<body([^>]*)>/, m => m + '\n' + badge);
+// The "Rewind" look, on trial (Zack, 2026-11-29): build/rewind/ goes onto the preview's hub, Edison and Goat pages
+// only. The blog keeps today's look. Nothing here reaches a live build.
+const rewind = '<link rel="stylesheet" href="/rewind.css?v=1">\n<script src="/rewind.js?v=1"></script>\n</head>';
+const previewHTML = (s, rw) => (rw ? s.replace('</head>', () => rewind) : s).replace(/<meta name="robots"[^>]*>\n?/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">').replace(/<body([^>]*)>/, m => m + '\n' + badge);
 function copyTree(root, list, outDir) {
   let html = 0;
   for (const f of list) {
     const src = path.join(root, f), dst = path.join(outDir, f);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
-    if (PREVIEW && f.endsWith('.html')) { fs.writeFileSync(dst, previewHTML(fs.readFileSync(src, 'utf8'))); html++; }
+    if (PREVIEW && f.endsWith('.html')) { fs.writeFileSync(dst, previewHTML(fs.readFileSync(src, 'utf8'), !/^(blog|privacy)\//.test(f))); html++; }
     else fs.copyFileSync(src, dst);
   }
   return html;
@@ -38,6 +41,7 @@ let OUT;
 if (PREVIEW) {
   OUT = path.join(ED, 'site-preview'); clean(OUT);
   copyTree(HUB, files(HUB, ['tools/', 'README.md', 'CNAME', 'robots.txt', 'Icon', '.gitignore', 'edison/', 'goat/']), OUT);
+  for (const f of ['rewind.css', 'rewind.js']) fs.copyFileSync(path.join(ED, 'build/rewind', f), path.join(OUT, f));
 } else {
   OUT = HUB;
   for (const f of FORMATS) fs.rmSync(path.join(HUB, f.dir), { recursive: true, force: true });

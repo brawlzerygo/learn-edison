@@ -1,0 +1,157 @@
+/* The "Rewind" look (Zack, 2026-11-29), on trial on the preview only (build/assemble.mjs). A tape deck taken from the
+   rewind logo: stripes under the header, cream labels with a two-color band, and buttons that are tape-player keys.
+   Home pages are dark; reading pages are cream. The logo is LEARNRETRO in capitals (option A). */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+/* ============ Edison and Goat ============ */
+html[data-rw=edison][data-theme], html[data-rw=goat][data-theme]{
+  --accent:#c2410c; --accent-soft:#fbe4d3; --c:#e8561c; --c2:#f59e0b; --cd:#7c2a08;
+  --bg:#f6f0e4; --surface:#fffdf8; --ink:#221a14; --muted:#655a4c; --line:#d9cdb8; --sec:#efe6d4;
+  --deck:#17120f; --cream:#f3ead9;
+  --display:"Space Grotesk",Verdana,sans-serif; --body:"Space Grotesk",Verdana,sans-serif; --label:"Space Mono",ui-monospace,monospace;
+}
+html[data-rw=goat][data-theme]{--accent:#15803d; --accent-soft:#dff0e4; --c:#1c8f47; --c2:#7bd39a; --cd:#0c4a24}
+html[data-rw=edison][data-rw-home][data-theme], html[data-rw=goat][data-rw-home][data-theme]{
+  --bg:#17120f; --surface:#221b16; --ink:#f3ead9; --muted:#bcb0a0; --line:#45372d; --sec:#2b221c; --accent:#ff7a3d; --accent-soft:#3a261a; color-scheme:dark;
+}
+html[data-rw=goat][data-rw-home][data-theme]{--accent:#5fc98a; --accent-soft:#16321f}
+
+/* Header: always the dark deck, with the stripes on top. Its own colors, so it looks the same on cream pages. */
+html:is([data-rw=edison],[data-rw=goat]) .top{--ink:#f3ead9; --muted:#bcb0a0; --line:#45372d; --surface:#221b16; --bg:#17120f;
+  --accent:#ff7a3d; --accent-soft:#3a261a; --soc-bg:#17120f; background:#17120f; border-bottom:0; backdrop-filter:none; padding-top:14px; color:#f3ead9}
+html:is([data-rw=edison],[data-rw=goat]) .top::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;
+  background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+html[data-rw=goat] .top{--accent:#5fc98a; --accent-soft:#16321f}
+html:is([data-rw=edison],[data-rw=goat]) .top .top-in{min-height:68px}
+html:is([data-rw=edison],[data-rw=goat]) .top .brand{color:#f3ead9}
+html[data-rw] .brand .bhub{font-family:"Space Grotesk",Verdana,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.008em}
+html[data-rw] .brand .bhub em{color:#ff5b1f}
+html:is([data-rw=edison],[data-rw=goat]) .brand .blogo{content:url(/img/icon-t1-512.png)}
+html:is([data-rw=edison],[data-rw=goat]) .brand .bfmt{font-family:var(--label);text-transform:uppercase;letter-spacing:.08em;font-size:12px;border-radius:4px;border:1px solid var(--accent);background:transparent;gap:8px}
+html[data-rw] .brand .bfmt svg{width:13px;height:13px}
+html[data-rw] .brand .bfmt svg path{stroke-width:2.2}
+html:is([data-rw=edison],[data-rw=goat]) .fmtmenu{--surface:#fffdf8; --ink:#221a14; --muted:#655a4c; --line:#d9cdb8; --bg:#f6f0e4; --accent-soft:#fbe4d3; color:#221a14}
+
+/* Header keys */
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .nav{gap:8px;align-items:center}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .nav :is(a,.ndrop-btn){display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;
+  font:400 12.5px/1 var(--label);text-transform:uppercase;letter-spacing:.07em;color:#f3ead9;background:#221b16;border:1px solid #4a3c31;border-radius:4px;box-shadow:0 3px 0 #0b0807;cursor:pointer}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .nav :is(a,.ndrop-btn):hover{border-color:#8a7560}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .nav :is(a,.ndrop-btn):is(.on,[aria-expanded=true]){background:#f3ead9;border-color:#f3ead9;color:#17120f;box-shadow:0 1px 0 #0b0807;transform:translateY(2px)}
+.rw-chev{flex:none;transition:transform .15s}
+.ndrop-btn[aria-expanded=true] .rw-chev{transform:rotate(180deg)}
+html:is([data-rw=edison],[data-rw=goat]) .ndrop-menu{border-radius:6px}
+html:is([data-rw=edison],[data-rw=goat]) .mburger{background:#221b16;border:1px solid #4a3c31;border-radius:6px;box-shadow:0 3px 0 #0b0807;color:#f3ead9}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .top input[type=search]{background:#f3ead9;color:#221a14;border-color:#f3ead9;border-radius:5px}
+html:is([data-rw=edison],[data-rw=goat]) .mnav:not([hidden]){--bg:#f6f0e4; --surface:#fffdf8; --ink:#221a14; --muted:#655a4c; --line:#d9cdb8; --accent:#c2410c; --accent-soft:#fbe4d3}
+html:is([data-rw=edison],[data-rw=goat]) .ssearch .sres{--surface:#fffdf8; --ink:#221a14; --muted:#655a4c; --line:#d9cdb8; --sec:#efe6d4; --accent:#c2410c; --accent-soft:#fbe4d3; color:#221a14}
+
+/* Headings */
+html:is([data-rw=edison],[data-rw=goat]) :is(h1,h2,h3){letter-spacing:-.02em}
+html:is([data-rw=edison],[data-rw=goat]) .crumbs{font:700 11.5px var(--label);text-transform:uppercase;letter-spacing:.12em}
+html:is([data-rw=edison],[data-rw=goat]) .crumbs a{color:var(--accent)}
+html:is([data-rw=edison],[data-rw=goat]) .lmain h2::before{content:"";display:inline-block;width:18px;height:10px;margin-right:10px;vertical-align:1px;background:linear-gradient(var(--c) 0 4px,transparent 4px 6px,var(--c2) 6px 10px)}
+html:is([data-rw=edison],[data-rw=goat]) .hhero h1::before{display:block;font:700 12px/1.4 var(--label);text-transform:uppercase;letter-spacing:.14em;color:#f59e0b;margin-bottom:14px}
+html[data-rw=edison] .hhero h1::before{content:"◀◀  Edison format · April 2010"}
+html[data-rw=goat] .hhero h1::before{content:"◀◀  Goat format · 2005";color:#7bd39a}
+html:is([data-rw=edison],[data-rw=goat])[data-rw-home] .hh{font:700 13px var(--label);text-transform:uppercase;letter-spacing:.14em;color:#f59e0b}
+
+/* Keys: every page button (the duel board keeps its own) */
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .btn:not(:where(.arena *,.apop *)){font-family:var(--label);font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;
+  border-radius:5px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 0 color-mix(in srgb,var(--ink) 22%,var(--bg));transition:transform .08s,box-shadow .08s}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .btn:not(:where(.arena *,.apop *)):active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 22%,var(--bg))}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .btn.primary:not(:where(.arena *,.apop *)){background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 4px 0 var(--cd)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .btn:disabled:not(:where(.arena *)){opacity:.45}
+html:is([data-rw=edison],[data-rw=goat]) .hero-btns{gap:14px}
+html:is([data-rw=edison],[data-rw=goat]) .hero-btns .btn{min-height:50px;align-items:stretch;padding:0;gap:0}
+html:is([data-rw=edison],[data-rw=goat]) .hero-btns .btn::before{content:"■";display:flex;align-items:center;padding:0 15px;margin-right:18px;border-right:1px solid rgba(0,0,0,.28);font-size:11px}
+html:is([data-rw=edison],[data-rw=goat]) .hero-btns .btn.primary::before{content:"▶"}
+html:is([data-rw=edison],[data-rw=goat]) .hero-btns .btn{display:inline-flex;line-height:1.3;padding-right:20px}
+html:is([data-rw=edison],[data-rw=goat]) .hero-btns .btn{white-space:normal;text-align:left}
+html:is([data-rw=edison],[data-rw=goat]) .hero-btns .btn:not(:where(.arena *)){align-items:center}
+html:is([data-rw=edison],[data-rw=goat]) .hero-btns .btn::before{align-self:stretch}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .chip{border-radius:4px;font-family:var(--label)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] :is(select,input[type=text],input[type=number],input[type=search],textarea){background:var(--surface);color:var(--ink);border-color:var(--line);border-radius:5px}
+
+/* Tape labels: the stripe band across the top of every box */
+html:is([data-rw=edison],[data-rw=goat])[data-theme] :is(.hsec,.hpath a,.hcod,.lcard,.sbox,.goals,.recap,.deckcard,.call,.vcard,.qa-grid>*){
+  border:1px solid var(--line);border-radius:9px;background:linear-gradient(var(--c) 0 5px,var(--surface) 5px 7px,var(--c2) 7px 10px,var(--surface) 10px) border-box;box-shadow:0 16px 28px -26px #2b1c0c}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] :is(.hpath a,.lcard,.goals,.recap,.call,.sbox,.hcod){padding-top:22px}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .hsec{padding-top:10px}
+html:is([data-rw=edison],[data-rw=goat]) :is(.sbox h4,.goals h4,.hcod h4){font:700 11px var(--label);text-transform:uppercase;letter-spacing:.12em;color:var(--accent)}
+html:is([data-rw=edison],[data-rw=goat]) .hpath .hnum{font-family:var(--label);background:var(--c);border-radius:4px}
+html:is([data-rw=edison],[data-rw=goat]) .hlinks a{color:var(--accent)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .level-head{background:#221a14;border-color:#221a14;color:#f3ead9;border-bottom:4px solid var(--c);--muted:#cfc3b2;--accent:#ff9a6a}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .level-head h2{color:#f3ead9}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .level-tag{font-family:var(--label);background:var(--c);border-radius:3px}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .lessons{background:transparent;border-color:var(--line)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .pill{font-family:var(--label);background:var(--sec);color:var(--muted)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] table{border-radius:9px;background:var(--surface)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] th{background:#221a14;color:#f3ead9;font:700 11px var(--label);letter-spacing:.1em}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] td{border-bottom-color:var(--line)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .call.analogy{--surface:#fff1e0}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] .skipbar{background:var(--surface);border-color:var(--line);color:var(--ink)}
+
+/* Dark home pages: the day's monsters glow on the dark deck */
+html:is([data-rw=edison],[data-rw=goat])[data-rw-home] .lrbg{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.20),transparent 70%),radial-gradient(800px 520px at 5% 85%,rgba(160,120,80,.13),transparent 70%),#17120f}
+html[data-rw=goat][data-rw-home] .lrbg{background:radial-gradient(900px 560px at 85% 8%,rgba(34,160,84,.18),transparent 70%),radial-gradient(800px 520px at 5% 85%,rgba(160,120,80,.12),transparent 70%),#17120f}
+html:is([data-rw=edison],[data-rw=goat])[data-rw-home] .lrbg .lrm{opacity:.2;mix-blend-mode:screen;filter:sepia(.4)}
+html:is([data-rw=edison],[data-rw=goat]):not([data-rw-home]) .lrbg .lrm{opacity:.11}
+html:is([data-rw=edison],[data-rw=goat])[data-rw-home] :is(.sitefoot){--muted:#a2968a}
+
+/* Phones */
+@media (max-width:860px){
+  html:is([data-rw=edison],[data-rw=goat]) .hhero h1{font-size:30px;line-height:1.14}
+  html:is([data-rw=edison],[data-rw=goat]) .hero-btns{display:grid;grid-template-columns:1fr}
+  html:is([data-rw=edison],[data-rw=goat]) .hero-btns .btn{justify-content:flex-start}
+  /* lesson keys stay pinned at the bottom while reading */
+  html:is([data-rw=edison],[data-rw=goat]) .lesson-foot{position:sticky;bottom:0;z-index:15;display:flex;flex-wrap:nowrap;gap:8px;background:var(--bg);border-top:1px solid var(--line);margin:0 -16px;padding:10px 12px 14px}
+  html:is([data-rw=edison],[data-rw=goat])[data-theme] .lesson-foot .btn{flex:1 1 0;min-width:0;justify-content:center;text-align:center;padding:6px 4px;font-size:10.5px;letter-spacing:.03em;line-height:1.25}
+}
+
+/* ============ Hub ============ */
+html[data-rw=hub] body{--bg:#17120f;--bg-2:#211914;--ink:#f3ead9;--muted:#bcb0a0;--body:"Space Grotesk",Verdana,sans-serif;--label:"Space Mono",ui-monospace,monospace}
+html[data-rw=hub] header{position:relative;padding-top:26px}
+html[data-rw=hub] header::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+html[data-rw=hub] .brand{font-family:"Space Grotesk",Verdana,sans-serif;text-transform:uppercase;letter-spacing:.008em}
+html[data-rw=hub] .brand em{color:#ff5b1f}
+html[data-rw=hub] h1 .glow{background:none;color:#ff7a3d;animation:none}
+.rw-eye{font:700 12px/1.4 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.14em;color:#f59e0b;margin-bottom:12px}
+.rw-keys{display:none}
+@media (min-width:901px){
+  html[data-rw=hub] header{text-align:left}
+  html[data-rw=hub] header .wrap{display:flex;align-items:center;gap:8px}
+  html[data-rw=hub] header .brand{margin-right:auto}
+  html[data-rw=hub] header .hsoc{position:static;transform:none}
+  .rw-keys{display:flex;gap:8px}
+  .rw-keys a{display:inline-flex;align-items:center;min-height:40px;padding:0 15px;font:400 12.5px/1 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.07em;text-decoration:none;color:#f3ead9;background:#221b16;border:1px solid #4a3c31;border-radius:4px;box-shadow:0 3px 0 #0b0807}
+  .rw-keys a.on{background:#f3ead9;border-color:#f3ead9;color:#17120f;transform:translateY(2px);box-shadow:0 1px 0 #0b0807}
+}
+html[data-rw=hub] .fmt{--c:#e8561c;--c2:#f59e0b;--cd:#7c2a08;--ct:#fff;border-radius:10px;background:#221b16;border-color:#45372d;box-shadow:0 22px 40px -24px #000}
+html[data-rw=hub] .fmt.goat{--c:#1c8f47;--c2:#7bd39a;--cd:#0c4a24}
+html[data-rw=hub] .fmt.play{--c:#f5a80b;--c2:#ffd56b;--cd:#8a5a00;--ct:#231600}
+html[data-rw=hub] .fmt .meta{order:-1;justify-content:space-between;margin:-6px -28px 14px;padding:12px 18px 24px;color:#1b1410;
+  background:linear-gradient(transparent calc(100% - 12px),var(--c) calc(100% - 12px) calc(100% - 6px),#f3ead9 calc(100% - 6px) calc(100% - 4px),var(--c2) calc(100% - 4px)),#f3ead9}
+html[data-rw=hub] .fmt h2{font-size:28px}
+html[data-rw=hub] .fmt .chip{border:0;padding:0;color:#1b1410;font-family:var(--label);font-size:12px;letter-spacing:.12em}
+html[data-rw=hub] .fmt p.sub{color:var(--c2)}
+html[data-rw=hub] .fmt li{color:#e6dccd;font-size:15px}
+html[data-rw=hub] .fmt li::before{background:var(--c2)}
+html[data-rw=hub] .fmt .go{padding-top:18px}
+html[data-rw=hub] .fmt .go .btn{width:100%;min-height:52px;gap:0;padding:0;border-radius:6px;background:var(--c);color:var(--ct);box-shadow:0 5px 0 var(--cd);border-top:1px solid rgba(255,255,255,.4);font:700 13.5px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.1em}
+html[data-rw=hub] .fmt .go .btn::before{content:"◀◀";align-self:stretch;display:flex;align-items:center;padding:0 15px;margin-right:20px;border-right:1px solid rgba(0,0,0,.28);font-size:11px}
+html[data-rw=hub] .fmt.play .go .btn::before{content:"▶"}
+html[data-rw=hub] .fmt .go .btn span{margin-left:auto;margin-right:18px}
+@media (max-width:820px){html[data-rw=hub] .fmt .meta{margin:0 -20px 14px}}
+html[data-rw=hub] h1{font-size:clamp(30px,3.4vw,46px);max-width:1080px;line-height:1.1}
+html[data-rw=hub] .lead{max-width:720px}
+html[data-rw=hub] .fmt .go .btn span{display:none}
+@media (min-width:821px){html[data-rw=hub] .fmt .fan{height:178px;margin-top:-8px}}
+/* Phones: lesson tables wrap inside the screen instead of scrolling sideways */
+@media (max-width:640px){
+  html:is([data-rw=edison],[data-rw=goat])[data-theme] .lmain :is(th,td){white-space:normal;padding:8px 8px;font-size:13.5px;line-height:1.45}
+  html:is([data-rw=edison],[data-rw=goat])[data-theme] .lmain th{font-size:9.5px;letter-spacing:.04em}
+  html:is([data-rw=edison],[data-rw=goat])[data-theme] .lmain td .cref{text-underline-offset:3px}
+}
+html:is([data-rw=edison],[data-rw=goat]) td button.cref{text-align:left}

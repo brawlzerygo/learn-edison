@@ -45,6 +45,10 @@ if [ "$1" = "--site" ]; then
   case "$2" in
     hub) node build/prerender.mjs && python3 build/check_js.py && (cd goat && python3 build/check_js.py && node build/prerender.mjs) && node build/assemble.mjs --live || { echo "The site build failed. Not publishing."; exit 1; }
       cd hub; REPO=learn-retro; DESC="Learn Retro Yu-Gi-Oh!: free courses for retro formats" ;;
+    hub-home) # The hub's home page alone: no site build, so /edison/ and /goat/ (the engine included) stay as published.
+      cd hub; REPO=learn-retro; ONLY=index.html; DESC="Learn Retro Yu-Gi-Oh!: free courses for retro formats" ;;
+    hub-staged) # Only what is already staged in hub/ (git add / update-index): a surgical change on top of what is live.
+      cd hub; REPO=learn-retro; STAGED=1; DESC="Learn Retro Yu-Gi-Oh!: free courses for retro formats" ;;
     site-preview) node build/prerender.mjs && python3 build/check_js.py && (cd goat && python3 build/check_js.py && node build/prerender.mjs) && node build/assemble.mjs --preview || { echo "The preview build failed. Not publishing."; exit 1; }
       cd site-preview; REPO=learn-retro-preview; DESC="Preview of learnretro.com: the hub, /edison/ and /goat/ (not indexed)" ;;
     preview) node build/make-redirects.mjs || exit 1
@@ -58,7 +62,7 @@ if [ "$1" = "--site" ]; then
     play-source) cd play; REPO=learn-retro-play-source; DESC="Source of Learn Retro Play (play.learnretro.com): the duel game client, tools and mock-ups"; NOPAGES=1; PRIVATE=1 ;;
     goat) cd goat; python3 build/check_js.py || { echo "Fix the JavaScript errors above. Not publishing."; exit 1; }
       REPO=learn-goat; DESC="Source of the Goat format course at learnretro.com/goat/"; NOPAGES=1 ;;
-    *) echo "Unknown site: $2 (use hub, site-preview, preview, redirect, goat, play-preview, play or play-source)"; exit 1 ;;
+    *) echo "Unknown site: $2 (use hub, hub-home, hub-staged, site-preview, preview, redirect, goat, play-preview, play or play-source)"; exit 1 ;;
   esac
   shift 2
   [ -d .git ] || git init -q -b main
@@ -101,10 +105,17 @@ esac
 # The Edison site: write every page as its own HTML file first (clean URLs and SEO, 2026-11-22), so the published
 # pages always match the app.
 # The hub: build the blog pages and sitemap from blog/posts/ (drafts stay unpublished).
-if [ "$REPO" = "learn-retro" ]; then node tools/blog.mjs || { echo "The blog build failed. Not publishing."; exit 1; }; fi
+if [ "$REPO" = "learn-retro" ] && [ -z "$ONLY$STAGED" ]; then node tools/blog.mjs || { echo "The blog build failed. Not publishing."; exit 1; }; fi
 if [ "$REPO" = "learn-edison" ]; then node build/prerender.mjs && node build/make-redirects.mjs || { echo "The pre-render failed. Not publishing."; exit 1; }; fi
 if [ "$REPO" = "learn-edison" ]; then python3 build/check_js.py || { echo "Fix the JavaScript errors above. Not publishing."; exit 1; }; fi
-git add -A
+if [ -n "$STAGED" ]; then
+  :
+elif [ -n "$ONLY" ]; then
+  git diff --cached --quiet || { echo "Other changes are already staged here. Not publishing."; exit 1; }
+  git add -- "$ONLY"
+else
+  git add -A
+fi
 git diff --cached --quiet || git commit -q -m "${1:-Update the site}"
 # REWRITE=1: a one-time force push after rewriting this repo's own history (Zack, 2026-11-24: scrubbing the Mac's
 # name from early commits). --force-with-lease refuses if GitHub has commits this copy hasn't seen. The brawlzerygo
