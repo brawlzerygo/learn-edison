@@ -17,7 +17,7 @@ for (let li = 1; li < L.length; li++) {
   const hi = L[li], lo = L[li - 1]; if (ONLY && !ONLY.includes(hi)) continue; let w = 0, done = 0; const ms = { [hi]: [], [lo]: [] };
   for (let i = 0; i < N; i++) {
     const seat = i % 2, lv = [seat === 0 ? hi : lo, seat === 0 ? lo : hi];
-    const g = E.newDuel({ decks: [decks[(i >> 1) % decks.length], decks[((i >> 1) + 1) % decks.length]], first: (i >> 1) % 2, quiet: true, names: ['A', 'B'] });
+    const g = E.newDuel({ decks: [decks[(i >> 1) % decks.length], decks[((i >> 1) + 1) % decks.length]], first: (i >> 1) % 2, quiet: true, names: ['A', 'B'], standbyWin: true });
     let n = 0;
     while (g.prompt && n++ < 4000) { const p = g.prompt.p, t = Date.now(); E.act(g, AI.decide(g, p, lv[p])); ms[lv[p]].push(Date.now() - t); }
     if (g.winner != null && g.winner >= 0) { done++; if (lv[g.winner] === hi) w++; }

@@ -313,3 +313,17 @@ html[data-rw=blog] footer a{color:#ff9a6a}
   html[data-rw=blog] .post{font-size:17px}
 }
 @media (max-width:420px){html[data-rw=blog] header .brand{font-size:17px}html[data-rw=blog] header .brand .blogo{width:28px;height:28px;margin-right:7px}}
+
+/* Logo mark sized and spaced to the wordmark like the banner (Zack, 2026-11-29, his latest Canva banner): the mark's ink is
+   1.33x the height of the capitals, the gap before the L is half the capital height, and the mark is centred on the capitals.
+   Checked at banner scale against the export. */
+html[data-rw] .brand .blogo{width:1.02em!important;height:1.02em!important;margin-right:.26em!important;flex:none}
+
+/* Blog and privacy on phones: the four header keys get their own full-width row under the logo, so none runs off the
+   screen (2026-11-29 phone check: "Edison" was cut off). */
+@media (max-width:600px){
+  html[data-rw=blog] header .wrap{flex-wrap:wrap;row-gap:10px;padding-bottom:12px}
+  html[data-rw=blog] header nav{width:100%;gap:6px}
+  html[data-rw=blog] header nav a:not(.soc){flex:1 1 0;justify-content:center;padding:0 4px;font-size:12px;letter-spacing:.05em}
+  html[data-rw=blog] header nav a[href="/"]{display:inline-flex}
+}

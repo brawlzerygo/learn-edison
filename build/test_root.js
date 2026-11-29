@@ -89,7 +89,7 @@ const id = n => { const c = C.find(x => x.n === n); if (!c) throw new Error('no 
 const FILL = 'Gene-Warped Warwolf';
 function duel(board, o = {}) {
   const mk = () => ({ name: 't', main: Array(40).fill(id(FILL)), extra: [] });
-  return E.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board, askPos: !!o.askPos });
+  return E.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board, askPos: !!o.askPos, standbyWin: o.standbyWin });
 }
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!cond) fails++; };
@@ -4143,6 +4143,26 @@ T('262. Splendid Venus: your Spells can\'t be negated', () => {
   actU(g, hand(g, 'Pot of Greed')); const jam = g.p[1].st[0];
   for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; const k = pr.type === 'respond' && pr.p === 1 && pr.opts.find(o => o.key.startsWith('a:' + jam.u + ':')); E.act(g, k ? [k.key] : pr.type === 'respond' ? ['pass'] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
   ok(g.p[0].hand.length === 3, `Pot of Greed still drew (${g.p[0].hand.length})`);
+});
+
+T('PH1. Standby Phase response window (a player, 2026-11-29: Trap Dustshoot "in standby seemed to not work"): each Standby Phase gives the players a chance to activate, so a Set Trap Dustshoot works in the opponent\'s Standby Phase', () => {
+  // A ends turn 1; in B's turn 2 Standby Phase, B holds 6 cards and A gets a respond prompt with Trap Dustshoot
+  const g = duel([{ hand: [FILL], st: [{ n: 'Trap Dustshoot', pos: 'set' }] }, {}], { standbyWin: true });
+  const ds = g.p[0].st[0];
+  let seen = false;
+  for (let i = 0; i < 40 && g.prompt; i++) {
+    const pr = g.prompt;
+    if (pr.type === 'respond' && pr.p === 0 && g.tp === 1 && g.phase === 'standby' && pr.opts.some(o => o.key.startsWith('a:' + ds.u + ':'))) { seen = true; break; }
+    if (pr.type === 'idle' && g.tp === 1) break;
+    if (pr.type === 'respond') E.act(g, ['pass']); else if (pr.type === 'idle') E.act(g, [(pr.opts.find(o => o.key === 'end') || pr.opts[pr.opts.length - 1]).key]);
+    else E.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key));
+  }
+  ok(seen, 'A can activate a Set Trap Dustshoot in B\'s Standby Phase');
+  if (seen) { E.act(g, [keyOf(g, ds).key]); for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'pick'; i++) E.act(g, ['pass']);
+    ok(g.prompt && g.prompt.type === 'pick' && g.prompt.p === 0, 'Trap Dustshoot resolves: A picks a monster from B\'s hand'); }
+  // with nothing to activate, no extra prompt: B's turn goes straight to its Main Phase
+  const g2 = duel([{ hand: [FILL] }, {}], { standbyWin: true }); toTurnOf(g2, 1);
+  ok(g2.phase === 'main1' && g2.tp === 1, 'no Standby prompt when nothing can be activated');
 });
 
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');
