@@ -40,7 +40,9 @@ function nvNeg() { return false; }
  Gravekeeper's Chief: "Your GY is unaffected by Necrovalley". */
 const NV_ALSO = ['Question', 'Fiber Jar', 'Penguin Knight', 'Agido'];
 const NV_TGT_RE = /\b(?:target|select)(?:s|ing)?\b[^.;:]{0,80}?\b(?:in|from) (?:your|either|any|their|your opponent's|the|each)?\s*(?:player's |players' )?(?:Graveyards?|GYs?)\b/i;
-const nvTargetsGY = (c, eff) => !!eff.target && /gy/.test(String(eff.target)) && NV_TGT_RE.test(D(c).ps || D(c).tx || '');
+const nvTargetsGY = (c, eff) => !!eff.target && /gy/.test(String(eff.target)) && (NV_TGT_RE.test(D(c).ps || D(c).tx || '') || /\btgt\([^;]*\.gy\b/.test(String(eff.target)));
+// "Each player ... from their GY": your own Chief doesn't open the opponent's GY (Gravekeeper's Chief ruling: The Shallow Grave)
+const NV_EACH_RE = /\beach player (?:selects?|targets?)\b[^.;]*\b(?:GY|Graveyard)/i;
 // a card whose own text puts it out of Necrovalley's reach (Rite of Spirit: "unaffected by Necrovalley"; Gravekeeper's Stele: "can't be
 // negated by the effect of Necrovalley")
 const nvImmune = c => !!c && /(?:unaffected by|(?:can't|cannot) be negated by(?: the effect of)?) "?Necrovalley/i.test(D(c).ps || D(c).tx || '');
@@ -51,12 +53,13 @@ L.nvRules = (on = () => true) => ({
   forbid: (g, src, a) => on(g, src) && (((a.type === 'banish' && a.from === 'gy') && !(a.c && nvSafe(g, a.c.owner)))
     // Goat: an effect that targets the GY can't even be activated (archive: "neither player may activate Book of Life"; Netrep: it "will
     // negate and prevent the activation of any effects that target the Graveyard"); read from the text and the script's target step
-    || (E.format() === 'goat' && a.type === 'activate' && !!a.c && !!a.eff && !nvImmune(a.c) && !nvSafe(g, a.p) && nvTargetsGY(a.c, a.eff) && !nvChiefTarget(g, a))
+    || (E.format() === 'goat' && a.type === 'activate' && !!a.c && !!a.eff && !nvImmune(a.c) && nvTargetsGY(a.c, a.eff) && (NV_EACH_RE.test(D(a.c).ps || D(a.c).tx || '') ? !(nvSafe(g, 0) && nvSafe(g, 1)) : !nvSafe(g, a.p) && !nvChiefTarget(g, a)))
     || (a.type === 'activate' && GY_BANISH(a) && !nvSafe(g, a.p))
     || (a.type === 'ss' && a.proc && !!a.c && L.banishesFromGY(a.c, 'proc') && !nvSafe(g, a.p))),
   gyNegate: (g, src, Lk) => on(g, src) && !nvImmune(Lk.c) && ((Lk.tGY || []).some(x => !nvSafe(g, x.owner)) || (E.format() !== 'goat' && NV_ALSO.includes(nm(Lk.c)))
     // Goat: Fiber Jar resolves only with a Chief on both sides, else its whole effect disappears (ruling; pool wave 1, P2d, goat-h04)
-    || (E.format() === 'goat' && nm(Lk.c) === 'Fiber Jar' && !(nvSafe(g, 0) && nvSafe(g, 1)))),
+    || (E.format() === 'goat' && nm(Lk.c) === 'Fiber Jar' && !(nvSafe(g, 0) && nvSafe(g, 1)))
+    || (E.format() === 'goat' && nm(Lk.c) === 'Agido' && !nvSafe(g, Lk.p))),
   // only a card that was already in the GY when the effect was activated, and not the card whose arrival set the effect off (Winged Sage
   // Falcos, Mystical Knight of Jackal: the monster they destroyed goes to the Deck, archive)
   gyHold: (g, src, c, to, o) => { const R = g.resolvingL; return E.format() === 'goat' && on(g, src) && !!R && R.c !== c && !nvImmune(R.c) && o.reason !== 'cost' && !nvSafe(g, c.owner)

@@ -401,7 +401,8 @@ E.addScripts({
         damage(g, p, 1000, { src: c, srcP: opp(p) });
       } }] },
   // ENGINE: attack redirects (attack() keeps its target local), so the controller can't choose the opponent's attack targets.
-  'Patrician of Darkness': { effs: [] },
+  // "You choose the attack targets for your opponent's attacks" (engine targetChooser): among the legal targets, at declaration and on a replay
+  'Patrician of Darkness': { cont: { picksTarget: () => true }, effs: [] },
   'Patrol Robo': { effs: [{ type: 'trig', label: 'Look at a Set card',
     on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
     cond: (g, c, p) => fieldOf(g, opp(p)).some(x => x.pos === 'set'),

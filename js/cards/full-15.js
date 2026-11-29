@@ -228,9 +228,8 @@ E.addScripts({
         const [m] = yield* pick(g, p, `Spirit Elimination: banish a monster you control instead of ${name(x)}`, cs, 1, 1, 'cost'); if (!m) return;
         move(g, x, 'gy', { reason: 'rule', f15elim: true }); move(g, m, 'ban', { reason: 'effect', by: p, f15elim: true });
         log(g, `${name(x)} went back to the GY and ${PN(g, p)} banished ${name(m)} instead (Spirit Elimination).`); } }] },
-  // PARTIAL: there is no window at damage calculation, so it is used in the Damage Step; the battle damage is 0 for the
-  // rest of that battle.
-  'Spirit Force': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => g.tp !== p && g.inDS && !!g.battle,
+  // "At damage calculation" (dcalc); the battle damage is 0 for the rest of that battle.
+  'Spirit Force': { effs: [{ type: 'act', ds: true, dcalc: true, cond: (g, c, p) => g.tp !== p && g.inDS && !!g.battle,
       res: function* (g, c, p) { g.f15sf = { u: c.u, p, turn: g.turnNo, prev: g.p[p].noBattleDamage }; g.p[p].noBattleDamage = g.turnNo; log(g, `${PN(g, p)} takes no battle damage from this battle.`);
         const cs = g.p[p].gy.filter(x => isMon(x) && D(x).tu && race(x) === 'Warrior' && stat(g, x, 'def') <= 1500);
         if (cs.length && (yield* yn(g, p, 'Add a Warrior Tuner with 1500 or less DEF from your GY to your hand?'))) { const [x] = yield* pick(g, p, 'Add which Warrior Tuner?', cs, 1, 1, 'good'); if (x) { move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(x)} to the hand.`); } } } },
@@ -258,7 +257,7 @@ E.addScripts({
     on: (g, ev, c) => c.pos === 'atk' && !!ev.sc && named(ev.sc, 'Pot of Greed') && spellResolvedBy(ev) >= 0,
     res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c) || c.pos !== 'atk') return; const q = L2.ev.p;
       if (g.p[q].deck.length && (yield* yn(g, q, 'Draw 1 more card (Spirit of the Pot of Greed)?'))) draw(g, q, 1); } }] },
-  'Spirit of the Six Samurai': { cont: { replaceDestroy: E.lib.unionStandIn,
+  'Spirit of the Six Samurai': { cont: { standInStack: true, replaceDestroy: E.lib.unionStandIn,
       atk: (g, src, m) => src.zone === 'st' && src.flags.union && src.equipTo === m.u ? 500 : 0,
       def: (g, src, m) => src.zone === 'st' && src.flags.union && src.equipTo === m.u ? 500 : 0 },
     effs: [...unionEffs(x => /Six Samurai/.test(name(x)), 'Equip Spirit of the Six Samurai to which "Six Samurai" monster?'),

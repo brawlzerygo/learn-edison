@@ -24,6 +24,8 @@ function* ssFromHandDeck(g, p, n, text) { const cs = fromHandDeck(g, p, n); if (
 // "Negate the effects of monsters destroyed by battle": the engine's negKill at the end of damage calculation (self.negKill on the
 // killer, cont.negKill for a static; pool wave 1, P1a, edison-h06 A). negKillOf: this card's own kills of the opponent's monsters.
 const negKillOf = test => (g, c, v) => v.ctrl !== c.ctrl && test(g, c, v);
+const LUCNEG_RE = /\bFLIP:|when this card (?:is )?(?:sent|destroyed)|if this card is (?:sent|destroyed)|destroyed (?:by battle )?and sent|when this card battles|after damage calculation|end of the Damage Step/i;
+const wouldActivate = ev => { const t = String(D(ev.c).ps || D(ev.c).tx || ''); return LUCNEG_RE.test(t) && (ev.to === 'gy' || /FLIP:|when this card battles|after damage calculation/i.test(t)); };
 const killedHere = (ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.c !== c && ev.prevCtrl !== c.ctrl;
 // a Spell/Trap activation that is the top chain link
 const topSpellAct = top => !!(top && top.cardAct && isSpell(top.c) && !top.negated);
@@ -49,6 +51,7 @@ function miniBattle(g, a, t) {
     if (flipped && onField(t)) emit(g, { type: 'flip', c: t, p: t.ctrl, battle: true });
     const vs = []; if (killT) vs.push([t, a]); if (killA) vs.push([a, t]);
     for (const [v, k] of vs) if (onField(v)) destroy(g, [v], { battle: true, killer: k });
+    emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
   } finally { g.battle = keep; }
 }
 
@@ -203,11 +206,11 @@ E.addScripts({
     { type: 'trig', loc: 'any', res: function* () {},
       on: (g, ev, c) => { if (killedHere(ev, c) && onField(c) && !negd(g, c)) c.flags.lucKill = g.turnNo; return false; } },
     lucius('Dark Lucius LV6', 'lucKill')], self: { negKill: negKillOf((g, c, v) => isEffectMon(v)) } },
-  // PARTIAL: "after this card negated your opponent's monster effect" counts any Effect Monster it destroys by battle,
-  // even one whose effect would never have activated.
+  // "after this card negated your opponent's monster effect": a Flip effect, or one that activates on being destroyed by battle and sent
+  // to the GY (rulings: not Exiled Force's ignition effect, not Sangan sent elsewhere)
   'Dark Lucius LV6': { effs: [
     { type: 'trig', loc: 'any', res: function* () {},
-      on: (g, ev, c) => { if (killedHere(ev, c) && onField(c) && c.flags.lucFrom === 'Dark Lucius LV4' && !negd(g, c) && L.wasEffectMon(ev)) c.flags.lucNeg = g.turnNo; return false; } },
+      on: (g, ev, c) => { if (killedHere(ev, c) && onField(c) && c.flags.lucFrom === 'Dark Lucius LV4' && !negd(g, c) && L.wasEffectMon(ev) && wouldActivate(ev)) c.flags.lucNeg = g.turnNo; return false; } },
     lucius('Dark Lucius LV8', 'lucNeg')], self: { negKill: negKillOf((g, c, v) => c.flags.lucFrom === 'Dark Lucius LV4' && isEffectMon(v)) } },
   // PARTIAL: the destroyed monster reaches the GY first and is banished by a chain link right after.
   'Dark Lucius LV8': { effs: [
@@ -229,8 +232,9 @@ E.addScripts({
   // other bullets describe a summon trigger, so EDOPro decides: pool wave 1, P2a, edison-h06)
   'Dark Magician of Chaos': { effs: [
     { type: 'trig', label: 'Add a Spell from the GY',
-      on: (g, ev, c) => { if (evSummoned(ev, c) && ev.how !== 'flip') { c.flags.dmoc = g.turnNo; c.flags.banishOnLeave = true; } if (ev.type === 'flip' && ev.c === c) c.flags.banishOnLeave = true; return ev.type === 'phase' && ev.ph === 'end' && c.flags.dmoc === g.turnNo; },
+      on: (g, ev, c) => { if (evSummoned(ev, c) && ev.how !== 'flip') c.flags.dmoc = g.turnNo; return ev.type === 'phase' && ev.ph === 'end' && c.flags.dmoc === g.turnNo; },
       cond: (g, c, p) => g.p[p].gy.some(isSpell) && !(g.dmocTurn && g.dmocTurn[p] === g.turnNo),
+      ok: (g, c, p) => !(g.dmocTurn && g.dmocTurn[p] === g.turnNo),
       after: (g, c, p) => { (g.dmocTurn || (g.dmocTurn = {}))[p != null ? p : c.ctrl] = g.turnNo; },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Spell from your GY to your hand?', g.p[p].gy.filter(isSpell), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); } } },
@@ -238,7 +242,8 @@ E.addScripts({
     // from the field after damage calculation, so it never goes to the GY (2026-11-28 audit: Sangan searched; a face-down Fiber Jar is
     // banished and its Flip effect still activates, and with equal ATK both are banished: site rulings)
     { type: 'trig', mand: true, label: 'Banish the destroyed monster', on: (g, ev, c) => { if (ev.type !== 'afterCalc' || !(ev.a === c || ev.t === c)) return false; const o = ev.a === c ? ev.t : ev.a; return !!o && o.ctrl !== c.ctrl && !!o.flags.battleDoomed; },
-      res: function* (g, c, p, L2) { const t = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (t && onField(t) && t.flags.battleDoomed && move(g, t, 'ban', { reason: 'effect', by: p })) log(g, `${name(t)} was banished.`); } }] },
+      res: function* (g, c, p, L2) { const t = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (t && onField(t) && t.flags.battleDoomed && !L.battleRedirect(g, t, { battle: true, destroyed: true }) && move(g, t, 'ban', { reason: 'effect', by: p })) log(g, `${name(t)} was banished.`); } }],
+    self: { banishLeave: true } },
   'Dark Mimic LV1': { effs: [
     { type: 'trig', mand: true, faceDownOk: true, label: 'Draw 1 card', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
       res: function* (g, c, p) { draw(g, p, 1); } },

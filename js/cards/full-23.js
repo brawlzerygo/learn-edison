@@ -62,6 +62,7 @@ function miniBattle(g, a, t) {
     if (flipped && onField(t)) emit(g, { type: 'flip', c: t, p: t.ctrl, battle: true });
     const vs = []; if (killT) vs.push([t, a]); if (killA) vs.push([a, t]);
     for (const [v, k] of vs) if (onField(v)) destroy(g, [v], { battle: true, killer: k });
+    emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
   } finally { g.battle = keep; }
 }
 const stopAttack = g => { negateAttack(g); g.aw = null; };
@@ -184,7 +185,7 @@ E.addScripts({
       { type: 'trig', loc: 'st', mand: true, label: 'Pay 700 LP or destroy this card', noChain: true, rule: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && (E.format() !== 'goat' || ev.tp === c.ctrl),
         res: function* (g, c, p) { if (!onField(c)) return; const ok = E.lib.canPay(g, p, 700) && (E.format() !== 'goat' || (yield* E.lib.yn(g, p, 'Pay 700 LP to keep Imperial Order?')));
           if (ok) pay(g, p, 700); else destroy(g, [c], { by: p, rule: true }); } }] },   // maintenance: a rule destroy, not an effect (Imperial Custom ruling 3)
-  'Inaba White Rabbit': { cont: noSSFromGY, self: { directAttack: true, attackOk: () => false }, effs: [spiritReturn] },
+  'Inaba White Rabbit': { cont: noSSFromGY, self: { directAttack: true, directOnly: () => true }, effs: [spiritReturn] },
   'Incandescent Ordeal': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, 'Legendary Flame Lord') }),
     res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, 'Legendary Flame Lord') }); } }] },
   'Infernalqueen Archfiend': { cont: { dieNeg: (g, src, L) => (L.t || []).includes(src) && faceUp(src) ? [2, 5] : null }, effs: [

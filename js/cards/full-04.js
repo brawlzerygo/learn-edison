@@ -221,7 +221,7 @@ E.addScripts({
   'Curse of Royal': { effs: [{ type: 'act',
     cond: (g, c, p, x) => { const T = x.top; if (!spellTrapAct(T) || T.negated) return false;
       if (/destroy (?:all|every)/i.test(D(T.c).tx || '')) return false;
-      const r = E.lib.wouldDestroy(g, T); return r.length === 1 && !r.maybe && isST(r[0]) && r[0] !== c; },
+      const r = E.lib.wouldDestroy(g, T); return r.length === 1 && !r.maybe && isST(r[0]); },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
 
@@ -291,12 +291,14 @@ E.addScripts({
       for (const q of [g.tp, opp(g.tp)]) for (const x of tops[q]) {
         if (x.zone !== 'deck') continue;
         const elig = isMon(x) && lv(x) <= 4 && !['ritual', 'token'].includes(D(x).k) && !isExtraD(D(x)) && !noSSText(x);
-        if (elig && freeM(g, q) >= 0 && !forbid(g, { type: 'ss', c: x, p: q, how: 'special' })) {
-          const i = yield* choose(g, q, `${name(x)}: which position?`, ['Face-up Attack Position', 'Face-down Defense Position']);
-          if (ss(g, q, x, i ? 'set' : 'atk')) continue;
+        const up = elig && !forbid(g, { type: 'ss', c: x, p: q, how: 'special' }), down = elig && !forbid(g, { type: 'ss', c: x, p: q, how: 'special', pos: 'set' });
+        if ((up || down) && freeM(g, q) >= 0) {
+          const opts = [...(up ? [['atk', 'Face-up Attack Position']] : []), ...(down ? [['set', 'Face-down Defense Position']] : [])];
+          const i = yield* choose(g, q, `${name(x)}: which position?`, opts.map(o => o[1]));
+          if (ss(g, q, x, opts[i][0])) continue;
         }
         // a monster it would summon that a summon lock stops (the Scapegoat turn) goes to the GY (Scapegoat ruling 2; 2026-11-28 audit, E4b)
-        if (elig && forbid(g, { type: 'ss', c: x, p: q, how: 'special' })) { move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${name(x)} was sent to the GY.`); continue; }
+        if (elig && !up && !down) { move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${name(x)} was sent to the GY.`); continue; }
         move(g, x, 'hand', { reason: 'effect' });
       } } }] },
   'Cyber Kirin': { cont: { loc: 'gy', lasting: true, dmg: dmgHook },

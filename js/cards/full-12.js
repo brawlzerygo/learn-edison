@@ -127,6 +127,8 @@ const lockInstall = { type: 'trig', loc: 'any', res: noop,
 /* Mysterious Triangle summons and Miracle Fertilizer: delayed end-of-turn work */
 const SC12 = g => g.f12 || (g.f12 = { locus: [] });
 
+// does this Spell's own effect Fusion Summon? (read from its script)
+const fuses = c => { const sc = E.lib.SC(c); return !!sc && (sc.effs || []).some(e => /canFusion\(|fusionSummon\(|fusionSummon\b|polyOptions\(|how: 'fusion'/.test(['cond', 'target', 'res'].map(k => String(e[k] || '')).join('\n'))); };
 E.addScripts({
   'Miracle Dig': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].ban.filter(isMon).length >= 5,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which 3 banished monsters to the GY?', g.p[p].ban.filter(isMon), 3, 3, 'good'); },
@@ -207,7 +209,7 @@ E.addScripts({
     { type: 'trig', loc: 'st', mand: true, opt: true, label: 'Draw until you have 4 cards',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp !== c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; const n = Math.max(0, 4 - g.p[p].hand.length); if (!n) return; draw(g, p, n); c.flags.monDrew = n; c.flags.monTurn = g.turnNo; } },
-    { type: 'trig', loc: 'st', mand: true, label: 'Discard at random',
+    { type: 'trig', loc: 'st', mand: true, label: 'Discard at random', discards: 'self',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.monDrew > 0 && c.flags.monTurn < g.turnNo,
       res: function* (g, c, p) { const n = c.flags.monDrew; c.flags.monDrew = 0; if (!onField(c)) return; const h = g.p[p].hand; const xs = [];
         while (xs.length < n && xs.length < h.length) { const x = h[Math.floor(g.rnd() * h.length)]; if (!xs.includes(x)) xs.push(x); }
@@ -390,15 +392,15 @@ E.addScripts({
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t) { const n = faceUp(t) ? name(t) : 'A face-down card'; move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${n} returned to the hand.`); } } }] },
 
   // Only in your Standby Phase: offered there while Set. The discard is its cost.
-  'Non Aggression Area': { effs: [trapTrig({ label: 'Non Aggression Area',
+  'Non Aggression Area': { effs: [Object.assign(trapTrig({ label: 'Non Aggression Area',
     on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
     cond: (g, c, p) => g.p[p].hand.length > 0,
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
-    res: function* (g, c, p) { const o = opp(p), t = g.turnNo + 1; addRule(g, (g2, a) => ['ns', 'set', 'ss'].includes(a.type) && a.p === o && g2.turnNo === t, { end: t }); log(g, `${PN(g, o)} can't Normal Summon, Set or Special Summon next turn.`); } })] },
+    res: function* (g, c, p) { const o = opp(p), t = g.turnNo + 1; addRule(g, (g2, a) => ['ns', 'set', 'ss'].includes(a.type) && a.p === o && g2.turnNo === t, { end: t }); log(g, `${PN(g, o)} can't Normal Summon, Set or Special Summon next turn.`); } }), { discardCost: true })] },
 
   // Fusion Summons are blocked, and so are the Spells that Fusion Summon (Polymerization, Miracle Fusion, Power Bond).
   'Non-Fusion Area': {
-    cont: { forbid: (g, src, a) => (a.type === 'ss' && a.how === 'fusion') || (a.type === 'activate' && a.cardAct && isSpell(a.c) && ['Normal', 'Quick-Play'].includes(D(a.c).sub) && /Fusion Summon/i.test(txt(a.c))) },
+    cont: { forbid: (g, src, a) => (a.type === 'ss' && a.how === 'fusion') || (a.type === 'activate' && a.cardAct && isSpell(a.c) && ['Normal', 'Quick-Play'].includes(D(a.c).sub) && fuses(a.c)) },
     effs: [{ type: 'act', res: noop }] },
 
   'Non-Spellcasting Area': { cont: { grant: (g, src, m, flag) => flag === 'unaffectedSpells' && m.zone === 'm' && faceUp(m) && !isEffMon(m) }, effs: [{ type: 'act', res: noop }] },

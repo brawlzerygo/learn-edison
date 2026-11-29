@@ -298,8 +298,8 @@ E.addScripts({
         g.rotd = g.rotd.filter(e => e.by !== c.u); } }] },
   // PARTIAL: the End Phase destruction uses a chain link (the ruling says it doesn't start a Chain).
   'Return of the Six Samurai': { effs: [
-    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && /Six Samurai/.test(D(x).n)),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which "Six Samurai" monster?', g.p[p].gy.filter(x => isMon(x) && /Six Samurai/.test(D(x).n)), 1, 1, 'good'); },
+    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && /Six Samurai/.test(name(x))),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which "Six Samurai" monster?', g.p[p].gy.filter(x => isMon(x) && /Six Samurai/.test(name(x))), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk')) { t.flags.f13rss = g.turnNo; c.f13rss = g.turnNo; } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the summoned monster',
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.f13rss === g.turnNo && fieldMons(g).some(m => m.flags.f13rss === g.turnNo),
@@ -350,8 +350,8 @@ E.addScripts({
     burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = atk(g, t);
       if (!destroy(g, [t], { by: p, src: c }).length || n <= 0) return;
       L.damageMany(g, [[opp(p), n], [p, n]], { src: c, srcP: p }); } }] },   // both at once, through the damage statics (Des Wombat)
-  // Port of classic-4.js. PARTIAL: monsters that can attack directly still can (the engine has no "must attack this" rule).
-  'Ring of Magnetism': { cont: { ...eqBonus(-500, -500), grant: (g, src, m, flag) => flag === 'noAttackTarget' && !!src.equipTo && m.ctrl === src.ctrl && m.u !== src.equipTo && fieldMons(g).some(x => x.u === src.equipTo && x.ctrl === src.ctrl) },
+  // Port of classic-4.js (cont.attackOnly).
+  'Ring of Magnetism': { cont: { ...eqBonus(-500, -500), attackOnly: (g, src, a) => { const m = src.equipTo ? fieldMons(g).find(x => x.u === src.equipTo) : null; return m && m.ctrl !== a.ctrl ? m : null; } },
     effs: [equipAct(() => true, 'Equip to which of your face-up monsters?', { own: true, hint: 'cost' })] },
 
   /* ----- Ritual ----- */
@@ -370,7 +370,7 @@ E.addScripts({
         if (x && ss(g, p, x, 'atk')) { x.flags.cantAttack = true; x.flags.f13rf = g.turnNo; c.f13rf = g.turnNo; } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the summoned Ritual Monster',
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.f13rf === g.turnNo && fieldMons(g).some(m => m.flags.f13rf === g.turnNo),
-      res: function* (g, c, p) { c.f13rf = null; destroy(g, fieldMons(g).filter(m => m.flags.f13rf === g.turnNo), { by: p }); } }] },
+      res: function* (g, c, p) { c.f13rf = null; destroy(g, fieldMons(g).filter(m => m.flags.f13rf === g.turnNo), { by: p, noUnaff: true }); } }] },   // even under Non-Spellcasting Area (ruling 2)
   // the "instead of the GY" half is move()'s battle redirect (pool wave 1, P1b, edison-h18: no GY, no chain); recorded on g, so it applies
   // from the banished pile (cont.lasting)
   'Ritual of Destruction': { cont: { lasting: true, battleRedirect: (g, src, c, o) => (g.f13rod || []).some(r => r.u === src.u && r.turn === g.turnNo && o.killer && isRitualMon(o.killer) && o.killer.ctrl === r.p) ? 'deckTop' : null },

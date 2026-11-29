@@ -149,7 +149,7 @@ const S = {
   "Vanity's Fiend": { hook: true, cont: { forbid: (g, src, a) => a.type === 'ss' }, effs: [] },
   'Mind Crush': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,   // both players need a card in hand (site ruling 1, archive)
     target: function* (g, c, p, L2) { const n = yield* L.declareName(g, p, 'Declare a card name', d => !['fusion', 'synchro'].includes(d.k)); if (!n) return; L2.data.n = n; log(g, `${PN(g, p)} declared ${n}.`); },   // any name in the pool (2026-11-28 audit)
-    discards: 'opp', res: function* (g, c, p, L2) { const o = opp(p), n = L2.data.n; const xs = g.p[o].hand.filter(x => D(x).n === n);
+    discards: 'both', res: function* (g, c, p, L2) { const o = opp(p), n = L2.data.n; const xs = g.p[o].hand.filter(x => D(x).n === n);
       if (xs.length) { for (const x of xs) move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, o)} discarded ${xs.length} ${n}.`); }
       else { log(g, `${PN(g, o)} revealed the hand.`); const h = g.p[p].hand; if (h.length) { const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)} at random.`); } } } }] },
   /* ----- Hybrid ----- */
@@ -170,10 +170,10 @@ const S = {
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', fieldMons(g).filter(x => faceUp(x) && !(x === c && c.flags.battleDoomed)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2).filter(faceUp), { by: p }); } }] },
   'Super Polymerization': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && g.p[p].extra.some(fx => D(fx).k === 'fusion' && fusionRecipe(fx) && assign(fusionRecipe(fx), fieldMons(g).filter(x => !L.matBlocked(g, x, 'fusion'))) && !L.forbid(g, { type: 'ss', c: fx, p, how: 'fusion' })),
+    cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && g.p[p].extra.some(fx => D(fx).k === 'fusion' && fusionRecipe(fx) && assign(fusionRecipe(fx), fieldMons(g).filter(x => !L.matBlocked(g, x, 'fusion') && !(faceUp(x) && E.lib.has(g, x, 'unaffectedSpells')))) && !L.forbid(g, { type: 'ss', c: fx, p, how: 'fusion' })),
     discardCost: true, cost: function* (g, c, p) { yield* discardN(g, p, 1, x => x !== c); },
     after: (g, c, p, L2) => { addRule(g, (g2, a) => a.type === 'activate' && g.chain.includes(L2), { end: g.turnNo }); },
-    res: function* (g, c, p) { const pool = fieldMons(g).filter(x => !L.matBlocked(g, x, 'fusion'));   // Prohibition
+    res: function* (g, c, p) { const pool = fieldMons(g).filter(x => !L.matBlocked(g, x, 'fusion') && !(faceUp(x) && E.lib.has(g, x, 'unaffectedSpells')));   // Prohibition
       const fs = g.p[p].extra.filter(fx => D(fx).k === 'fusion' && fusionRecipe(fx) && assign(fusionRecipe(fx), pool)); if (!fs.length) return;
       const [fx] = yield* pick(g, p, 'Fusion Summon which monster?', fs, 1, 1, 'good'); if (!fx) return;
       const cs = allAssign(fusionRecipe(fx), pool); let mats = cs[0];
@@ -387,7 +387,7 @@ const S = {
         if (fx && ss(g, p, fx, 'atk', { how: 'fusion' })) { fx.flags.cantAttack = true; fx.flags.b1if = c.u; } } },
     // "The destruction during the End Phase does not start a chain" (site)
     { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Destroy the summoned monster', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(x => x.flags.b1if === c.u),
-      res: function* (g, c, p) { destroy(g, fieldMons(g).filter(x => x.flags.b1if === c.u), { by: p }); } }] },
+      res: function* (g, c, p) { destroy(g, fieldMons(g).filter(x => x.flags.b1if === c.u), { by: p, noUnaff: true }); } }] },
   'Magical Stone Excavation': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.filter(x => x !== c).length >= 2 && g.p[p].gy.some(isSpell),
     discardCost: true, cost: function* (g, c, p) { yield* discardN(g, p, 2, x => x !== c); },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Spell from your GY?', g.p[p].gy.filter(isSpell), 1, 1, 'good'); },

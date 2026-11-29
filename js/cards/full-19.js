@@ -69,11 +69,18 @@ let RANCH = 0;
 // Wizard or Dice Jar, only damage to YOUR LP; 2026-11-28 audit, E4b, goat-04)
 const barrelEff = x => L.isEffectMon(x);   // an Effect Monster (as full-19 isEffMon)
 const barrelOk = (t, p) => { const tx = String(D(t.c).ps || D(t.c).tx || ''); if (D(t.c).n === 'Barrel Behind the Door' || /\bcoin\b|\bdie\b|\bdice\b/i.test(tx)) return false;
+  // eff.burnTo(g, L): who the damage goes to when the words don't say (Lava Golem, Balloon Lizard, Atomic Firefly; Barrel ruling 6)
+  if (t.eff.burnTo) return t.eff.burnTo(t.c.g, t).includes(p);
   // damage counted "for each Effect Monster" that may come to 0 (Ceasefire with only face-down monsters or face-up Normal Monsters: archive)
   if (/for each Effect Monster/i.test(tx) && t.c.g && !L.fieldMons(t.c.g).some(x => L.faceUp(x) && barrelEff(x))) return false;
   if (/damage to (?:both|each)|(?:both|each) players? (?:take|takes)/i.test(tx)) return true; return t.p !== p ? /opponent/i.test(tx) : /damage to you\b|damage to your (?:own )?(?:LP|Life Points)|\byou take\b|\bcontroller takes\b|inflict[^.]*damage to (?:you\b|its controller)/i.test(tx); };   // "you" as a word: not "your opponent" (pass2 goat-07)
 // effect damage from that link reaches p: certain, and not turned into a LP gain (Barrel ruling 4; Trap of Board Eraser, "see Barrel")
-L.damagesPlayer = (g, t, p) => barrelOk(t, p) && !L.dmgBecomesGain(g, p);
+// a LP gain that a gain-to-damage card turns into damage to p (Bad Reaction to Simochi with Dian Keto or Upstart Goblin; Barrel ruling 17)
+const turnedGain = (g, t, p) => { if (!L.statics(g).some(([s, ct]) => ct.gainDmg && ct.gainDmg(g, s, p, 1))) return false;
+  const tx = String(D(t.c).ps || D(t.c).tx || ''); if (t.eff.type !== 'act') return false;
+  return t.p === p ? /increase your (?:LP|Life Points)|\byou gain [\d,]* ?(?:LP|Life Points)/i.test(tx) : /your opponent gains|increase your opponent's (?:LP|Life Points)/i.test(tx); };
+L.turnedGain = turnedGain;
+L.damagesPlayer = (g, t, p) => (barrelOk(t, p) || turnedGain(g, t, p)) && !L.dmgBecomesGain(g, p);
 E.addScripts({
   /* ----- A ----- */
   'Archlord Zerato': {
@@ -117,7 +124,8 @@ E.addScripts({
     { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'attack' && (ev.a === c || ev.t === c) && faceUp(c)) c.flags.f19ff = g.turnNo; return false; } },
     { type: 'trig', loc: 'any', mand: true, label: '1000 damage to the player who destroyed it',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.wasField && ev.snap && ev.snap.flags && ev.snap.flags.f19ff === g.turnNo,
-      burn: true, res: function* (g, c, p, L2) { const k = L2.ev.killer; const who = k ? (onField(k) ? k.ctrl : k.owner) : opp(L2.ev.prevCtrl); damage(g, who, 1000, { src: c, srcP: L2.ev.prevCtrl }); } }] },
+      burn: true, burnTo: (g, L2) => { const k = L2.ev.killer; return [k ? (onField(k) ? k.ctrl : k.owner) : opp(L2.ev.prevCtrl)]; },
+      res: function* (g, c, p, L2) { const k = L2.ev.killer; const who = k ? (onField(k) ? k.ctrl : k.owner) : opp(L2.ev.prevCtrl); damage(g, who, 1000, { src: c, srcP: L2.ev.prevCtrl }); } }] },
   'Aussa the Earth Charmer': E.lib.charmer('EARTH'),
   'Autonomous Action Unit': { boundEquip: true, effs: [
     { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canPay(g, p, 1500, c) && freeM(g, p) >= 0 && g.p[opp(p)].gy.filter(x => E.lib.ssable(g, p, x)).some(isMon),
@@ -152,7 +160,7 @@ E.addScripts({
   'Bad Reaction to Simochi': { cont: { gainDmg: (g, src, p) => p !== src.ctrl }, effs: [{ type: 'act', res: function* () {} }] },
   // A Trap whose timing is right is activated and resolved right away (inside Bait Doll's resolution, no chain of its own).
   // PARTIAL: "timing" is the Trap's own activation condition; a Trap with no script counts as wrong timing.
-  'Bait Doll': { effs: [{ type: 'act', cond: (g, c) => stOnField(g).some(x => x !== c && x.zone === 'st' && x.pos === 'set') && !E.lib.toDeckBlocked(g, c, true),   // it shuffles itself in: not under G.B. Hunter (ruling 7, pass2 edison-19)
+  'Bait Doll': { effs: [{ type: 'act', destroys: (g, c, p, L) => { const t = (L.t || []).filter(x => x && x.zone === 'st' && x.pos === 'set'); return Object.assign([], { maybe: t, n: 1 }); }, cond: (g, c) => stOnField(g).some(x => x !== c && x.zone === 'st' && x.pos === 'set') && !E.lib.toDeckBlocked(g, c, true),   // it shuffles itself in: not under G.B. Hunter (ruling 7, pass2 edison-19)
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which Set card?', stOnField(g).filter(x => x !== c && x.zone === 'st' && x.pos === 'set'), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) {
       const t = live(L2)[0];
@@ -192,7 +200,8 @@ E.addScripts({
       res: function* (g, c) { if (onField(c) && faceUp(c)) { c.flags.f19bl = (c.flags.f19bl || 0) + 1; L.addCtr(g, c, 'balloon', 1); log(g, `Balloon Lizard has ${c.flags.f19bl} counter${c.flags.f19bl > 1 ? 's' : ''}.`); } } },
     { type: 'trig', loc: 'any', mand: true, label: '400 damage per counter',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && ev.wasField && ev.snap && ev.snap.faceUp && ev.snap.flags && ev.snap.flags.f19bl > 0,
-      burn: true, res: function* (g, c, p, L2) { const ev = L2.ev, k = ev.killer; const who = ev.battle && k ? (onField(k) ? k.ctrl : k.owner) : ev.by != null ? ev.by : opp(ev.prevCtrl);
+      burn: true, burnTo: (g, L2) => { const ev = L2.ev, k = ev.killer; return [ev.battle && k ? (onField(k) ? k.ctrl : k.owner) : ev.by != null ? ev.by : opp(ev.prevCtrl)]; },
+      res: function* (g, c, p, L2) { const ev = L2.ev, k = ev.killer; const who = ev.battle && k ? (onField(k) ? k.ctrl : k.owner) : ev.by != null ? ev.by : opp(ev.prevCtrl);
         damage(g, who, 400 * ev.snap.flags.f19bl, { src: c, srcP: ev.prevCtrl }); } }] },
   // Port of goat-3.js. ENGINE: no banish-instead replacement in move(), so cards that reach the GY are moved on to banishment.
   'Banisher of the Light': { cont: { gyBan: 'all' } },   // a replacement in move(): the card never reaches the GY (2026-11-28 audit)
@@ -208,10 +217,10 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = live(L2)[0], n = L2.data.n; if (!t || !faceUp(t) || !n) return; addMod(g, t, { atk: -n, def: -n, end: true }); log(g, `${name(t)} lost ${n} ATK and DEF.`); } }] },
   // Port of goat-4.js
   'Barrel Behind the Door': {
-    cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => { if (o.barrel || !o.src || !g.barrel) return; const b = g.barrel.find(x => x.by === src.u && x.p === p && x.u === o.src.u); if (!b) return;
+    cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => { if (o.barrel || !o.src || !g.barrel) return; const b = g.barrel.find(x => x.by === src.u && x.p === p && (x.u === o.src.u || (o.fromGain && g.resolvingL && x.u === g.resolvingL.c.u))); if (!b) return;
       log(g, 'Barrel Behind the Door turned the damage around.'); damage(g, opp(p), n, { ...o, barrel: true }); return 0; } },
     effs: [{ type: 'act',
-      cond: (g, c, p, x) => { const t = x.top; return !!(t && !t.negated && t.c !== c && E.lib.burns(t) && L.damagesPlayer(g, t, p) && !['Continuous', 'Equip', 'Field'].includes(D(t.c).sub || '')); },
+      cond: (g, c, p, x) => { const t = x.top; return !!(t && !t.negated && t.c !== c && (E.lib.burns(t) || turnedGain(g, t, p)) && L.damagesPlayer(g, t, p) && !['Continuous', 'Equip', 'Field'].includes(D(t.c).sub || '')); },
       target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
       res: function* (g, c, p, L2) { const T = L2.data.L; if (!T || T.negated) return; const res0 = T.eff.res, entry = { by: c.u, p, u: T.c.u };
         T.eff = { ...T.eff, res: function* (g2, c2, p2, L3) { (g2.barrel || (g2.barrel = [])).push(entry); try { yield* res0(g2, c2, p2, L3); } finally { g2.barrel = g2.barrel.filter(x => x !== entry); } } };

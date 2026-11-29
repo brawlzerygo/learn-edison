@@ -356,7 +356,7 @@ E.addScripts({
     burn: true, res: function* (g, c, p) { damage(g, c.flags.amTo != null ? c.flags.amTo : p, 2000, { src: c, srcP: opp(p) }); } }] },
   'Amphibious Bugroth MK-3': { self: { directAttack: g => umiOn(g) } },
   // Port of classic-4.js. Jinzo's own lock (full-10.js trapLock) skips its controller's Traps while it has this equipped.
-  'Amplifier': { effs: [{ ...equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'), noNeg: true },
+  'Amplifier': { self: { noNegate: true }, effs: [{ ...equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'), noNeg: true },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the equipped monster', noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && (ev.snap.equipTo || ev.snap.flags && ev.snap.flags.eqU) != null,
       res: function* (g, c, p, L2) { const u = L2.ev.snap.equipTo || L2.ev.snap.flags.eqU, m = fieldMons(g).find(x => x.u === u); if (m) destroy(g, [m], { by: p, src: c }); } }] },
   'An Owl of Luck': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Put a Field Spell on top of the Deck', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
@@ -388,7 +388,7 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place a Spell Counter on which card?', allField(g).filter(x => x !== c && faceUp(x) && !named(x, 'Apprentice Magician') && /Spell Counter/.test(txt(x))), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addCtr(g, t, 'spell', 1); log(g, `${name(t)} got a Spell Counter.`); } } },
     { type: 'trig', loc: 'any', tags: { ss: 1 }, label: 'Summon a Level 2 or lower Spellcaster face-down',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed,
+      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && c.zone !== 'deck',   // not when Storm Caller puts it back (ruling 7)
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && race(x) === 'Spellcaster' && lv(x) <= 2),
       res: function* (g, c, p) { if (freeM(g, p) < 0) return; const cs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Spellcaster' && lv(x) <= 2);
         const [x] = yield* pick(g, p, 'Special Summon a Level 2 or lower Spellcaster face-down', cs, 1, 1, 'good'); if (x) { log(g, `${PN(g, p)} showed ${name(x)}.`); ss(g, p, x, 'set'); } shuffleDeck(g, p); } }] },

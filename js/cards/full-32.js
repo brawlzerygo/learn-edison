@@ -53,7 +53,7 @@ const trapMonster = L.trapMonster;
 // a monster's position changed by a card effect: the 'pos' event that Morphtronic Map and Cord watch
 function setPos(g, c, pos) { if (!onField(c) || c.pos === pos) return; c.pos = pos; g.seq++; log(g, `${name(c)} changed to ${pos === 'atk' ? 'Attack' : 'Defense'} Position.`); emit(g, { type: 'pos', c, p: c.ctrl }); }
 // a change between Attack and Defense Position (face-down counts as Defense): a flip to face-up Defense isn't one (Map ruling 6)
-const posChangeEv = ev => ev.type === 'pos' ? ev.from !== 'set' || ev.c.pos === 'atk' : ev.type === 'flip' ? !ev.battle && ev.c.pos === 'atk' : ev.type === 'faceDown' && ev.from === 'atk';
+const posChangeEv = ev => ev.type === 'pos' ? ev.from !== 'set' || ev.c.pos === 'atk' : ev.type === 'flip' ? !ev.battle && (ev.pos || ev.c.pos) === 'atk' : ev.type === 'faceDown' && ev.from === 'atk';
 /* Koa'ki Meiru maintenance (same as batch-6.js): no chain link, not stopped by Skill Drain, no "send" option under Macro Cosmos. */
 function maint(revealText, revealPred) {
   return { type: 'trig', mand: true, noChain: true, rule: true, label: 'Maintenance cost', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,

@@ -390,7 +390,7 @@ E.addScripts({
   'Trap of Board Eraser': {
     cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => !o.battle && g.f17eraser && g.f17eraser.some(m => m.p === p && m.grp === g.group) ? 0 : undefined },
     // only against damage to your own LP (ruling 2, "see Barrel Behind the Door"; pool wave 1, P2c, goat-h08 F)
-    effs: [{ type: 'act', cond: (g, c, p, x) => !!x.top && !x.top.negated && E.lib.burns(x.top) && L.damagesPlayer(g, x.top, p) && g.p[opp(p)].hand.length > 0,
+    effs: [{ type: 'act', cond: (g, c, p, x) => !!x.top && !x.top.negated && (E.lib.burns(x.top) || L.turnedGain(g, x.top, p)) && L.damagesPlayer(g, x.top, p) && g.p[opp(p)].hand.length > 0,
       discards: 'opp', res: function* (g, c, p) { (g.f17eraser = g.f17eraser || []).push({ p, grp: g.group + 1 }); if (g.f17eraser.length > 8) g.f17eraser.shift(); log(g, `${PN(g, p)} will take no damage from that effect.`);
         yield* discardPick(g, opp(p), 1, 'Discard 1 card'); } }] },
   // Copies a Normal Trap's activated effect from your GY (its costs aren't paid; its targets are chosen now), then
@@ -484,7 +484,7 @@ E.addScripts({
   'Ultimate Ancient Gear Golem': { self: { piercing: true },
     // Once it attacks, the opponent can't activate Spell/Trap Cards until the end of the Damage Step (face-up cards'
     // effects can still be used).
-    cont: { forbid: (g, src, a) => a.type === 'activate' && a.p !== src.ctrl && a.cardAct && a.c && isST(a.c) && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) },
+    cont: { forbid: (g, src, a) => a.type === 'activate' && a.p !== src.ctrl && a.cardAct && a.c && isST(a.c) && !src.flags.battleDoomed && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) },
     effs: [lockEff, { type: 'trig', loc: 'any', tags: { ss: 1 }, label: 'Special Summon Ancient Gear Golem from the GY',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && ev.wasField,
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => named(x, 'Ancient Gear Golem')),

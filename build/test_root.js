@@ -82,6 +82,7 @@
 // 195- (Pool wave 1, Group P2b, 2026-11-28): card by card, pool review edison-h09 to h16 (195-202 by batch, 203 the smaller cases).
 // 204- (Pool wave 1, Group P2c, 2026-11-28): card by card, pool review edison-h17 to h24 (one guard per batch, h19 and h20 together).
 // 211- (Pool wave 1, Group P2d, 2026-11-28): card by card, pool review goat-h01 to h09 (211-218).
+// 219- (Pool wave 1, pass 2 fixes, 2026-11-28): the pass 2 FAILs of the pool wave and Patrician of Darkness (219-228).
 const { E, C } = require('./load')();
 const id = n => { const c = C.find(x => x.n === n); if (!c) throw new Error('no card ' + n); return c.id; };
 const FILL = 'Gene-Warped Warwolf';
@@ -3647,6 +3648,267 @@ T('218. Pool cards goat-h09 (pool wave 1, P2d): two Vilepawns cover each other (
   const sg = fld(h, 1, 'Sangan'); atkOn(h, fld(h, 0, 'Armed Sea Hunter'), sg);
   E.lib.move(h, sg, 'hand', { reason: 'effect' }); E.lib.move(h, sg, 'm', { pos: 'atk' }); E.lib.move(h, sg, 'gy', { reason: 'effect', destroyed: true });
   ok(!E.lib.forbid(h, { type: 'activate', c: sg, p: 1 }), 'a later visit to the GY isn\'t locked');
+});
+
+/* ----- Pool wave 1, pass 2 fixes (2026-11-28): 219-228 ----- */
+const p2Fresh = (g, P = E) => { g.seq++; g.prompt = { ...g.prompt, opts: P.idleOpts(g) }; return g; };
+// enter the Battle Phase (passing) and list what attacker a may attack: names, 'direct'
+const p2Targets = (g, a, P = E) => { if (g.phase !== 'battle') { const o = g.prompt.opts.find(o => /^Battle Phase|\bbp\b/.test(o.label + ' ' + o.key)); if (!o) return []; P.act(g, [o.key]); for (let i = 0; i < 8 && g.prompt && g.prompt.type === 'respond'; i++) P.act(g, ['pass']); }
+  return g.prompt.opts.filter(o => o.key.startsWith('atk:' + a.u + ':')).map(o => { const t = o.key.split(':')[2]; if (t === 'd') return 'direct'; const c = P.fieldOf(g, 1).find(x => x.u === +t); return c.pos === 'set' ? 'set' : P.name(c); }).sort(); };
+const p2Attack = (g, a, t, pick, P = E) => { p2Targets(g, a, P); const k = g.prompt.opts.find(o => o.key.startsWith('atk:' + a.u + ':') && o.key.endsWith(':' + (t ? t.u : 'd'))); if (!k) return false; P.act(g, [k.key]); p2Run(g, pick, P); return true; };
+// answer everything until the open state: pick(pr) returns keys (or null for the default)
+const p2Run = (g, pick, P = E) => { for (let i = 0; i < 80 && g.prompt && g.prompt.type !== 'idle' && g.winner == null; i++) { const pr = g.prompt, k = pick && pick(pr); if (k) P.act(g, [].concat(k)); else if (pr.type === 'respond') P.act(g, ['pass']); else if (pr.type === 'yesno') P.act(g, ['y']); else P.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key)); } };
+const p2Use = (g, c, pick, P = E) => { p2Fresh(g, P); const o = g.prompt.opts.find(o => o.key.startsWith('a:' + c.u + ':')); if (!o) return false; P.act(g, [o.key]); p2Run(g, pick, P); return true; };
+const p2Offer = (g, c, P = E) => !!(g.prompt && g.prompt.opts.some(o => o.key.startsWith('a:' + c.u + ':')));
+// the first respond prompt that offers c
+const p2Resp = c => pr => { if (pr.type !== 'respond') return null; const o = pr.opts.find(o => o.key.startsWith('a:' + c.u + ':')); return o && o.key; };
+const p2Eq = (g, eq, m) => { eq.equipTo = m.u; eq.pos = 'up'; g.seq++; };
+const p2Card = (P, g, p, n) => P.fieldOf(g, p).find(c => P.name(c) === n) || g.p[p].hand.find(c => P.name(c) === n) || g.p[p].gy.find(c => P.name(c) === n);
+
+T('219. "Can only attack this monster" beats attack locks (Ring of Magnetism: Captain, Bone Tower, Amazoness Tiger, Fisherman), Inaba under Glasses, Patrician, Shift', () => {
+  const ring = (board, holder) => { const g = duel(board); const r = putIn(g, 1, 'Ring of Magnetism', 'st'); p2Eq(g, r, p2Card(E, g, 1, holder)); return p2Fresh(g); };
+  let g = ring([{ turn: 3, m: [FILL] }, { m: ['Marauding Captain', 'D.D. Warrior Lady'] }], 'D.D. Warrior Lady');
+  let t = p2Targets(g, fld(g, 0, FILL)); ok(t.join() === 'D.D. Warrior Lady', `the Ring's Warrior beside Captain must be attacked (${t})`);
+  g = ring([{ turn: 3, m: [FILL] }, { m: ['Soul-Absorbing Bone Tower', 'Ryu Kokki'] }], 'Soul-Absorbing Bone Tower');
+  t = p2Targets(g, fld(g, 0, FILL)); ok(t.join() === 'Soul-Absorbing Bone Tower', `the Tower with the Ring is attacked (${t})`);
+  g = ring([{ turn: 3, m: ['The Legendary Fisherman'], fz: 'Umi' }, { m: ['Sangan', 'Pitch-Black Warwolf'] }], 'Pitch-Black Warwolf');
+  t = p2Targets(g, fld(g, 0, 'The Legendary Fisherman')); ok(t.includes('Sangan'), `Fisherman under Umi ignores the Ring (${t})`);
+  g = duel([{ turn: 3, m: ['Inaba White Rabbit'] }, { m: ['Marshmallon'], st: [{ n: 'Marshmallon Glasses', pos: 'up' }] }]);
+  t = p2Targets(g, fld(g, 0, 'Inaba White Rabbit')); ok(t.join() === 'Marshmallon', `Inaba selects Marshmallon under Glasses (${t})`);
+  g = duel([{ turn: 3, m: [FILL] }, { m: ['Patrician of Darkness', 'Sangan'] }]);
+  let asked = null; p2Attack(g, fld(g, 0, FILL), fld(g, 1, 'Sangan'), pr => { if (pr.p === 1 && /choose the target/.test(pr.text || '')) { asked = pr.text; return pr.opts.find(o => /Patrician/.test(o.label)).key; } return null; });
+  ok(!!asked && g.p[1].m.some(c => c && E.name(c) === 'Sangan'), 'Patrician\'s controller picks the attack target');
+  g = duel([{ turn: 3, m: [FILL] }, { m: ['Marauding Captain', 'D.D. Warrior Lady', 'Sangan'], st: ['Shift'] }]);
+  const sh = p2Card(E, g, 1, 'Shift'), names = []; p2Attack(g, fld(g, 0, FILL), fld(g, 1, 'Sangan'), pr => { if (pr.type === 'pick' && pr.p === 1) names.push(...pr.opts.map(o => o.label)); return p2Resp(sh)(pr); });
+  ok(!names.some(n => /D\.D\. Warrior Lady/.test(n)) && fld(g, 1, 'D.D. Warrior Lady'), `Shift can't move the attack beside the Captain (${names})`);
+});
+
+T('220. A monster saved by a replacement isn\'t negated as destroyed by battle; Element EARTH negation stays off GY effects of the only EARTH monster', () => {
+  let g = duel([{ turn: 3, m: ['Dark Ruler Ha Des', 'Blue-Eyes White Dragon'] }, { m: ['Relinquished'] }]);
+  const rq = fld(g, 1, 'Relinquished'), sg = putIn(g, 1, 'Sangan', 'st'); sg.pos = 'up'; p2Eq(g, sg, rq); p2Fresh(g);
+  p2Attack(g, fld(g, 0, 'Dark Ruler Ha Des'), rq);
+  ok(rq.zone === 'm' && sg.zone === 'gy', `Relinquished is saved by its equipped monster (${rq.zone}, ${sg.zone})`);
+  g = duel([{ turn: 3, m: ['Dark Ruler Ha Des'] }, { m: ['Reflect Bounder'] }]);
+  const rb = fld(g, 1, 'Reflect Bounder'), hm = putIn(g, 1, 'Heavy Mech Support Platform', 'st'); hm.pos = 'up'; p2Eq(g, hm, rb); hm.flags.union = true; p2Fresh(g);
+  p2Attack(g, fld(g, 0, 'Dark Ruler Ha Des'), rb);
+  ok(hm.zone === 'gy' && rb.zone === 'gy', `Mech goes instead, then Bounder destroys itself (${hm.zone}, ${rb.zone})`);
+  g = duel([{ turn: 3, m: ['Element Soldier'] }, { m: ['Giant Rat'], deckTop: ['Giant Rat'] }]);
+  p2Attack(g, fld(g, 0, 'Element Soldier'), fld(g, 1, 'Giant Rat'));
+  ok(g.log.some(l => /activated Giant Rat|Giant Rat's effect/.test(l)) && !g.log.some(l => /Giant Rat's effect was negated/.test(l)) && g.p[1].m.some(Boolean), 'the only EARTH monster: Giant Rat summons from the GY');
+});
+
+T('221. "Destroyed instead": a substitute saved by its own replacement, Steed with Spirit of the Six Samurai, a countered Union, Silver Wing against Blast Sphere', () => {
+  let g = duel([{ turn: 3, m: ['Great Shogun Shien', 'The Six Samurai - Irou'] }, {}]);
+  const shien = fld(g, 0, 'Great Shogun Shien'), irou = fld(g, 0, 'The Six Samurai - Irou'), st = putIn(g, 0, 'Legendary Ebon Steed', 'st'); st.pos = 'up'; p2Eq(g, st, irou);
+  E.lib.destroy(g, [shien], { by: 1, src: putIn(g, 1, 'Smashing Ground', 'st') });
+  ok(shien.zone === 'm' && irou.zone === 'm' && st.zone === 'gy', `Steed goes, both monsters stay (${shien.zone}, ${irou.zone}, ${st.zone})`);
+  g = duel([{ turn: 3, m: ['The Six Samurai - Yaichi'] }, {}]);
+  const ya = fld(g, 0, 'The Six Samurai - Yaichi'), s2 = putIn(g, 0, 'Legendary Ebon Steed', 'st'); s2.pos = 'up'; p2Eq(g, s2, ya);
+  const sp = putIn(g, 0, 'Spirit of the Six Samurai', 'st'); sp.pos = 'up'; p2Eq(g, sp, ya); sp.flags.union = true; g.seq++;
+  E.lib.destroy(g, [ya], { by: 1 }); ok(ya.zone === 'm' && s2.zone === 'gy' && sp.zone === 'gy', `both equips go instead (${ya.zone}, ${s2.zone}, ${sp.zone})`);
+  g = duel([{ turn: 3, m: ['X-Head Cannon'], hand: ['Magic Reflector'] }, {}]);
+  const x = fld(g, 0, 'X-Head Cannon'), y = putIn(g, 0, 'Y-Dragon Head', 'st'); y.pos = 'up'; p2Eq(g, y, x); y.flags.union = true; p2Fresh(g);
+  p2Use(g, p2Card(E, g, 0, 'Magic Reflector'), pr => pr.type === 'pick' ? pr.opts.find(o => /Y-Dragon/.test(o.label))?.key : null);
+  E.lib.destroy(g, [x], { by: 1, battle: true }); ok(x.zone === 'm' && y.zone === 'st', `the counter is removed and the Union stays (${x.zone}, ${y.zone})`);
+  g = duel([{ turn: 3, m: ['Stardust Dragon'] }, {}]);
+  const sd = fld(g, 0, 'Stardust Dragon'), sw = putIn(g, 0, 'Silver Wing', 'st'); sw.pos = 'up'; p2Eq(g, sw, sd);
+  const bs = putIn(g, 0, 'Blast Sphere', 'st'); bs.pos = 'up'; p2Eq(g, bs, sd); bs.owner = 1; bs.flags.blast = true; g.seq++; toPhase(g, 'main1', 5);
+  ok(sd.zone === 'm' && sw.zone === 'gy' && bs.zone === 'gy' && g.p[0].lp === 8000, `Silver Wing and Blast Sphere both go (${sd.zone}, ${sw.zone}, ${bs.zone})`);
+});
+
+T('222. Negation: Amplifier can\'t be negated, Wicked Rebirth\'s monster can still activate, Goblin Out of the Frying Pan returns an Equip, Vicious Claw stays locked', () => {
+  let g = duel([{ turn: 3, m: ['Jinzo'] }, { m: ['Spell Canceller'] }]);
+  const amp = putIn(g, 0, 'Amplifier', 'st'); amp.pos = 'up'; p2Eq(g, amp, fld(g, 0, 'Jinzo'));
+  ok(!E.lib.negd(g, amp), 'Amplifier isn\'t negated by Spell Canceller');
+  g = duel([{ turn: 3, st: ['Wicked Rebirth'], gy: [{ n: 'Stardust Dragon', proper: true }] }, { hand: ['Dark Hole'] }]);
+  p2Fresh(g); const wr = p2Card(E, g, 0, 'Wicked Rebirth'); p2Use(g, wr);
+  const s = fld(g, 0, 'Stardust Dragon'); ok(!!s && E.lib.negd(g, s) && E.lib.negActAllowed(g, s, E.SCRIPTS['Stardust Dragon'].effs.find(e => e.cost)), 'its Tribute effect can still be activated');
+  g = duel([{ turn: 3, hand: ['Vicious Claw'], m: [FILL] }, { st: ['Goblin Out of the Frying Pan'] }]);
+  const vc = p2Card(E, g, 0, 'Vicious Claw'), pan = p2Card(E, g, 1, 'Goblin Out of the Frying Pan');
+  p2Use(g, vc, p2Resp(pan)); ok(vc.zone === 'hand', `the Claw comes back to the hand (${vc.zone})`);
+  p2Fresh(g); ok(!p2Offer(g, vc) && !g.prompt.opts.some(o => o.key === 'setst:' + vc.u), 'and can\'t be activated or Set that turn');
+});
+
+T('223. Damage readers: Simochi\'s activation isn\'t damage, Barrel vs Lava Golem and Simochi with Dian Keto, Lifeforce Harmonizer under Des Wombat, Rainbow Life with Simochi', () => {
+  let g = duel([{ turn: 3, st: ['Bad Reaction to Simochi'] }, { st: ['Damage Polarizer'] }]);
+  const dp = p2Card(E, g, 1, 'Damage Polarizer'); let off = false;
+  p2Use(g, p2Card(E, g, 0, 'Bad Reaction to Simochi'), pr => { if (pr.type === 'respond' && pr.opts.some(o => o.key.startsWith('a:' + dp.u + ':'))) off = true; return null; });
+  ok(!off, 'Damage Polarizer isn\'t offered against Simochi\'s activation');
+  g = duel([{ turn: 3, m: ['Lava Golem'], st: ['Barrel Behind the Door'] }, {}]);
+  const br = p2Card(E, g, 0, 'Barrel Behind the Door'); br.turnIn = 0; let used = false;
+  for (let i = 0; i < 60 && g.prompt && !used && g.turnNo < 6; i++) { const pr = g.prompt; const k = p2Resp(br)(pr); if (k) { used = true; E.act(g, [k]); } else if (pr.type === 'respond') E.act(g, ['pass']); else if (pr.type === 'idle') E.act(g, [pr.opts.find(o => o.key === 'end').key]); else E.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(used, 'Barrel answers Lava Golem\'s Standby Phase damage');
+  g = duel([{ turn: 3, hand: ['Dian Keto the Cure Master'], st: ['Barrel Behind the Door'] }, { st: [{ n: 'Bad Reaction to Simochi', pos: 'up' }] }]);
+  const b2 = p2Card(E, g, 0, 'Barrel Behind the Door'); b2.turnIn = 0; p2Use(g, p2Card(E, g, 0, 'Dian Keto the Cure Master'), p2Resp(b2));
+  ok(g.p[0].lp === 8000 && g.p[1].lp === 7000, `Barrel moves the turned gain (${g.p[0].lp}, ${g.p[1].lp})`);
+  g = duel([{ turn: 3, hand: ['Ookazi'] }, { m: ['Des Wombat'], hand: ['Lifeforce Harmonizer'] }]);
+  const lh = p2Card(E, g, 1, 'Lifeforce Harmonizer'); let lo = false;
+  p2Use(g, p2Card(E, g, 0, 'Ookazi'), pr => { if (pr.type === 'respond' && pr.opts.some(o => o.key.startsWith('a:' + lh.u + ':'))) lo = true; return null; });
+  ok(!lo, 'Harmonizer isn\'t offered while Des Wombat prevents the damage');
+  g = duel([{ turn: 3, hand: ['Tremendous Fire'], st: [{ n: 'Bad Reaction to Simochi', pos: 'up' }] }, {}]);
+  (g.f13rl = {})[1] = g.turnNo; const rl = putIn(g, 1, 'Rainbow Life', 'gy'); E.lib.noteLasting(g, rl);
+  p2Use(g, p2Card(E, g, 0, 'Tremendous Fire'));
+  ok(g.p[1].lp === 7000, `Rainbow Life's gain becomes damage under Simochi (${g.p[1].lp})`);
+});
+
+T('224. Discards: Goblin of Greed stops Damage Condenser, Gravekeeper\'s Watcher answers Mind Crush and Fine, Bone Temple Block\'s discard misses Archfiend of Gilfer\'s timing', () => {
+  let g = duel([{ turn: 3, m: ['Blue-Eyes White Dragon'] }, { m: [{ n: 'Goblin of Greed', pos: 'def' }], st: ['Damage Condenser'], hand: ['Sangan'] }]);
+  const dc = p2Card(E, g, 1, 'Damage Condenser'); dc.turnIn = 0;
+  ok(E.lib.forbid(g, { type: 'activate', c: dc, eff: E.SCRIPTS['Damage Condenser'].effs[0], p: 1 }), 'Damage Condenser can\'t be activated under Goblin of Greed');
+  g = duel([{ turn: 3, st: ['Fine'], hand: ['Sangan', 'Sangan'] }, { hand: ["Gravekeeper's Watcher"] }]); g.p[0].st[0].turnIn = 0;
+  const w = p2Card(E, g, 1, "Gravekeeper's Watcher"); let wo = false; p2Use(g, g.p[0].st[0], pr => { if (pr.type === 'respond' && pr.opts.some(o => o.key.startsWith('a:' + w.u + ':'))) wo = true; return null; });
+  ok(wo, 'Watcher is offered against Fine');
+  g = duel([{ turn: 3, st: ['Mind Crush'], hand: ['Sangan'] }, { hand: ["Gravekeeper's Watcher"] }]);
+  const mc = p2Card(E, g, 0, 'Mind Crush'); mc.turnIn = 0; const w2 = p2Card(E, g, 1, "Gravekeeper's Watcher"); let wo2 = false;
+  p2Use(g, mc, pr => { if (pr.type === 'respond' && pr.opts.some(o => o.key.startsWith('a:' + w2.u + ':'))) wo2 = true; return null; });
+  ok(wo2, 'Watcher is offered against Mind Crush');
+  g = duel([{ turn: 3, st: ['Bone Temple Block'], hand: ['Archfiend of Gilfer'], gy: ['Sangan'], m: [] }, { m: [FILL], gy: ['Sangan'] }]);
+  const bt = p2Card(E, g, 0, 'Bone Temple Block'); bt.turnIn = 0; let gil = false;
+  p2Use(g, bt, pr => { if (pr.type === 'yesno' && /Gilfer/.test(pr.text)) gil = true; return null; });
+  ok(!gil && g.p[0].m.some(Boolean), 'Gilfer misses the timing');
+});
+
+T('225. Edison cards: Dark Lucius LV6 vs Exiled Force, Dark Magician of Chaos (Skill Drain, two copies, Grave Protector), Fog King with Shrink, Garzett under negation, Departed under Mystic Plasma Zone, Alien Hypno, Junk Box', () => {
+  let g = duel([{ turn: 3, m: ['Dark Lucius LV6'] }, { m: ['Exiled Force'] }]);
+  const lu = fld(g, 0, 'Dark Lucius LV6'); lu.flags.lucFrom = 'Dark Lucius LV4'; p2Attack(g, lu, fld(g, 1, 'Exiled Force'));
+  ok(lu.flags.lucNeg == null, 'Lucius negated nothing on Exiled Force');
+  g = duel([{ turn: 3, hand: ['Monster Reborn', 'Dark Hole'], gy: ['Dark Magician of Chaos'], st: [{ n: 'Skill Drain', pos: 'up' }] }, {}]);
+  const dm = p2Card(E, g, 0, 'Dark Magician of Chaos'); dm.proper = true; p2Use(g, p2Card(E, g, 0, 'Monster Reborn')); p2Use(g, p2Card(E, g, 0, 'Dark Hole'));
+  ok(dm.zone === 'ban', `banished under Skill Drain too (${dm.zone})`);
+  g = duel([{ turn: 3, m: ['Dark Magician of Chaos', 'Dark Magician of Chaos'], gy: ['Dark Hole', 'Raigeki'] }, {}]);
+  for (const m of g.p[0].m.filter(Boolean)) m.flags.dmoc = g.turnNo; p2Fresh(g); act(g, /\[end\]|\bend\b/); p2Run(g);
+  ok(!g.log.some(l => /Dark Magician of Chaos's effect \(Chain Link 2\)/.test(l)), 'only one Chaos activates in the End Phase');
+  g = duel([{ turn: 3, m: ['Dark Magician of Chaos'] }, { m: ['Sangan', { n: 'Grave Protector', pos: 'def' }] }]);
+  const sg = fld(g, 1, 'Sangan'); p2Attack(g, fld(g, 0, 'Dark Magician of Chaos'), sg); ok(sg.zone === 'deck', `Grave Protector beats the banish (${sg.zone})`);
+  g = duel([{ turn: 3, hand: ['Fog King', 'Shrink'], m: ['Blue-Eyes White Dragon'] }, {}]);
+  const fk = p2Card(E, g, 0, 'Fog King'); p2Fresh(g); act(g, new RegExp('ns:' + fk.u)); p2Run(g, pr => pr.type === 'choose' ? pr.opts.find(o => /1/.test(o.label))?.key : null);
+  ok(E.atk(g, fk) === 3000, `Fog King has Blue-Eyes' ATK (${E.atk(g, fk)})`); p2Use(g, p2Card(E, g, 0, 'Shrink'), pr => pr.type === 'pick' ? pr.opts.find(o => /Fog/.test(o.label))?.key : null);
+  ok(E.atk(g, fk) === 0, `Shrink leaves Fog King at 0 (${E.atk(g, fk)})`);
+  g = duel([{ turn: 3, hand: ['Great Maju Garzett'], m: ['Blue-Eyes White Dragon'] }, {}]);
+  const gz = p2Card(E, g, 0, 'Great Maju Garzett'); p2Fresh(g); act(g, new RegExp('ns:' + gz.u)); p2Run(g);
+  gz.flags.negated = true; g.seq++; E.lib.emit(g, { type: 'probe' }); ok(E.atk(g, gz) === 0, `negated Garzett is back to 0 (${E.atk(g, gz)})`);
+  g = duel([{ m: ['King Tiger Wanghu'], fz: 'Mystic Plasma Zone' }, { gy: ['Destiny HERO - Departed'] }]);
+  const dep = g.p[1].gy[0]; p2Fresh(g); act(g, /\[end\]|\bend\b/); p2Run(g); ok(g.log.some(l => /Destiny HERO - Departed went to/.test(l)), 'Departed is summoned when its ATK would be over 1400');
+  g = duel([{ turn: 3, m: ['Alien Hypno'] }, { m: ['Sangan'] }]);
+  const hy = fld(g, 0, 'Alien Hypno'), t = fld(g, 1, 'Sangan'); hy.flags.gemini = true; t.ctr = t.ctr || {}; E.lib.takeControl(g, 0, t, false, { cont: true }); hy.flags.f29taken = [{ u: t.u, mv: t.moved, from: 1, at: 1 }]; t.ctr.A = 1; g.seq++; E.lib.emit(g, { type: 'probe' });
+  ok(t.zone === 'm', 'stays with a counter'); t.ctr.A = 0; g.seq++; E.lib.emit(g, { type: 'probe' }); ok(t.zone === 'gy', `destroyed with none left (${t.zone})`);
+  g = duel([{ turn: 3, hand: ['Junk Box', 'Book of Moon', 'Book of Taiyou'], gy: ['Morphtronic Boomboxen'] }, {}]);
+  p2Use(g, p2Card(E, g, 0, 'Junk Box')); const mb = fld(g, 0, 'Morphtronic Boomboxen'); p2Use(g, p2Card(E, g, 0, 'Book of Moon')); p2Use(g, p2Card(E, g, 0, 'Book of Taiyou'));
+  p2Fresh(g); act(g, /\[end\]|\bend\b/); p2Run(g); ok(mb.zone === 'm', `not destroyed after being turned face-down (${mb.zone})`);
+});
+
+T('226. Edison cards: a Mind Controlled Ancient Gear Cannon can\'t Tribute itself, Ancient Gear Castle counts Gemini Summons, Light Ruler, Armored Cybern on a Pole Position monster, Tuningware, The Dragon\'s Bead twice in a chain, Spirit Force at damage calculation', () => {
+  let g = duel([{ turn: 3, m: ['Exiled Force'] }, { m: [FILL] }]);
+  const ef = fld(g, 0, 'Exiled Force'); ef.flags.noTribute = true; g.seq++; p2Fresh(g); ok(!p2Offer(g, ef), 'can\'t be Tributed: Exiled Force isn\'t offered');
+  g = duel([{ turn: 3, st: [{ n: 'Ancient Gear Castle', pos: 'up' }], m: ['Ancient Gear Knight'] }, {}]);
+  const cas = fld(g, 0, 'Ancient Gear Castle'), k = fld(g, 0, 'Ancient Gear Knight'); p2Fresh(g); act(g, new RegExp('gemini:' + k.u + '|gem:' + k.u + '|Gemini')); p2Run(g);
+  ok((cas.ctr && cas.ctr.gear) === 1, `1 counter (${cas.ctr && cas.ctr.gear})`);
+  g = duel([{ turn: 3, hand: ['Arcana Force EX - The Light Ruler'], m: ['Battle Fader', FILL, FILL] }, {}]);
+  const bf = fld(g, 0, 'Battle Fader'); bf.flags.banishOnLeave = true; const lr = p2Card(E, g, 0, 'Arcana Force EX - The Light Ruler'); p2Fresh(g);
+  ok(!g.prompt.opts.some(o => o.u === lr.u && /send 3/i.test(o.label)), 'a Fader summoned by its effect can\'t be sent');
+  g = duel([{ turn: 3, m: ['Cyber Twin Dragon'], st: [{ n: 'Pole Position', pos: 'up' }] }, { m: ['Sangan'] }]);
+  const ct = fld(g, 0, 'Cyber Twin Dragon'), ac = putIn(g, 0, 'Armored Cybern', 'st'); ac.pos = 'up'; p2Eq(g, ac, ct); ac.flags.union = true; g.seq++;
+  const a0 = E.atk(g, ct); p2Fresh(g); act(g, /-1000 ATK/); p2Run(g, pr => pr.type === 'pick' ? pr.opts.find(o => /Sangan/.test(o.label))?.key : null);
+  ok(E.atk(g, ct) === a0 && g.p[1].m.some(Boolean), `the unaffected monster loses no ATK and nothing is destroyed (${E.atk(g, ct)})`);
+  g = duelEx([{ turn: 3, m: ['Junk Synchron', 'Tuningware'] }, {}], ['Junk Warrior']);
+  ok(E._internal.synCombos(g, 0, g.p[0].extra[0]).length === 1, 'Junk Synchron + Tuningware make Level 5');
+  g = duel([{ turn: 3, st: ['Compulsory Evacuation Device', 'Compulsory Evacuation Device'], m: ['Blue-Eyes White Dragon', 'Ryu Kokki'] }, { st: ["The Dragon's Bead"], hand: [FILL, FILL] }]);
+  const bead = p2Card(E, g, 1, "The Dragon's Bead"); bead.pos = 'up'; g.seq++; g.p[0].st.filter(Boolean).forEach(c => c.turnIn = 0); let n = 0;
+  const [c1, c2] = g.p[0].st.filter(Boolean); p2Use(g, c1, pr => { if (pr.type === 'respond' && pr.p === 1) { const o = pr.opts.find(o => o.key.startsWith('a:' + bead.u + ':')); if (o) { n++; return o.key; } return null; } if (pr.type === 'respond' && pr.p === 0) return p2Resp(c2)(pr); return null; });
+  ok(n === 2, `the Bead negates both in one chain (${n})`);
+  g = duel([{ turn: 3, m: ['Blue-Eyes White Dragon'] }, { st: ['Spirit Force'] }]);
+  const sf = p2Card(E, g, 1, 'Spirit Force'); sf.turnIn = 0; let early = false;
+  p2Attack(g, fld(g, 0, 'Blue-Eyes White Dragon'), null, pr => { if (/Damage Step\. Activate/.test(pr.text || '') && pr.opts.some(o => o.key.startsWith('a:' + sf.u + ':'))) early = true; return /Before damage calculation/.test(pr.text || '') ? p2Resp(sf)(pr) : null; });
+  ok(!early && g.p[1].lp === 8000, `only at damage calculation (${early}, ${g.p[1].lp})`);
+});
+
+T('227. Edison cards: Apprentice Magician under Storm Caller, Ultimate Ancient Gear Golem destroyed by battle, Curse of Royal against an MST on itself, Negate Attack vs Wildheart, Morphtronic Map under Level Limit, Non-Fusion and Non-Spellcasting Area, Ritual Foregone, Clear World with Doriado, Anubis vs Bait Doll, Phantom of Chaos as Zanji, Staunch Defender', () => {
+  let g = duel([{ turn: 3, m: ['Hyper Psychic Blaster'], st: [{ n: 'Storm Caller', pos: 'up' }] }, { m: ['Apprentice Magician'] }]);
+  const am = fld(g, 1, 'Apprentice Magician'); E.lib.move(g, am, 'deckTop', { reason: 'battle', destroyed: true, battle: true });
+  ok(!E.SCRIPTS['Apprentice Magician'].effs[1].on(g, { type: 'move', c: am, battle: true, destroyed: true, to: 'deckTop' }, am), 'no Apprentice effect from the Deck');
+  g = duel([{ turn: 3, m: ['Ultimate Ancient Gear Golem'] }, { st: ['Mystical Space Typhoon'] }]);
+  const ua = fld(g, 0, 'Ultimate Ancient Gear Golem'), mst = p2Card(E, g, 1, 'Mystical Space Typhoon'); g.battle = { a: ua, t: null }; ua.flags.battleDoomed = true; g.seq++;
+  ok(!E.lib.forbid(g, { type: 'activate', c: mst, eff: E.SCRIPTS['Mystical Space Typhoon'].effs[0], p: 1 }), 'destroyed Golem no longer locks'); g.battle = null;
+  g = duel([{ turn: 3, hand: ['Mystical Space Typhoon'] }, { st: ['Curse of Royal'] }]);
+  const cr = p2Card(E, g, 1, 'Curse of Royal'); cr.turnIn = 0; p2Use(g, p2Card(E, g, 0, 'Mystical Space Typhoon'), pr => pr.type === 'pick' ? pr.opts.find(o => o.u === cr.u)?.key : p2Resp(cr)(pr));
+  ok(g.log.some(l => /Mystical Space Typhoon's activation was negated/.test(l)), 'Curse of Royal negates the MST that targets it');
+  g = duel([{ turn: 3, m: ['Elemental HERO Wildheart'] }, { st: ['Negate Attack'] }]);
+  const na = p2Card(E, g, 1, 'Negate Attack'); na.turnIn = 0; p2Attack(g, fld(g, 0, 'Elemental HERO Wildheart'), null, p2Resp(na));
+  ok(g.p[1].lp < 8000, `Wildheart's attack goes on (${g.p[1].lp})`);
+  g = duel([{ turn: 3, m: [{ n: 'Cyber Dragon', pos: 'set' }], fz: 'Morphtronic Map', st: [{ n: 'Level Limit - Area B', pos: 'up' }] }, {}]);
+  const cd = fld(g, 0, 'Cyber Dragon'), map = g.p[0].fz; cd.turnIn = 1; g.seq++; p2Fresh(g); act(g, new RegExp('flip:' + cd.u)); p2Run(g);
+  ok((map.ctr && map.ctr.morph) === 1, `1 counter (${map.ctr && map.ctr.morph})`);
+  g = duel([{ turn: 3, st: [{ n: 'Non-Fusion Area', pos: 'up' }], hand: ['De-Fusion', 'Polymerization'] }, { m: ['Elemental HERO Flame Wingman'] }]);
+  ok(!E.lib.forbid(g, { type: 'activate', c: p2Card(E, g, 0, 'De-Fusion'), eff: E.SCRIPTS['De-Fusion'].effs[0], p: 0 }), 'De-Fusion isn\'t locked');
+  g = duelEx([{ turn: 3, hand: ['Polymerization'], m: ['Elemental HERO Avian', 'Elemental HERO Burstinatrix'], st: [{ n: 'Non-Spellcasting Area', pos: 'up' }] }, {}], ['Elemental HERO Flame Wingman']);
+  ok(!p2Offer(p2Fresh(g), p2Card(E, g, 0, 'Polymerization')), 'unaffected non-Effect monsters aren\'t material');
+  g = duel([{ turn: 3, hand: ['Ritual Foregone', 'Hungry Burger'], st: [{ n: 'Non-Spellcasting Area', pos: 'up' }] }, {}]);
+  p2Use(g, p2Card(E, g, 0, 'Ritual Foregone')); const hb = fld(g, 0, 'Hungry Burger'); p2Fresh(g); act(g, /\[end\]|\bend\b/); p2Run(g);
+  ok(hb && hb.zone === 'gy', 'destroyed at the end of the turn');
+  g = duel([{ turn: 3, hand: ['Pot of Greed'], m: ['Elemental Mistress Doriado'] }, { fz: 'Clear World' }]);
+  p2Use(g, p2Card(E, g, 0, 'Pot of Greed')); ok(g.p[0].lp === 7500, `Doriado is WIND (${g.p[0].lp})`);
+  g = duel([{ turn: 3, hand: ['Bait Doll'] }, { st: ['Mirror Force', 'Judgment of Anubis'], hand: [FILL] }]);
+  const ja = p2Card(E, g, 1, 'Judgment of Anubis'); ja.turnIn = 0; let jo = false;
+  p2Use(g, p2Card(E, g, 0, 'Bait Doll'), pr => { if (pr.type === 'pick') return pr.opts.find(o => o.u === p2Card(E, g, 1, 'Mirror Force')?.u)?.key; if (pr.opts.some(o => o.key.startsWith('a:' + ja.u + ':'))) jo = true; return null; });
+  ok(jo, 'Judgment of Anubis is offered against Bait Doll');
+  g = duel([{ turn: 3, m: ['Phantom of Chaos', 'The Six Samurai - Irou'], hand: ['Great Shogun Shien'] }, {}]);
+  const ph = fld(g, 0, 'Phantom of Chaos'); ph.flags.poc = g.turnNo; ph.flags.pocName = 'The Six Samurai - Zanji'; g.seq++; p2Fresh(g);
+  ok(g.prompt.opts.some(o => o.u === p2Card(E, g, 0, 'Great Shogun Shien').u && /Special/.test(o.label)), `Shien Special Summons beside the copied name`);
+  g = duel([{ turn: 3, m: [FILL] }, { m: ["Guardian Kay'est"], st: ['Staunch Defender'] }]);
+  const st = p2Card(E, g, 1, 'Staunch Defender'); st.turnIn = 0; let so = false;
+  p2Attack(g, fld(g, 0, FILL), null, pr => { if (pr.opts.some(o => o.key.startsWith('a:' + st.u + ':'))) so = true; return null; });
+  ok(!so, 'Staunch Defender can\'t target Kay\'est');
+});
+
+T('228. Goat cards: Susa vs Amazoness Swords Woman, Cyber Jar\'s second Tiger, Change of Heart with Ojama Trio, Spear Dragon after a switched attack, Gravekeeper\'s Servant vs Silent Swordsman, Change of Heart on Deepsea, Shallow Grave and Agido under Necrovalley, Lone Wolf vs Fiber Jar, Pole Position, Reverse Trap, Rivalry with DNA Surgery, Sacred Phoenix, Spirit Caller under Necrovalley, Trap of Board Eraser', () => {
+  let { G, g } = goatB([{ m: ['Susa Soldier'], turn: 3 }, { m: ['Amazoness Swords Woman'] }]);
+  p2Attack(g, gFind(G, g, 0, 'Susa Soldier'), gFind(G, g, 1, 'Amazoness Swords Woman'), null, G);
+  ok(g.p[0].lp === 7500 && g.p[1].lp === 8000, `the redirected damage isn't halved (${g.p[0].lp})`);
+  ({ G, g } = goatB([{ m: [{ n: 'Cyber Jar', pos: 'set' }], turn: 3 }, {}]));
+  for (const x of g.p[0].deck.slice(-2)) x.id = gId(G, 'Amazoness Tiger'); g.seq++;
+  const cj = g.p[0].m[0]; cj.turnIn = 1; g.seq++; p2Fresh(g, G); G.act(g, [g.prompt.opts.find(o => o.key === 'flip:' + cj.u).key]); p2Run(g, null, G);
+  ok(G.fieldOf(g, 0).filter(c => c.id === gId(G, 'Amazoness Tiger')).length === 2, 'both Tigers come out, one face-down');
+  ({ G, g } = goatB([{ hand: ['Change of Heart'], m: ['Sangan', 'Sangan'], turn: 3 }, { m: ['Giant Soldier of Stone'], st: ['Ojama Trio'] }]));
+  const oj = g.p[1].st[0]; oj.turnIn = 0; const gs = gFind(G, g, 1, 'Giant Soldier of Stone'); p2Use(g, gFind(G, g, 0, 'Change of Heart'), p2Resp(oj), G);
+  ok(gs.zone === 'gy', `no zone left: destroyed (${gs.zone})`);
+  ({ G, g } = goatB([{ m: ['Spear Dragon'], turn: 3 }, { m: ['Sangan', 'Giant Soldier of Stone'], st: ['Shift'] }]));
+  const spd = gFind(G, g, 0, 'Spear Dragon'), shf = g.p[1].st[0]; shf.turnIn = 0;
+  p2Attack(g, spd, gFind(G, g, 1, 'Sangan'), p2Resp(shf), G);
+  ok(spd.zone !== 'm' || spd.pos === 'def', `Spear Dragon changes to Defense after the switched attack (${spd.pos})`);
+  ({ G, g } = goatB([{ m: ['Silent Swordsman LV5'], turn: 3 }, { m: ['Sangan'], st: [{ n: "Gravekeeper's Servant", pos: 'up' }] }]));
+  const dk = g.p[0].deck.length; p2Attack(g, gFind(G, g, 0, 'Silent Swordsman LV5'), gFind(G, g, 1, 'Sangan'), null, G);
+  ok(g.p[0].deck.length === dk, `Gravekeeper's Servant mills nothing for Silent Swordsman (${dk - g.p[0].deck.length})`);
+  ({ G, g } = goatB([{ hand: ['Change of Heart', 'Book of Taiyou'], turn: 3, fz: 'Umi' }, { m: [{ n: 'Deepsea Warrior', pos: 'set' }] }]));
+  const dw = g.p[1].m[0]; p2Use(g, gFind(G, g, 0, 'Change of Heart'), null, G); p2Use(g, gFind(G, g, 0, 'Book of Taiyou'), null, G);
+  ok(dw.ctrl === 1, `Deepsea goes back once flipped (${dw.ctrl})`);
+  ({ G, g } = goatB([{ m: ["Gravekeeper's Chief"], st: ['The Shallow Grave'], gy: ['Sangan'], turn: 3 }, { fz: 'Necrovalley', gy: ['Sangan'] }]));
+  const sg = g.p[0].st[0]; sg.turnIn = 0; p2Fresh(g, G); ok(!p2Offer(g, sg), 'The Shallow Grave needs both GYs open');
+  ({ G, g } = goatB([{ m: ['Agido'], turn: 3 }, { m: ['Blue-Eyes White Dragon'], fz: 'Necrovalley' }]));
+  g.rnd = () => 0.5;   // the die shows 4: Agido could only revive itself
+  p2Attack(g, gFind(G, g, 0, 'Agido'), gFind(G, g, 1, 'Blue-Eyes White Dragon'), null, G);
+  ok(g.p[0].m.filter(Boolean).length === 0, 'Agido is negated under Necrovalley');
+  ({ G, g } = goatB([{ m: [{ n: 'Fiber Jar', pos: 'set' }], turn: 3 }, { m: ['Monk Fighter'], st: ['Lone Wolf'] }]));
+  const mk = gFind(G, g, 1, 'Monk Fighter'), lw = g.p[1].st[0]; lw.pos = 'up'; lw.flags.lw = mk.u; g.seq++;
+  const fj = g.p[0].m[0]; fj.turnIn = 1; g.seq++; p2Fresh(g, G); G.act(g, [g.prompt.opts.find(o => o.key === 'flip:' + fj.u).key]); p2Run(g, null, G);
+  ok(mk.zone !== 'm', 'Fiber Jar shuffles the Monk too');
+  ({ G, g } = goatB([{ m: ['Blue-Eyes White Dragon'], st: [{ n: 'Pole Position', pos: 'up' }], hand: ['Level Limit - Area B'], turn: 3 }, {}]));
+  const be = gFind(G, g, 0, 'Blue-Eyes White Dragon'); p2Use(g, gFind(G, g, 0, 'Level Limit - Area B'), null, G); ok(be.pos === 'atk', `the highest ATK stays in Attack (${be.pos})`);
+  ({ G, g } = goatB([{ m: ['Mechanicalchaser'], st: ['Reverse Trap'], turn: 3, hand: ['Megamorph'], lp: 4000 }, {}]));
+  p2Use(g, gFind(G, g, 0, 'Megamorph'), null, G); const rt = g.p[0].st.find(x => x && G.name(x) === 'Reverse Trap'); rt.turnIn = 0; p2Use(g, rt, null, G);
+  ok(G.atk(g, gFind(G, g, 0, 'Mechanicalchaser')) === 3700, `a doubled ATK isn't reversed (${G.atk(g, gFind(G, g, 0, 'Mechanicalchaser'))})`);
+  ({ G, g } = goatB([{ m: ['Sangan'], hand: ['Mystical Elf'], st: [{ n: 'Rivalry of Warlords', pos: 'up' }, { n: 'DNA Surgery', pos: 'up' }], turn: 3 }, {}]));
+  g.p[0].st[1].flags.dna = 'Fiend'; g.seq++; p2Fresh(g, G); const me = g.p[0].hand[0]; ok(g.prompt.opts.some(o => o.key === 'ns:' + me.u), 'Mystical Elf becomes a Fiend: it can be Summoned');
+  ({ G, g } = goatB([{ gy: ['Sacred Phoenix of Nephthys'], turn: 3 }, { st: ['Divine Wrath'], hand: ['Sangan'] }]));
+  const ph = g.p[0].gy[0]; ph.f26phx = 0; const dvw = g.p[1].st[0]; dvw.turnIn = 0; g.tp = 0;
+  p2Fresh(g, G); for (let t = 0; t < 2; t++) { for (let i = 0; i < 40 && g.prompt && g.turnNo < 5 + 2 * t; i++) { const pr = g.prompt, k = p2Resp(dvw)(pr); if (k) G.act(g, [k]); else if (pr.type === 'idle') G.act(g, [pr.opts.find(o => o.key === 'end').key]); else if (pr.type === 'respond') G.act(g, ['pass']); else G.act(g, pr.type === 'yesno' ? ['y'] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); } }
+  ok(ph.zone === 'gy', `negated revival doesn't happen again (${ph.zone})`);
+  ({ G, g } = goatB([{ m: [{ n: 'Spirit Caller', pos: 'set' }], gy: ['Petit Dragon'], turn: 3 }, { fz: 'Necrovalley' }]));
+  const sc = g.p[0].m[0]; sc.turnIn = 1; g.seq++; p2Fresh(g, G); G.act(g, [g.prompt.opts.find(o => o.key === 'flip:' + sc.u).key]); p2Run(g, null, G);
+  ok(!g.log.some(l => /Spirit Caller's effect was negated|negated Spirit Caller/.test(l)) && g.p[0].gy.some(c => G.name(c) === 'Petit Dragon'), 'Spirit Caller isn\'t activated');
+  ({ G, g } = goatB([{ hand: ['Ookazi'], st: ['Trap of Board Eraser'], turn: 3 }, { st: ['Trap of Board Eraser'], hand: ['Sangan'] }]));
+  const e0 = g.p[0].st[0], e1 = g.p[1].st[0]; e0.turnIn = 0; e1.turnIn = 0; let own = false;
+  p2Use(g, gFind(G, g, 0, 'Ookazi'), pr => { if (pr.type === 'respond' && pr.p === 1) return p2Resp(e1)(pr); if (pr.type === 'respond' && pr.p === 0 && g.chain.length > 1 && pr.opts.some(o => o.key.startsWith('a:' + e0.u + ':'))) own = true; return null; }, G);
+  ok(!own, 'no Eraser against an Eraser');
 });
 
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');

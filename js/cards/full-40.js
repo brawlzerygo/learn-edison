@@ -252,11 +252,11 @@ E.addScripts({
   'Junk Box': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => isMon(x) && isMorph(x) && lv(x) <= 4 && canSS(g, p, x)),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Morphtronic from your GY?', g.p[p].gy.filter(x => isMon(x) && isMorph(x) && lv(x) <= 4 && canSS(g, p, x)), 1, 1, 'good'); },
-    res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk')) (c.f40jb || (c.f40jb = [])).push({ u: t.u, turnIn: t.turnIn, turn: g.turnNo }); } },
+    res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk')) { t.flags.f40jb = g.turnNo; (c.f40jb || (c.f40jb = [])).push({ u: t.u, turnIn: t.turnIn, turn: g.turnNo }); } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the Morphtronic',
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && (c.f40jb || []).some(e => e.turn === g.turnNo),
       res: function* (g, c, p) { const es = (c.f40jb || []).filter(e => e.turn === g.turnNo); c.f40jb = (c.f40jb || []).filter(e => e.turn !== g.turnNo);
-        destroy(g, fieldMons(g).filter(m => faceUp(m) && es.some(e => e.u === m.u && e.turnIn === m.turnIn)), { by: p }); } }] },
+        destroy(g, fieldMons(g).filter(m => faceUp(m) && m.flags.f40jb === g.turnNo && es.some(e => e.u === m.u && e.turnIn === m.turnIn)), { by: p }); } }] },
   'Jurassic World': { cont: { atk: (g, src, m) => faceUp(m) && race(m) === 'Dinosaur' ? 300 : 0, def: (g, src, m) => faceUp(m) && race(m) === 'Dinosaur' ? 300 : 0 }, effs: [actNoop] },
   'Justi-Break': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && !!g.aw.t && g.aw.t.ctrl === p && faceUp(g.aw.t) && isNormal(g.aw.t),
@@ -288,7 +288,7 @@ E.addScripts({
         const xs = fieldMons(g).filter(x => x !== c); let n = 0;
         for (const x of xs) { if (!onField(x)) continue; if (faceUp(x) && D(x).r === 'Zombie') n++; move(g, x, 'deck', { reason: 'effect', by: c.ctrl }); }
         if (xs.length) log(g, `${xs.length} monster${xs.length > 1 ? 's were' : ' was'} shuffled into the Deck.`);
-        if (onField(c) && faceUp(c)) { c.flags.baseAtk = 1000 * n; g.seq++; log(g, `Kasha's ATK became ${1000 * n}.`); } } }] },
+        if (onField(c) && faceUp(c)) { c.flags.baseAtk = 1000 * n; c.flags.ownBaseAtk = true; g.seq++; log(g, `Kasha's ATK became ${1000 * n}.`); } } }] },
   'Kid Guard': { effs: [{ type: 'act',
     tribPool: true, cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && E.lib.tribPool(g, p, { known: true }).some(x => named(x, 'Hero Kid')),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute which Hero Kid?', E.lib.tribPool(g, p, { known: true }).filter(x => named(x, 'Hero Kid')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Hero Kid.`); } },
@@ -331,7 +331,7 @@ E.addScripts({
         L2.t = [L2.data.a, L2.data.e].filter(Boolean); },
       res: function* (g, c, p, L2) { if (L2.data.a && onField(L2.data.a)) toDef(g, L2.data.a); if (L2.data.e) equipTrap(g, c, L2.data.e, L2); } }] },
   // Control changes make no event: the change is noticed at the next game event. PARTIAL: the discard can come a little late.
-  'Kunoichi': { effs: [{ type: 'trig', mand: true, label: 'Its new controller discards 1 random card',
+  'Kunoichi': { effs: [{ type: 'trig', mand: true, discards: 'self', label: 'Its new controller discards 1 random card',
     on: (g, ev, c) => { if (!faceUp(c)) return false; const prev = c.flags.f40ctrl; c.flags.f40ctrl = c.ctrl; return prev != null && prev !== c.ctrl; },
     res: function* (g, c, p) { randomDiscard(g, p); } }] },
   // PARTIAL: no window during damage calculation; it is used in the Damage Step window just before it. Kuribon goes back to
@@ -361,7 +361,9 @@ E.addScripts({
     res: function* (g) { g.p[0].lp = 3000; g.p[1].lp = 3000; log(g, 'Both players\' LP became 3000.'); } }] },
   // Answers an opponent's activation of an effect that inflicts damage (the engine's per-effect reader).
   'Lifeforce Harmonizer': { effs: [{ type: 'quick', loc: 'hand', label: 'Discard: negate the damage effect',
-    cond: (g, c, p, x) => !!x.top && x.top.p !== p && !x.top.negated && E.lib.burns(x.top),
+    cond: (g, c, p, x) => { const t = x.top; if (!t || t.p === p || t.negated || !E.lib.burns(t)) return false;
+      // only to you, and you would take none: nothing to stop
+      if (L.damagesPlayer(g, t, p) && !L.damagesPlayer(g, t, opp(p))) { const r = E.lib.dmgAmount(g, p, 1000, { src: t.c, srcP: t.p }); if (r === 0) return false; } return true; },
     discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded Lifeforce Harmonizer.`); },
     res: function* (g, c, p) { const top = g.chain[g.chain.length - 1]; if (!top || top.p === p) return; top.negBy = p; negate(g, top, true); } }] },
   'Lightning Punisher': { effs: [{ ...chain3, tags: { destroy: 1 }, label: 'Destroy 1 card your opponent controls',

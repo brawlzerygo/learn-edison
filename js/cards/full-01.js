@@ -323,7 +323,7 @@ E.addScripts({
     cont: { atk: (g, src, m) => isAG(m) ? 300 : 0,
       tribStandIn: (g, src, c, p, need) => src.ctrl === p && need > 0 && isAG(c) && ctr(src, 'gear') >= need && !((g._agf || {})[c.u] === g.turnNo) },
     effs: [{ type: 'act', res: function* () {} },
-      { type: 'trig', loc: 'st', on: (g, ev, c) => { if ((ev.type === 'summon' && ['normal', 'tribute'].includes(ev.how)) || ev.type === 'set') addCtr(g, c, 'gear', 1); return false; }, res: function* () {} }] },
+      { type: 'trig', loc: 'st', on: (g, ev, c) => { if ((ev.type === 'summon' && ['normal', 'tribute', 'gemini'].includes(ev.how)) || ev.type === 'set') addCtr(g, c, 'gear', 1); return false; }, res: function* () {} }] },
   'Ancient Gear Drill': { effs: [{ type: 'act',
     cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isAG(x)) && g.p[p].hand.some(x => x !== c) && g.p[p].deck.some(isSpell),
     discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, c); },

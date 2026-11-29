@@ -226,7 +226,7 @@ E.addScripts({
     effs: [{ type: 'act', cond: g => fieldMons(g).some(faceUp),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Fighting Spirit to which monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && onField(c)) equip(g, c, t); } }] },
-  'Fine': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.length >= 2,
+  'Fine': { effs: [{ type: 'act', discards: 'self', cond: (g, c, p) => g.p[p].hand.length >= 2,
     res: function* (g, c, p) { yield* discardN(g, p, Math.min(2, g.p[p].hand.length), 'Discard 2 cards'); } }] },
   // PARTIAL: the Tokens can be Tributed for any Tribute Summon (ENGINE: no per-summon Tribute limit); Flip Summons aren't blocked.
   'Fires of Doomsday': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => !g.summoned[p] && E.lib.canTokens(g, p, 2, { n: 'Doomsday Token', a: 'DARK', r: 'Fiend', lv: 1, atk: 0, def: 0 }, { src: c }),
@@ -293,7 +293,7 @@ E.addScripts({
   // "Neither player can Tribute": every monster on the field is marked as unusable for Tribute Summons while it applies.
   // PARTIAL: Tributes paid as a cost or for a Ritual aren't stopped (ENGINE: no general Tribute lock).
   // "Neither player can Tribute cards": the engine's Tribute forbid (as Mask of Restrict): costs, effects, Ritual Spells, hand Tributes
-  'Fog King': { self: { tributes: () => [0, 1], atk: (g, c) => c.flags.f38fog || 0 }, cont: { forbid: (g, src, a) => a.type === 'tribute' },
+  'Fog King': { self: { tributes: () => [0, 1] }, cont: { atkSet: (g, src, m) => m === src && src.flags.f38fog ? src.flags.f38fog : null, forbid: (g, src, a) => a.type === 'tribute' },
     effs: [lockInstall,
       { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
         if (ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'tribute' && ev.tribs) c.flags.f38fog = ev.tribs.reduce((s, x) => s + num(D(x).atk), 0);
@@ -380,7 +380,7 @@ E.addScripts({
     { type: 'ign', label: 'Pay 3000: send an Extra Deck monster to the GY', cond: (g, c, p) => E.lib.canPay(g, p, 3000) && g.p[p].extra.length > 0,
       cost: function* (g, c, p) { pay(g, p, 3000); },
       res: function* (g, c, p) { installRules(g); const [x] = yield* pick(g, p, 'Send which Extra Deck monster to the GY?', g.p[p].extra, 1, 1, 'good'); if (x) { move(g, x, 'gy', { reason: 'effect' }); x.f38dogra = true; log(g, `${PN(g, p)} sent ${D(x).n} from the Extra Deck to the GY.`); } } }] },
-  'Gambler of Legend': { effs: [{ type: 'ign', opt: true, label: 'Toss a coin 3 times',
+  'Gambler of Legend': { effs: [{ type: 'ign', opt: true, discards: 'both', label: 'Toss a coin 3 times',
     res: function* (g, c, p) {
       const h = (yield* E.lib.flips(g, p, 3)).filter(Boolean).length;
       if (h === 3) destroy(g, monsOf(g, opp(p)), { by: p });

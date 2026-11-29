@@ -45,11 +45,11 @@ const isNormal = x => isMon(x) && (D(x).k === 'normal' || (isGemini(x) && !(onFi
 // a monster with ? ATK: the card data stores it as 0, so it is read from the text.
 // PARTIAL: a 0 ATK monster whose text sets its ATK in other words isn't seen.
 const qAtk = x => isMon(x) && (['?', '-1'].includes(String(D(x).atk)) || D(x).atk === '0' && /original ATK|ATK (and DEF )?(of this card )?(is|are|become|becomes) (equal|each|the|\d)|ATK and DEF (are|is) each|ATK equal to|ATK become equal/i.test(D(x).tx || ''));   // the data now keeps "?" ("-1" in Goat; 2026-11-28 audit, E4c)
-const ctrlsAttr = (g, p, a) => monsOf(g, p).some(m => faceUp(m) && attr(m) === a);
+const ctrlsAttr = (g, p, a) => monsOf(g, p).some(m => faceUp(m) && E.lib.isAttr(m, a));
 const isAlien = x => /Alien/.test(D(x).n);
 const quoted = x => [...(D(x).tx || '').matchAll(/"([^"]+)"/g)].map(m => m[1]);
 const isChrysalis = x => isMon(x) && /^Chrysalis/.test(D(x).n);
-const isSixSam = x => isMon(x) && /Six Samurai/.test(D(x).n);
+const isSixSam = x => isMon(x) && /Six Samurai/.test(name(x));
 // Command Knight: when every monster of a player can't be attacked, the opponent can't declare an attack at all (same as full-26.js)
 const noTargetLeft = (g, q) => monsOf(g, q).length > 0 && monsOf(g, q).every(m => faceUp(m) && has(g, m, 'noAttackTarget'));
 // "Cannot be Special Summoned (except ...)": one duel-long rule, installed by the first event any of these cards sees.
@@ -199,11 +199,11 @@ E.addScripts({
         res: function* (g, c, p) { if (!onField(c)) return;
           if (E.lib.canPay(g, p, 500) && (yield* choose(g, p, 'Clear World: pay 500 LP or destroy it?', ['Pay 500 LP', 'Destroy Clear World'])) === 0) pay(g, p, 500);
           else destroy(g, [c], { by: p, rule: true }); } },
-      { type: 'trig', loc: 'fz', mand: true, tags: { destroy: 1 }, label: 'EARTH: destroy a Defense Position monster',
+      { type: 'trig', loc: 'fz', mand: true, tags: { destroy: 1 }, label: 'EARTH: destroy a Defense Position monster', ownChain: true,
         on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'standby' && ctrlsAttr(g, ev.tp, 'EARTH') && monsOf(g, ev.tp).some(m => faceUp(m) && m.pos === 'def')) { c.flags.cwq = ev.tp; return true; } return false; },
         target: function* (g, c, p, L2) { const q = c.flags.cwq; L2.data.q = q; yield* tgt(g, q, L2, 'Clear World: destroy 1 face-up Defense Position monster you control', monsOf(g, q).filter(m => faceUp(m) && m.pos === 'def'), 1, 1, 'cost'); },
         res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } },
-      { type: 'trig', loc: 'fz', mand: true, label: 'WATER: discard 1 card',
+      { type: 'trig', loc: 'fz', mand: true, label: 'WATER: discard 1 card', discards: 'both', ownChain: true,
         on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && ctrlsAttr(g, ev.tp, 'WATER')) { c.flags.cwqw = ev.tp; return true; } return false; },
         res: function* (g, c, p) { const q = c.flags.cwqw; if (q != null && ctrlsAttr(g, q, 'WATER')) yield* discard1(g, q, 'Clear World: discard 1 card'); } },
       { type: 'trig', loc: 'fz', mand: true, label: 'FIRE: take 1000 damage',
@@ -478,7 +478,7 @@ E.addScripts({
   'Dangerous Machine Type-6': { effs: [actNoop,
     { type: 'trig', loc: 'st', mand: true, label: 'Roll a die',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-      dice: true, res: function* (g, c, p) { if (!onField(c)) return; const n = (yield* L.roll(g, p)), o = opp(p);
+      dice: true, discards: 'both', res: function* (g, c, p) { if (!onField(c)) return; const n = (yield* L.roll(g, p)), o = opp(p);
         if (n === 1) yield* discard1(g, p);
         else if (n === 2) yield* discard1(g, o);
         else if (n === 3) draw(g, p, 1);

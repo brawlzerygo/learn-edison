@@ -109,7 +109,7 @@ E.addScripts({
   'The Big March of Animals': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Beast'),
     res: function* (g, c, p) { const bs = monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Beast'); const n = 200 * bs.length; if (!n) return;
       for (const x of bs) addMod(g, x, { atk: n, end: true }); log(g, `${PN(g, p)}'s Beasts gained ${n} ATK until the end of the turn.`); } }] },
-  'The Cheerful Coffin': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c && isMon(x)),
+  'The Cheerful Coffin': { effs: [{ type: 'act', discards: 'self', cond: (g, c, p) => g.p[p].hand.some(x => x !== c && isMon(x)),
     res: function* (g, c, p) { const ms = g.p[p].hand.filter(isMon); if (!ms.length) return; const xs = yield* pick(g, p, 'Discard up to 3 monsters from your hand', ms, 1, 3, 'cost');
       for (const x of xs) move(g, x, 'gy', { reason: 'discard', by: p }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')}.`); } }] },
   'The Dark Door': { effs: [{ type: 'act', res: noop }],
@@ -117,7 +117,7 @@ E.addScripts({
   // Continuous Trap: flipping it does nothing by itself; its effect (discard 1) negates a Trap that targets a face-up Dragon,
   // any number of times. Not in the Damage Step.
   "The Dragon's Bead": { effs: [{ type: 'act', res: noop },
-    { type: 'quick', loc: 'st', label: 'Discard 1: negate a Trap targeting a Dragon',
+    { type: 'quick', loc: 'st', sameChain: true, label: 'Discard 1: negate a Trap targeting a Dragon',
       cond: (g, c, p) => !!beadLink(g) && g.p[p].hand.length > 0 && !g.chain.some(L2 => L2.c === c && L2.cardAct),   // already face-up (ruling 1, Netrep)
       
       discardCost: true, cost: function* (g, c, p, L2) { L2.data.L = beadLink(g); yield* discard1(g, p, null, 'Discard 1 card (The Dragon’s Bead)'); },
@@ -242,7 +242,7 @@ E.addScripts({
   'The Secret of the Bandit': { effs: [{ type: 'act', cond: g => g.phase === 'main1' && fieldMons(g).some(faceUp),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which face-up monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; if (!(t.flags.f16bandit && t.flags.f16bandit.turn === g.turnNo && t.flags.f16bandit.p === p)) t.flags.f16bandit = { p, turn: g.turnNo, u: c.u }; log(g, `${name(t)} is now The Secret of the Bandit's monster this turn.`); } },
-    { type: 'trig', loc: 'gy', mand: true, label: 'Opponent discards at random',
+    { type: 'trig', loc: 'gy', mand: true, discards: 'opp', label: 'Opponent discards at random',
       on: (g, ev, c) => { if (ev.type !== 'damage' || !ev.battle || !ev.src) return false; const b = ev.src.flags && ev.src.flags.f16bandit; return !!b && b.u === c.u && b.turn === g.turnNo && ev.p === opp(b.p); },
       res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)} at random.`); } }] },
   'The Selection': { effs: [{ type: 'act', negSummon: true,

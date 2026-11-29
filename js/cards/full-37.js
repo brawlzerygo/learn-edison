@@ -219,9 +219,9 @@ E.addScripts({
     res: function* (g, c, p) { destroy(g, allField(g).filter(x => x !== c), { by: p, src: c }); } }] },
   // Discarding is part of the effect, once per attack declaration. Destroyed in the opponent's 3rd End Phase after activation.
   'Depth Amulet': { effs: [
-    { type: 'act', res: function* (g, c, p) { startCount(c); if (g.aw && g.aw.a && g.aw.a.ctrl !== p && g.p[p].hand.length && c.flags.f37amSeq !== g.aw.group && (yield* yn(g, p, 'Discard 1 card to negate the attack?'))) {
+    { type: 'act', res: function* (g, c, p) { startCount(c); if (g.aw && g.aw.a && g.aw.a.ctrl !== p && g.p[p].hand.length && c.flags.f37amSeq !== g.aw.group && !forbid(g, { type: 'activate', c, p, eff: { discardCost: true } }) && (yield* yn(g, p, 'Discard 1 card to negate the attack?'))) {
       c.flags.f37amSeq = g.aw.group; const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); negateAttack(g); } } } },
-    { type: 'trig', loc: 'st', when: true, label: 'Discard 1 card to negate the attack',
+    { type: 'trig', loc: 'st', when: true, discardCost: true, label: 'Discard 1 card to negate the attack',
       on: (g, ev, c) => ev.type === 'attack' && ev.p !== c.ctrl,
       cond: (g, c, p, x) => g.p[p].hand.length > 0 && c.flags.f37amSeq !== x.ev.group,
       res: function* (g, c, p, L2) { if (!onField(c) || !g.p[p].hand.length) return; c.flags.f37amSeq = L2.ev.group; const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost');
@@ -469,8 +469,8 @@ E.addScripts({
         res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); } }] },
   "Enishi, Shien's Chancellor": {
     self: { cantAttack: (g, c) => c.flags.f37enishi === g.turnNo },
-    proc: { label: 'Special Summon (banish 2 Six Samurai)', cond: (g, c, p) => g.p[p].gy.filter(x => isMon(x) && /Six Samurai/.test(D(x).n)).length >= 2,
-      cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, 'Banish 2 "Six Samurai" monsters from your GY', g.p[p].gy.filter(x => isMon(x) && /Six Samurai/.test(D(x).n)), 2, 2, 'cost'); for (const x of xs) move(g, x, 'ban', { reason: 'cost', group: grp }); log(g, `${PN(g, p)} banished ${xs.map(name).join(' and ')}.`); } },
+    proc: { label: 'Special Summon (banish 2 Six Samurai)', cond: (g, c, p) => g.p[p].gy.filter(x => isMon(x) && /Six Samurai/.test(name(x))).length >= 2,
+      cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, 'Banish 2 "Six Samurai" monsters from your GY', g.p[p].gy.filter(x => isMon(x) && /Six Samurai/.test(name(x))), 2, 2, 'cost'); for (const x of xs) move(g, x, 'ban', { reason: 'cost', group: grp }); log(g, `${PN(g, p)} banished ${xs.map(name).join(' and ')}.`); } },
     effs: [lockEff, { type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Destroy a face-up monster',
       cond: g => fieldMons(g).some(faceUp),
       after: (g, c) => { c.flags.f37enishi = g.turnNo; },

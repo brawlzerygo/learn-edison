@@ -43,6 +43,7 @@ function miniBattle(g, a, t) {
     if (A > Dv) destroy(g, [t], { battle: true, killer: a });
     else if (A < Dv) damage(g, owner, Dv - A, { battle: true, src: t, srcP: t.ctrl });
   }
+  emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
 }
 const spellcaster = m => faceUp(m) && (race(m) === 'Spellcaster' || race(m) === 'Illusion');
 
@@ -77,14 +78,13 @@ E.addScripts({
       cost: function* (g, c, p) { const m = fieldMons(g).find(x => x.u === c.equipTo); if (m) { move(g, m, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(m).n}.`); } },
       res: function* (g, c, p) { if (freeM(g, p) < 0) return; const cs = g.p[p].deck.filter(x => named(x, 'Wall Shadow')); const [x] = yield* pick(g, p, 'Special Summon Wall Shadow from your Deck', cs, 1, 1, 'good'); if (x) ss(g, p, x); shuffleDeck(g, p); } }] },
   // "Only attack the monster equipped with this card": the controller's other face-up monsters can't be attacked.
-  // PARTIAL: the controller's face-down monsters stay attackable (the engine's noAttackTarget only covers face-up monsters).
-  'Ring of Magnetism': { cont: { ...eqBonus(-500, -500), grant: (g, src, m, flag) => flag === 'noAttackTarget' && !!src.equipTo && m.ctrl === src.ctrl && m.u !== src.equipTo && fieldMons(g).some(x => x.u === src.equipTo && x.ctrl === src.ctrl) },
+  'Ring of Magnetism': { cont: { ...eqBonus(-500, -500), attackOnly: (g, src, a) => { const m = src.equipTo ? fieldMons(g).find(x => x.u === src.equipTo) : null; return m && m.ctrl !== a.ctrl ? m : null; } },
     effs: [equipAct(() => true, 'Equip to which of your face-up monsters?', { own: true, hint: 'cost' })] },
   'Salamandra': { cont: eqBonus(700, 0), effs: [equipAct(isAttr('FIRE'), 'Equip to which face-up FIRE monster?')] },
   'Shine Palace': { cont: eqBonus(700, 0), effs: [equipAct(isAttr('LIGHT'), 'Equip to which face-up LIGHT monster?')] },
   'Silver Bow and Arrow': { cont: eqBonus(300, 300), effs: [equipAct(isRace('Fairy'), 'Equip to which face-up Fairy?')] },
   // Jinzo's own lock (full-10.js trapLock) skips its controller's Traps while it has this equipped
-  'Amplifier': { effs: [{ ...equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'), noNeg: true },
+  'Amplifier': { self: { noNegate: true }, effs: [{ ...equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'), noNeg: true },
     { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Destroy the equipped monster', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && (ev.snap.equipTo || ev.snap.flags && ev.snap.flags.eqU) != null,
       res: function* (g, c, p, L2) { const u = L2.ev.snap.equipTo || L2.ev.snap.flags.eqU, m = fieldMons(g).find(x => x.u === u); if (m) destroy(g, [m], { by: p, src: c }); } }] },
   'Cestus of Dagla': { cont: eqBonus(500, 0), effs: [equipAct(isRace('Fairy'), 'Equip to which face-up Fairy?'),

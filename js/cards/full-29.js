@@ -268,7 +268,7 @@ const ARC_EFFS = [
   // the activation and destroy that card. ENGINE: no automatic negation hook, so it is an optional Spell Speed 3 response.
   // "can activate multiple times in the same Chain"; "if its ATK is less than 1000 when its tails effect resolves, its effect disappears"
   // (site rulings; pool wave 1, P2a, edison-h02)
-  { type: 'quick', speed: 3, ds: true, sameChain: true, tags: { destroy: 1 }, label: 'Lose 1000 ATK: negate and destroy',
+  { type: 'quick', speed: 2, ds: true, sameChain: true, tags: { destroy: 1 }, label: 'Lose 1000 ATK: negate and destroy',
     cond: (g, c, p, x) => arcIs(g, c, AF.light, 'T') && targetsMe(x.top, c) && !(x.top.f29lr || []).includes(c.u),
     target: function* (g, c, p, L2) { const T = g.chain[g.chain.length - 1]; (T.f29lr || (T.f29lr = [])).push(c.u); L2.data.T = T; },
     res: function* (g, c, p, L2) { const T = L2.data.T; if (onField(c) && faceUp(c)) { if (atk(g, c) < 1000) return; addMod(g, c, { atk: -1000, own: true }); log(g, `${name(c)} lost 1000 ATK.`); }
@@ -301,10 +301,12 @@ const ARC_CONT = {
 };
 const arcana = (more = {}) => ({ self: { ...ARC_SELF, ...(more.self || {}) }, cont: ARC_CONT, proc: more.proc,
   effs: [...(more.pre || []), arcSummonToss(more.hows), ...ARC_EFFS] });
-// The EX Rulers: Special Summoned from the hand by sending 3 monsters you control to the GY (not Tokens)
+// The EX Rulers: Special Summoned from the hand by sending 3 monsters you control to the GY (not Tokens, nor a face-up monster that would
+// be banished instead: a Battle Fader Summoned by its effect, Light Ruler ruling)
+const exMats = (g, p) => monsOf(g, p).filter(x => D(x).k !== 'token' && !E.lib.banishesOnLeave(g, x));
 const exProc = { label: 'Special Summon (send 3 monsters you control to the GY)',
-  cond: (g, c, p) => monsOf(g, p).filter(x => D(x).k !== 'token').length >= 3,
-  cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, 'Send 3 monsters you control to the GY', monsOf(g, p).filter(x => D(x).k !== 'token'), 3, 3, 'cost');
+  cond: (g, c, p) => exMats(g, p).length >= 3,
+  cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, 'Send 3 monsters you control to the GY', exMats(g, p), 3, 3, 'cost');
     for (const x of xs) move(g, x, 'gy', { reason: 'cost', by: p, group: grp }); log(g, `${PN(g, p)} sent ${xs.map(x => D(x).n).join(', ')} to the GY.`); } };
 
 // Synchro Summons with material rules the engine's reader doesn't know (as full-11.js), with a minimum number of non-Tuners.
@@ -509,7 +511,8 @@ E.addScripts({
   // Phases remove 1 A-Counter from each monster it controls, destroying any that run out (no chain: site ruling 1). The control is held
   // only while Hypno is face-up and not negated (Skill Drain returns them, and they come back after: ruling 4); a face-down Hypno gives
   // them all back (ruling 5: its flags are cleared), a face-down taken monster goes back (ruling 6; pool wave 1, P2a).
-  'Alien Hypno': { cont: { setCtrl: (g, s) => {
+  'Alien Hypno': { cont: { destroyNow: (g, s) => !s.flags.gemini || E.lib.negd(g, s) ? [] : (s.flags.f29taken || []).map(e => fieldMons(g).find(m => m.u === e.u && m.moved === e.mv && m.ctrl === s.ctrl && faceUp(m))).filter(m => m && !ctr(m, 'A')),
+    setCtrl: (g, s) => {
       const list = s.flags.f29taken; if (!s.flags.gemini || !list || !list.length) return null;
       const on = fieldMons(g), keep = list.filter(e => on.some(m => m.u === e.u && m.moved === e.mv && faceUp(m)));
       if (keep.length !== list.length) {   // a taken monster turned face-down goes back (and has lost its ctrlBase with its flags)

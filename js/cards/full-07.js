@@ -128,7 +128,7 @@ function element(o) {
     noCtrlSwitch: o.water ? (g, c) => attrOn(g, 'WATER') : undefined,
     // EARTH: the Effect Monster it destroys by battle is negated at the end of damage calculation (the engine's negKill; Element Soldier ruling 3:
     // a face-down Man-Eater Bug it attacks is EARTH once flipped, so its Flip effect is negated; pool wave 1, P1a)
-    negKill: o.earth ? (g, c, v) => attrOn(g, 'EARTH') && L.isEffectMon(v) : undefined,
+    negKill: o.earth ? (g, c, v) => attrOn(g, 'EARTH') && L.isEffectMon(v) && (fieldMons(g).some(x => x !== v && faceUp(x) && E.lib.isAttr(x, 'EARTH')) ? true : 'fieldOnly') : undefined,
     atk: o.fire ? (g, c) => attrOn(g, 'FIRE') ? 500 : 0 : undefined,
     maxAttacks: o.wind ? (g, c) => (c.flags.f07kill === g.turnNo && attrOn(g, 'WIND')) || c.flags.extraAttack === g.turnNo ? 2 : 1 : undefined,
   }, effs: [] };

@@ -55,6 +55,7 @@ function miniBattle(g, a, t) {
     if (A > Dv) destroy(g, [t], { battle: true, killer: a });
     else if (A < Dv) damage(g, owner, Dv - A, { battle: true, src: t, srcP: t.ctrl });
   }
+  emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
 }
 // Archfiend dice: "when it is targeted by the effect of a card your opponent controls, when resolving, roll a die".
 // ENGINE: no "as a targeting effect resolves" hook, so the roll is an optional Spell Speed 3 response to the targeting link.

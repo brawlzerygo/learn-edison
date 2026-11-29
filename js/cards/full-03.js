@@ -151,7 +151,8 @@ E.addScripts({
         move(g, c, 'st', { ctrl: q, pos: 'up', reason: 'equip', by: p }); c.equipTo = a.u; c.flags.blast = true; log(g, `Blast Sphere was equipped to ${name(a)}.`); } },
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy the equipped monster',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && c.flags.blast && ev.tp !== c.owner && !!c.equipTo,
-      burn: true, res: function* (g, c) { const m = fieldMons(g).find(x => x.u === c.equipTo); if (!m) return; const n = atk(g, m); if (destroy(g, [m], { by: c.owner }).length) damage(g, opp(c.owner), n, { src: c, srcP: c.owner }); } }] },
+      burn: true, res: function* (g, c) { c.flags.blast = false; const m = fieldMons(g).find(x => x.u === c.equipTo); if (!m) return; const n = atk(g, m), rep = [];
+        if (destroy(g, [m], { by: c.owner, replacedOut: rep }).length) damage(g, opp(c.owner), n, { src: c, srcP: c.owner }); else if (rep.length && onField(c)) destroy(g, [c], { by: c.owner }); } }] },
   // A Normal Trap that stays on the field as an Equip Card (L.keep).
   'Blast with Chain': { cont: eqBonus(500, 0), effs: [
     { type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).some(faceUp),
@@ -322,8 +323,8 @@ E.addScripts({
       res: function* (g, c, p, L2) { const ms = L2.ev.cs.filter(x => x.zone === 'm'); for (const m of ms) move(g, m, 'gy', { reason: 'effect', by: p }); if (ms.length) log(g, `${ms.map(x => D(x).n).join(', ')} was sent to the GY.`); } }] },
   // PARTIAL: see battleInstead (the redirected battle is worked out in the card, so Damage Step effects don't get a window).
   'Call of the Earthbound': { effs: [{ type: 'act',
-    cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && monsOf(g, p).some(x => !(faceUp(x) && has(g, x, 'noAttackTarget'))),
-    res: function* (g, c, p) { if (!g.aw) return; const a = g.aw.a, cur = g.aw.t; const cs = monsOf(g, p).filter(x => !(faceUp(x) && has(g, x, 'noAttackTarget'))); if (!cs.length) return;
+    cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && monsOf(g, p).some(x => E.lib.attackTargets(g, g.aw.a).includes(x.u)),
+    res: function* (g, c, p) { if (!g.aw) return; const a = g.aw.a, cur = g.aw.t; const ok = E.lib.attackTargets(g, a), cs = monsOf(g, p).filter(x => ok.includes(x.u)); if (!cs.length) return;
       const [t] = yield* pick(g, p, 'Choose the target of the attack', cs, 1, 1, 'good'); if (!t || t === cur) { log(g, 'The attack target stays the same.'); return; }
       battleInstead(g, a, t); } }] },
   'Call of the Grave': { effs: [{ type: 'act',
@@ -345,7 +346,7 @@ E.addScripts({
       res: function* (g, c) { if (c.zone === 'm' && c.pos === 'atk') { c.pos = 'def'; g.seq++; log(g, 'Card Blocker changed to Defense Position.'); } } },
     { type: 'trig', when: true, label: 'Change the attack target to it',
       on: (g, ev, c) => ev.type === 'attack' && !!ev.t && ev.t !== c && ev.t.ctrl === c.ctrl && faceUp(ev.t) && ev.a.ctrl !== c.ctrl,
-      cond: (g, c) => !!g.aw && !g.aw.blocked && !has(g, c, 'noAttackTarget'),
+      cond: (g, c) => !!g.aw && !g.aw.blocked && E.lib.attackTargets(g, g.aw.a).includes(c.u),
       res: function* (g, c, p) { if (!g.aw || g.aw.blocked || !onField(c) || !faceUp(c)) return; g.aw.blocked = true; const a = g.aw.a;
         log(g, `${PN(g, p)} changed the attack target to Card Blocker.`);
         if (g.p[p].deck.length && (yield* yn(g, p, 'Send cards from the top of your Deck for Card Blocker\'s DEF?'))) yield* blockerDef(g, c, p);

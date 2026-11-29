@@ -280,7 +280,7 @@ E.addScripts({
   'Goblin Out of the Frying Pan': { effs: [{ type: 'act', cond: (g, c, p, x) => spellTrapAct(x.top) && isSpell(x.top.c) && !x.top.negated && E.lib.canPay(g, p, 500, c),
     cost: function* (g, c, p) { pay(g, p, 500); },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
-    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, false); if (onField(T.c)) { move(g, T.c, 'hand', { reason: 'effect', by: p }); log(g, `${D(T.c).n} returned to its owner's hand.`); } } }] },
+    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, false, { stays: true }); if (onField(T.c)) { move(g, T.c, 'hand', { reason: 'effect', by: p }); log(g, `${D(T.c).n} returned to its owner's hand.`); } } }] },
   'Goblin Recon Squad': goblinLock({ effs: [{ type: 'trig', when: true, label: 'Look at a random card in their hand',
     on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.direct && ev.src === c && ev.p !== c.ctrl,
     cond: (g, c, p) => g.p[opp(p)].hand.length > 0,

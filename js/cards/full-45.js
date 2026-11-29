@@ -33,7 +33,7 @@ const attackLock = (g, src, a) => a.type === 'attack' && a.c && a.c.ctrl !== src
 const byOpp = (g, ev, c) => ev.by != null && ev.by !== c.owner;   // the move's by (engine move: the resolving link's controller), never the turn player
 // Monsters that can be Normal Summoned (Valhalla can't Special Summon a "Special Summon Monster")
 const nsMonster = x => isMon(x) && !['ritual', 'fusion', 'synchro', 'token'].includes(D(x).k) && !/Cannot be Normal Summoned|must (?:first )?be Special Summoned|can only be Special Summoned/i.test(D(x).tx || '');
-const isSix = x => isMon(x) && /Six Samurai/.test(D(x).n);
+const isSix = x => isMon(x) && /Six Samurai/.test(name(x));
 const isGB = x => isMon(x) && /^Gladiator Beast/.test(name(x));
 const isKoaki = x => isMon(x) && /Koa'ki Meiru/.test(D(x).n);
 

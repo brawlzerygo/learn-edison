@@ -105,6 +105,9 @@ const ddUse = loc => ({ type: 'ign', loc, label: 'Activate the Normal Spell in y
     const e = es.find(y => y.x === x); if (e) { e.used = true; L2.data.f31x = x; log(g, `${PN(g, p)} activated the effect of ${D(x).n} in the GY.`); } },
   res: function* (g, c, p, L2) { const x = L2.data.f31x; if (!x || x.zone !== 'gy') return; const e = actEffOf(x); if (e) yield* runBorrowed(g, x, e, p, L2); } });
 
+// Departed's ATK once on the opponent's side: its original ATK plus the field effects that would apply to it there
+function departedAtk(g, c) { const m = Object.assign(Object.create(c), { zone: 'm', pos: 'atk', ctrl: opp(c.owner) }); let v = baseAtk(c);
+  for (const [s, ct] of L.statics(g)) if (ct.atk && s !== c) v += ct.atk(g, s, m) || 0; return v; }
 E.addScripts({
   /* ----- D.D.M. and Damage cards ----- */
   // Discard a Spell (cost), target one of your banished monsters, Special Summon it to your field.
@@ -121,12 +124,12 @@ E.addScripts({
       res: function* (g, c, p, L2) { const n = L2.ev.n; const cs = g.p[p].deck.filter(y => isMon(y) && race(y) === 'Reptile' && numAtk(y) != null && numAtk(y) <= n && canSS(g, p, y));
         if (cs.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, `Special Summon which Reptile (ATK ${n} or less)?`, cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } shuffleDeck(g, p); } }] },
   // ENGINE: no response window right after battle damage, so it is an optional trigger while Set (as Rope of Life in full-26.js).
-  'Damage Condenser': { effs: [trapTrig({ label: 'Discard 1: summon a monster from your Deck', tags: { ss: 1 },
+  'Damage Condenser': { effs: [Object.assign(trapTrig({ label: 'Discard 1: summon a monster from your Deck', tags: { ss: 1 },
     on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.p === c.ctrl,
     cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[p].deck.length > 0,
     cost: function* (g, c, p) { yield* discard1(g, p, 'Damage Condenser: discard 1 card'); },
     res: function* (g, c, p, L2) { const n = L2.ev.n; const cs = g.p[p].deck.filter(y => isMon(y) && numAtk(y) != null && numAtk(y) <= n && canSS(g, p, y));
-      if (cs.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, `Special Summon which monster (ATK ${n} or less)?`, cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } shuffleDeck(g, p); } })] },
+      if (cs.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, `Special Summon which monster (ATK ${n} or less)?`, cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } shuffleDeck(g, p); } }), { discardCost: true })] },
   'Damage Polarizer': { effs: [{ type: 'act',
     cond: (g, c, p, x) => !!x.top && !x.top.negated && E.lib.burns(x.top),
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
@@ -192,7 +195,7 @@ E.addScripts({
       { type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: "Special Summon itself to the opponent's field",
         // not activated while King Tiger Wanghu would destroy it (ruling 3; pool wave 1, P2a)
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner
-          && !(baseAtk(c) <= 1400 && allField(g).some(x => faceUp(x) && D(x).n === 'King Tiger Wanghu' && !negd(g, x))),
+          && !(departedAtk(g, c) <= 1400 && allField(g).some(x => faceUp(x) && D(x).n === 'King Tiger Wanghu' && !negd(g, x))),
         res: function* (g, c, p) { if (c.zone !== 'gy' || freeM(g, opp(p)) < 0) return; if (ss(g, opp(p), c, 'atk')) log(g, `Destiny HERO - Departed went to ${PN(g, opp(p))}'s side of the field.`); } },
       { type: 'trig', loc: 'gy', mand: true, label: 'Banish this card',
         on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && ['hand', 'deck'].includes(ev.from) && ev.reason !== 'cost' && !!g.resolvingL,

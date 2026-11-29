@@ -251,11 +251,12 @@ E.addScripts({
     effs: [{ type: 'act', cond: g => fieldMons(g).some(faceUp),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Vicious Claw to which monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) equip(g, c, t); } },
+      // "During the turn this card is returned to your hand": however it came back (ruling 9; Giant Trunade, Goblin Out of the Frying Pan)
+      { type: 'trig', loc: 'any', res: function* () {}, on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'hand') lockClaws(g, c.owner); return false; } },
       { type: 'trig', loc: 'hand', mand: true, tags: { destroy: 1 }, label: 'Destroy a monster, 600 damage, Evil Token',
         noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'hand' && !!c.f46claw,
         burn: true, res: function* (g, c) {
           const r = c.f46claw; c.f46claw = null; if (!r) return; const p = r.p;
-          lockClaws(g, c.owner);
           const cs = fieldMons(g).filter(x => x.u !== r.other); if (!cs.length) return;
           const [t] = yield* pick(g, p, 'Destroy which monster?', cs, 1, 1, 'bad'); if (!t || !destroy(g, [t], { by: p, src: c }).length) return;
           // the 600 damage, and only after it the Evil Token (EDOPro; pool wave 1, P2c, edison-h23)
@@ -394,7 +395,7 @@ E.addScripts({
   // the negation and the attack lock are this card's effects while it is on the field (ruling 2: Royal Decree gives both back; a Tributed
   // monster isn't linked any more, ruling 3; pool wave 1, P2c, edison-h23)
   'Wicked Rebirth': { cont: {
-      negates: (g, src, x) => !!src.linkTo && src.linkTo === x.u && x.zone === 'm',
+      actOk: true, negates: (g, src, x) => !!src.linkTo && src.linkTo === x.u && x.zone === 'm',
       forbid: (g, src, a) => a.type === 'attack' && !!a.c && src.linkTo === a.c.u && src.flags.f46wr === g.turnNo },
     effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => E.lib.canPay(g, p, 800, c) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => D(x).k === 'synchro'),

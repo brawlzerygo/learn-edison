@@ -181,7 +181,7 @@ E.addScripts({
   // "Unaffected by any of your opponent's monster effects" (cont.unaffected): the effects of monsters the opponent controls (ruling 3).
   'Lone Wolf': {
     cont: { grant: (g, src, c, flag) => flag === 'noBattleDestroy' && src.flags.lw === c.u && c.zone === 'm' && faceUp(c),
-      unaffected: (g, src, m, x, by) => src.flags.lw === m.u && m.zone === 'm' && faceUp(m) && isMon(x) && by !== m.ctrl },
+      unaffected: (g, src, m, x, by) => src.flags.lw === m.u && m.zone === 'm' && faceUp(m) && isMon(x) && by !== m.ctrl && name(x) !== 'Fiber Jar' },
     effs: [{ type: 'act', cond: (g, c, p) => { const ms = monsOf(g, p); return ms.length === 1 && faceUp(ms[0]) && ['Chu-Ske the Mouse Fighter', 'Monk Fighter', 'Master Monk'].includes(name(ms[0])); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which monster does Lone Wolf protect?', monsOf(g, p).filter(faceUp), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || !onField(c)) return; c.flags.lw = t.u; log(g, `Lone Wolf protects ${name(t)}.`); } },
@@ -247,7 +247,7 @@ E.addScripts({
       } } })] },
   // ATK = the original ATK of its 2 Tributes, set as it is Tribute Summoned (no chain link).
   'Maju Garzett': { effs: [{ type: 'trig', res: noop, on: (g, ev, c) => {
-    if (evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length) { const a = ev.tribs.reduce((s, t) => s + (t.flags && t.flags.tokAtk != null ? t.flags.tokAtk : num(D(t).atk)), 0); c.flags.baseAtk = a; g.seq++; log(g, `Maju Garzett's ATK became ${a}.`); }
+    if (evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length) { const a = ev.tribs.reduce((s, t) => s + (t.flags && t.flags.tokAtk != null ? t.flags.tokAtk : num(D(t).atk)), 0); c.flags.baseAtk = a; c.flags.ownBaseAtk = true; g.seq++; log(g, `Maju Garzett's ATK became ${a}.`); }
     return false; } }] },
   // PARTIAL: done as a trigger that Sets 1 Trap from the hand and lets it be activated this turn (the text has no chain link).
   // Original 2010 text: "When this card is destroyed and sent to the Graveyard, you can activate Trap Cards from your hand

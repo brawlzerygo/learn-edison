@@ -76,6 +76,7 @@ function miniBattle(g, a, t) {
     if (flipped && onField(t)) emit(g, { type: 'flip', c: t, p: t.ctrl, battle: true });
     const vs = []; if (killT) vs.push([t, a]); if (killA) vs.push([a, t]);
     for (const [v, k] of vs) if (onField(v)) destroy(g, [v], { battle: true, killer: k });
+    emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
   } finally { g.battle = keep; }
 }
 const stopAttack = g => { negateAttack(g); g.aw = null; };

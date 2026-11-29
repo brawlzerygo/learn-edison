@@ -62,7 +62,7 @@ const birPool = (g, p) => { const mask = L.forbid(g, { type: 'tribute', p }), no
     ...L.tribPool(g, p, { known: true }).filter(x => lv(x) >= 1 && (!noZone || x.ctrl === p)),
     ...(noZone ? [] : g.p[p].gy.filter(x => D(x).n === 'Djinn Releaser of Rituals' && !L.forbid(g, { type: 'banish', c: x, from: 'gy', p, inCond: true })))]; };
 const poleTop = g => { const ms = fieldMons(g).filter(faceUp); if (!ms.length) return []; const hi = Math.max(...ms.map(x => atk(g, x))); return ms.filter(x => atk(g, x) === hi); };
-const areaB = g => { const ch = fieldMons(g).filter(x => x.pos === 'atk' && lv(x) >= 4); for (const x of ch) x.pos = 'def'; return ch; };
+const areaB = (g, src) => { const ch = fieldMons(g).filter(x => x.pos === 'atk' && lv(x) >= 4 && !(src && E.lib.unaffBy(g, x, src, src.ctrl))); for (const x of ch) x.pos = 'def'; return ch; };
 
 /* Thousand-Eyes Restrict / Relinquished, both formats (one script; fixer M, pool review edison-h22 D: Edison's copies lacked the Skill Drain
  destruction, the seq bump after negating the equip and the "control can't switch" filter). */
@@ -515,8 +515,8 @@ E.addScripts({
     res: function* (g, c, p, L) { const t = L.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); } } }] },
   'Level Limit - Area B': { // PARTIAL: positions are fixed at each game event; a monster can't be changed back to Attack Position
       cont: { forbid: (g, src, a) => a.type === 'pos' && a.c.pos === 'def' && lv(a.c) >= 4 },
-      effs: [{ type: 'act', res: function* (g, c) { const ch = areaB(g); if (ch.length) log(g, `${ch.map(name).join(', ')} changed to Defense Position.`); } },
-        { type: 'trig', loc: 'st', on: (g, ev, c) => { if (faceUp(c)) areaB(g); return false; }, res: function* () {} }] },
+      effs: [{ type: 'act', res: function* (g, c) { const ch = areaB(g, c); if (ch.length) log(g, `${ch.map(name).join(', ')} changed to Defense Position.`); } },
+        { type: 'trig', loc: 'st', on: (g, ev, c) => { if (faceUp(c)) areaB(g, c); return false; }, res: function* () {} }] },
   'XX-Saber Faultroll': { cont: noSSFromGY,
     proc: { cond: (g, c, p) => monsOf(g, p).filter(x => faceUp(x) && xSaber(x)).length >= 2, label: 'Special Summon (you control 2 X-Sabers)' },
     effs: [{ type: 'ign', opt: true, tags: { ss: 1 }, label: 'Revive a Level 4 or lower X-Saber',

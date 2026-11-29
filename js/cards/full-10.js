@@ -467,7 +467,7 @@ E.addScripts({
       // a condition of its summon, not an effect: applies under Skill Drain (Netrep; rule: true; 2026-11-28 audit, pass2 goat-04)
       { type: 'trig', rule: true, on: (g, ev, c) => { if (ev.type === 'summon' && ev.cs.includes(c) && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how)) { const q = ev.p; addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'set') && a.p === q, { end: g.turnNo }); } return false; }, res: noop },
       { type: 'trig', mand: true, label: 'Take 1000 damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-        burn: true, res: function* (g, c, p) { damage(g, p, 1000, { src: c, srcP: p }); } }] },
+        burn: true, burnTo: (g, L) => [L.p], res: function* (g, c, p) { damage(g, p, 1000, { src: c, srcP: p }); } }] },
 
   /* ----- Legendary ----- */
   'Legendary Black Belt': { cont: {},
@@ -476,7 +476,7 @@ E.addScripts({
         on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && ev.killer && c.equipTo && ev.killer.u === c.equipTo && ev.prevCtrl !== c.ctrl && ev.c.zone === 'gy',
         burn: true, res: function* (g, c, p, L2) { const n = num(D(L2.ev.c).def); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Legendary Ebon Steed': {
-    cont: { ...eqBonus(200, 200), replaceDestroy: (g, src, c, o) => { if (o.rule || !onField(src) || !faceUp(src) || src.equipTo !== c.u || (o.batch && o.batch.includes(src))) return false;
+    cont: { ...eqBonus(200, 200), standInStack: true, replaceDestroy: (g, src, c, o) => { if (o.rule || !onField(src) || !faceUp(src) || src.equipTo !== c.u || (o.batch && o.batch.includes(src))) return false;
       return destroy(g, stOnField(g).filter(x => faceUp(x) && named(x, 'Legendary Ebon Steed') && x.equipTo === c.u && !negd(g, x)), { by: o.by }).length > 0; } },
     effs: [spellAct(isSixSam, 'Equip to which Six Samurai monster?')] },
   'Legendary Fiend': { effs: [{ type: 'trig', mand: true, opt: true, label: 'Gain 700 ATK', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,

@@ -89,6 +89,7 @@ function miniBattle(g, a, t) {
     if (flipped && onField(t)) emit(g, { type: 'flip', c: t, p: t.ctrl, battle: true });
     const vs = []; if (killT) vs.push([t, a]); if (killA) vs.push([a, t]);
     for (const [v, k] of vs) if (onField(v)) destroy(g, [v], { battle: true, killer: k });
+    emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
   } finally { g.battle = keep; }
 }
 const stopAttack = g => { negateAttack(g); g.aw = null; };
@@ -216,11 +217,12 @@ E.addScripts({
   'Shift': { effs: [{ type: 'act',
     cond: (g, c, p, x) => {
       if (x.top) return spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && x.top.t && x.top.t.length === 1 && x.top.t[0].zone === 'm' && x.top.t[0].ctrl === p && monsOf(g, p).length > 1;
-      return !!(g.aw && g.aw.a.ctrl !== p && g.aw.t && g.aw.t.ctrl === p && monsOf(g, p).length > 1); },
+      return !!(g.aw && g.aw.a.ctrl !== p && g.aw.t && g.aw.t.ctrl === p && monsOf(g, p).some(m => m !== g.aw.t && E.lib.attackTargets(g, g.aw.a).includes(m.u))); },
     target: function* (g, c, p, L2) {
       if (g.chain.length) { const T = g.chain[g.chain.length - 1]; L2.data.L = T; const old = T.t[0]; const fu = faceUp(old);
         const cs = monsOf(g, p).filter(m => m !== old && (!fu || faceUp(m))); yield* tgt(g, p, L2, 'Switch the target to which monster?', cs.length ? cs : monsOf(g, p).filter(m => m !== old), 1, 1, 'good'); }
-      else { L2.data.a = g.aw.a; yield* tgt(g, p, L2, 'Switch the attack to which monster?', monsOf(g, p).filter(m => m !== g.aw.t), 1, 1, 'good'); } },
+      // "an appropriate target": one the attacker could attack (Marauding Captain's Netrep: not another Warrior beside him)
+      else { L2.data.a = g.aw.a; const ok = E.lib.attackTargets(g, g.aw.a); yield* tgt(g, p, L2, 'Switch the attack to which monster?', monsOf(g, p).filter(m => m !== g.aw.t && ok.includes(m.u)), 1, 1, 'good'); } },
     res: function* (g, c, p, L2) { const n = live(L2)[0]; if (!n) return;
       if (L2.data.L) { const T = L2.data.L; if (g.chain.includes(T)) { T.t = [n]; log(g, `${name(T.c)} now targets ${n.pos === 'set' ? 'a face-down monster' : name(n)}.`); } return; }
       const a = L2.data.a; if (!onField(a)) return; if (g.aw && g.aw.a === a) stopAttack(g); log(g, 'The attack target was switched.'); miniBattle(g, a, n); } }] },
@@ -389,8 +391,8 @@ E.addScripts({
     cont: { loc: 'gy', lasting: true,
       grant: (g, src, c, flag) => { const s = g.f27sd; return flag === 'noAttackTarget' && !!s && s.turn === g.turnNo && c.zone === 'm' && c.ctrl === s.p && c.u !== s.u; },
       forbid: (g, src, a) => { const s = g.f27sd; return a.type === 'attack' && !!s && s.turn === g.turnNo && a.c && a.c.ctrl !== s.p && !fieldMons(g).some(m => m.u === s.u && m.ctrl === s.p); } },
-    effs: [{ type: 'act', cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && monsOf(g, p).some(faceUp),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which of your face-up monsters?', monsOf(g, p).filter(faceUp), 1, 1, 'good'); L2.data.a = g.aw.a; },
+    effs: [{ type: 'act', cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && monsOf(g, p).some(m => faceUp(m) && !E.lib.has(g, m, 'noAttackTarget')),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which of your face-up monsters?', monsOf(g, p).filter(m => faceUp(m) && !E.lib.has(g, m, 'noAttackTarget')), 1, 1, 'good'); L2.data.a = g.aw.a; },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; g.f27sd = { p, u: t.u, turn: g.turnNo }; g.seq++; log(g, `This turn ${PN(g, opp(p))} can only attack ${name(t)}.`);
         const a = L2.data.a; if (g.aw && g.aw.a === a && g.aw.t !== t) { stopAttack(g); if (a.attacks > 0) a.attacks--; log(g, `${name(a)} can declare its attack again.`); } } }] },
   'Stealth Bird': { effs: [

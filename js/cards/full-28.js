@@ -146,7 +146,7 @@ E.addScripts({
   // Paying 500 is a cost: a player who can't pay can't declare the attack. Each Toll is paid separately.
   'Toll': { cont: { forbid: (g, src, a) => a.type === 'attack' && a.c && !E.lib.canPay(g, a.c.ctrl, 500 * allField(g).filter(x => faceUp(x) && named(x, 'Toll')).length) },
     effs: [actNoop,
-      { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => { if (ev.type !== 'attack' || !ev.a) return false; const paid = c.flags.f28toll || (c.flags.f28toll = {}); const k = `${g.turnNo}:${ev.a.u}:${ev.a.attacks}`;
+      { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => { if (ev.type !== 'attack' || !ev.a || E.lib.unaffBy(g, ev.a, c, c.ctrl)) return false; const paid = c.flags.f28toll || (c.flags.f28toll = {}); const k = `${g.turnNo}:${ev.a.u}:${ev.a.attacks}`;
         if (!paid[k]) { paid[k] = true; pay(g, ev.a.ctrl, 500); } return false; } }] },
   'Tremendous Fire': { effs: [{ type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 1000, { src: c, srcP: p }); damage(g, p, 500, { src: c, srcP: p }); } }] },
   // PARTIAL: the opponent's face-up Continuous Traps keep their static effects (their activations and effects are stopped).
@@ -202,7 +202,7 @@ E.addScripts({
     // PARTIAL: the engine opens no window at the end of Main Phase 1, so it can also be activated at the start of the Battle Phase
     // (before any attack is declared), which stands in for that moment.
     effs: [{ type: 'act', cond: (g, c, p) => g.tp !== p && (g.phase === 'main1' || (g.phase === 'battle' && !g.aw && !g.battle && !g.inDS && monsOf(g, g.tp).every(x => !x.attacks && !x.declared))) && monsOf(g, p).length > 0,
-      res: function* (g, c, p) { const [m] = yield* pick(g, p, 'Select 1 monster on your side of the field', monsOf(g, p), 1, 1, 'good'); if (!m) return;
+      res: function* (g, c, p) { const [m] = yield* pick(g, p, 'Select 1 monster on your side of the field', monsOf(g, p).filter(x => !(faceUp(x) && E.lib.has(g, x, 'noAttackTarget'))), 1, 1, 'good'); if (!m) return;
         m.flags.f28taunt = c.u; (g.f28taunt || (g.f28taunt = {}))[c.u] = { p, u: m.u, turn: g.turnNo }; g.seq++; log(g, `${PN(g, opp(p))} must attack ${m.pos === 'set' ? 'the selected face-down monster' : name(m)} this turn.`); } }] },
   'Token Feastevil': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => !!g.sw && g.sw.how === 'special' && g.sw.cs.some(x => D(x).k === 'token' && onField(x)),
@@ -285,7 +285,7 @@ E.addScripts({
       res: function* (g, c, p) { const cs = g.p[p].gy.filter(x => x.f28fusMat); if (cs.length < 2) return; const xs = yield* pick(g, p, 'Add 2 Fusion Material monsters to your hand', cs, 2, 2, 'good');
         for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${xs.map(name).join(', ')} to the hand.`); } })] },
   // Spirit: returns to the hand. Battle damage it inflicts to the opponent is halved (rounded up).
-  'Susa Soldier': { cont: { dmg: (g, src, p, n, o) => o.battle && o.src === src && p !== src.ctrl ? Math.ceil(n / 2) : undefined },
+  'Susa Soldier': { cont: { dmg: (g, src, p, n, o) => o.battle && o.src === src && p !== src.ctrl && !(g.battle && [g.battle.a, g.battle.t].some(x => x && x !== src && x.ctrl === p && faceUp(x) && name(x) === 'Amazoness Swords Woman' && !E.lib.negd(g, x))) ? Math.ceil(n / 2) : undefined },
     effs: [spiritReturn, lockInstall] },
   'Swamp Battleguard': { self: { atk: (g, c) => 500 * monsOf(g, c.ctrl).filter(x => faceUp(x) && named(x, 'Lava Battleguard')).length } },
   // Once per turn it can turn itself face-down; when Flip Summoned it destroys (mandatory).

@@ -16,7 +16,7 @@ const named = (c, n) => name(c) === n;
 const txt = c => { const d = D(c); return d.ps && !/^No (?:Edison|rulings)/.test(d.ps) ? d.ps : d.tx || ''; };
 const isGK = c => isMon(c) && /^Gravekeeper's/.test(D(c).n);
 const isEH = c => isMon(c) && /^Elemental HERO/.test(D(c).n);
-const isSixSam = c => isMon(c) && /Six Samurai/.test(D(c).n);
+const isSixSam = c => isMon(c) && /Six Samurai/.test(name(c));
 const SPECIAL = ['special', 'synchro', 'fusion', 'ritual'];
 // a Normal Spell is face-up on the field while it resolves (Elegant Egotist, Level Up!)
 const resolving = (g, p, n) => stOf(g, p).some(x => faceUp(x) && named(x, n));
@@ -139,7 +139,7 @@ E.addScripts({
     ...L.nvRules(g => noFieldSpell(g)) } },   // batch-4.js Necrovalley's rules, Gravekeeper's Chief included (2026-11-28 audit)
   // The mill is done as the attack is declared (a cost of the attack, no chain link).
   "Gravekeeper's Servant": { effs: [{ type: 'act', res: function* (g) { g.seq++; } },
-    { type: 'trig', loc: 'st', on: (g, ev, c) => { if (ev.type === 'attack' && ev.a && ev.a.ctrl !== c.ctrl && faceUp(c)) mill(g, ev.a.ctrl, 1); return false; }, res: noop }],
+    { type: 'trig', loc: 'st', on: (g, ev, c) => { if (ev.type === 'attack' && ev.a && ev.a.ctrl !== c.ctrl && faceUp(c) && !E.lib.unaffBy(g, ev.a, c, c.ctrl)) mill(g, ev.a.ctrl, 1); return false; }, res: noop }],
     cont: { forbid: (g, src, a) => a.type === 'attack' && a.c && a.c.ctrl !== src.ctrl && g.p[a.c.ctrl].deck.length < stOf(g, src.ctrl).filter(x => faceUp(x) && named(x, "Gravekeeper's Servant")).length } },
   "Gravekeeper's Spear Soldier": { self: { piercing: true } },
   // Its battle damage to the opponent becomes effect damage (no Battle Damage, so "battle damage" triggers don't see it).
@@ -168,7 +168,7 @@ E.addScripts({
     { type: 'trig', loc: 'any', on: (g, ev) => { if (ev.type === 'phase' && ev.ph === 'standby' && g.f09skip && g.f09skip[ev.tp]) { g.f09skip[ev.tp] = false; g.noBP[ev.tp] = true; } return false; }, res: noop }] },
   // Its ATK becomes twice the highest original ATK among its Tributes (set as it is summoned, no chain link).
   'Great Maju Garzett': { effs: [{ type: 'trig', on: (g, ev, c) => {
-    if (evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length) { const a = Math.max(...ev.tribs.map(t => num(D(t).atk))); c.flags.baseAtk = 2 * a; g.seq++; log(g, `Great Maju Garzett's ATK became ${2 * a}.`); }
+    if (evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length) { const a = Math.max(...ev.tribs.map(t => num(D(t).atk))); c.flags.baseAtk = 2 * a; c.flags.ownBaseAtk = true; g.seq++; log(g, `Great Maju Garzett's ATK became ${2 * a}.`); }
     return false; }, res: noop }] },
   'Great Moth': { effs: [lockInstall],
     proc: { label: 'Special Summon (Tribute Petit Moth in its Cocoon)',

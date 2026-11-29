@@ -388,7 +388,7 @@ E.addScripts({
   // both players' monsters are targeted at activation, the turn player's choice first (site rulings 2 and 3; a player who can't summon picks
   // none, ruling 4); the discard is part of the resolution (pool wave 1, P2a, edison-h03)
   'Bone Temple Block': { effs: [
-    { type: 'act', tags: { ss: 1 },
+    { type: 'act', discards: 'self', tags: { ss: 1 },
       cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && [0, 1].some(q => g.p[opp(q)].gy.some(x => isMon(x) && lv(x) <= 4 && canSS(g, q, x))),
       target: function* (g, c, p, L2) { const picks = [];
         for (const q of [g.tp, opp(g.tp)]) { if (freeM(g, q) < 0) continue;
@@ -398,7 +398,7 @@ E.addScripts({
       res: function* (g, c, p, L2) {
         if (!g.p[p].hand.length) return; const [d] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (!d) return;
         move(g, d, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${D(d).n}.`);
-        const due = g.turnNo + 1, grp = g.group;
+        const due = g.turnNo + 1, grp = ++g.group;
         for (const { q, x, at } of L2.data.picks || []) if (x.zone === 'gy' && x.moved === at && freeM(g, q) >= 0 && ss(g, q, x, 'atk', { group: grp })) { x.flags.f35btb = due; (c.f35btb || (c.f35btb = [])).push({ u: x.u, due }); } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the summoned monsters',
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!c.f35btb && c.f35btb.some(e => e.due === g.turnNo),

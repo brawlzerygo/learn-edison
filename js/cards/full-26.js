@@ -47,8 +47,10 @@ function matSets(preds, pool, limit = 12) {
   rec(0, []);
   const seen = new Set(); return out.filter(m => { const k = m.map(c => c.u).sort().join(','); if (seen.has(k)) return false; seen.add(k); return true; });
 }
+// a face-up monster unaffected by Spells can't be a Polymerization material (Non-Spellcasting Area ruling 1)
+const spellProof = (g, x) => x.zone === 'm' && faceUp(x) && E.lib.has(g, x, 'unaffectedSpells');
 function polyOptions(g, p, self) {
-  const pool = [...g.p[p].hand.filter(x => x !== self && isMon(x)), ...monsOf(g, p)].filter(x => !L.matBlocked(g, x, 'fusion'));
+  const pool = [...g.p[p].hand.filter(x => x !== self && isMon(x)), ...monsOf(g, p)].filter(x => !L.matBlocked(g, x, 'fusion') && !spellProof(g, x));
   const out = [];
   for (const fx of g.p[p].extra) {
     if (D(fx).k !== 'fusion' || forbid(g, { type: 'ss', c: fx, p, how: 'fusion' })) continue;
@@ -71,19 +73,7 @@ const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
-// Reverse Trap: every add or subtract to ATK/DEF is turned around this turn. Done as one extra modifier: -2 x (the monster's
-// current stat minus its base). PARTIAL: a monster whose stat was set to a value (mods with set) isn't reversed, and a stat
-// held at 0 can't show what went below it; halving done as a subtraction by a script is reversed too.
-let REV = 0;
-const revStat = which => (g, src, m) => {
-  if (REV || g.f26rev !== g.turnNo) return 0;
-  if (g.f26revU !== src.u) return 0;   // more Reverse Traps add nothing: the first to resolve this turn applies, wherever it is now
-  if (m.mods.some(x => x.set != null && (x.which === which || x.which === 'both'))) return 0;
-  const base = E.lib.origStat(g, m, which);
-  REV++; let v; try { v = stat(g, m, which); } finally { REV--; }
-  return -2 * (v - base);
-};
-
+// Reverse Trap: every add or subtract to ATK/DEF is turned around this turn (engine stat(), cont.reverseAdd).
 // Pikeru's Circle of Enchantment: effect damage to that player is 0 this turn (read from the GY, where the card is once used).
 // PARTIAL: if every Pikeru's Circle leaves the GY that turn, the effect stops.
 const pikeruDmg = (g, src, p, n, o) => (!o.battle && g.f26pik && g.f26pik[p] === g.turnNo) ? 0 : undefined;
@@ -157,7 +147,7 @@ E.addScripts({
       const [fx] = yield* pick(g, p, 'Fusion Summon which monster?', opts.map(o => o.fx), 1, 1, 'good'); if (!fx) return;
       const sets = opts.find(o => o.fx === fx).sets; let mats = sets[0];
       if (sets.length > 1) { const i = yield* choose(g, p, 'Use which Fusion Materials?', sets.map(s => s.map(matLabel).join(' + '))); mats = sets[i]; }
-      mats = yield* L.moreMats(g, p, fx, mats, [...g.p[p].hand.filter(x => x !== c && isMon(x)), ...monsOf(g, p)]);   // "1 or more" (Chimeratech Overdragon)
+      mats = yield* L.moreMats(g, p, fx, mats, [...g.p[p].hand.filter(x => x !== c && isMon(x)), ...monsOf(g, p)].filter(x => !spellProof(g, x)));   // "1 or more" (Chimeratech Overdragon)
       const pi = yield* choose(g, p, `${D(fx).n}: which position?`, ['Attack Position', 'Defense Position']);
       const grp = g.group; for (const m of mats) move(g, m, 'gy', { reason: 'fusion', by: p, group: grp });
       log(g, `${PN(g, p)} sent ${mats.map(m => D(m).n).join(' + ')} to the GY as Fusion Material.`);
@@ -373,7 +363,8 @@ E.addScripts({
       const kinds = ['Monster', 'Spell', 'Trap']; const i = yield* choose(g, p, 'Call the type of the top card of your Deck', kinds);
       const real = isMon(top) ? 0 : isSpell(top) ? 1 : 2; log(g, `${PN(g, p)} called ${kinds[i]}. The top card is ${name(top)}.`);
       if (i === real) { const a = g.p[p].lp; g.p[p].lp = g.p[opp(p)].lp; g.p[opp(p)].lp = a; log(g, `The players swapped Life Points (${g.p[p].lp} and ${g.p[opp(p)].lp}).`); } } }] },
-  'Reverse Trap': { cont: { loc: 'gy', lasting: true, atk: revStat('atk'), def: revStat('def') },
+  // more Reverse Traps add nothing: the first to resolve this turn applies, wherever it is now
+  'Reverse Trap': { cont: { loc: 'gy', lasting: true, reverseAdd: (g, src) => g.f26rev === g.turnNo && g.f26revU === src.u },
     effs: [{ type: 'act', res: function* (g, c) { if (g.f26rev !== g.turnNo) { g.f26rev = g.turnNo; g.f26revU = c.u; } g.seq++; log(g, 'ATK and DEF increases and decreases are reversed this turn.'); } }] },
   'Riryoku Field': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p, x) => spellTrapAct(x.top) && isSpell(x.top.c) && !x.top.negated && (x.top.t || []).length === 1 && x.top.t[0].zone === 'm',
@@ -395,12 +386,12 @@ E.addScripts({
     burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
   'Rod of the Mind\'s Eye': { cont: { dmg: (g, src, p, n, o) => o.battle && o.src && o.src.u === src.equipTo && o.src.ctrl === src.ctrl && p === opp(src.ctrl) ? 1000 : undefined },
     effs: [equipAct()] },
-  'Rope of Life': { effs: [trapTrig({ label: 'Discard your hand: revive the monster', tags: { ss: 1 },
+  'Rope of Life': { effs: [Object.assign(trapTrig({ label: 'Discard your hand: revive the monster', tags: { ss: 1 },
     on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && ev.wasField && isMon(ev.c) && ev.c.owner === c.ctrl,
     cond: (g, c, p, x) => g.p[p].hand.length > 0 && x.ev.c.zone === 'gy' && freeM(g, p) >= 0,
     cost: function* (g, c, p) { const h = g.p[p].hand.slice(); for (const x of h) move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${h.length} card${h.length > 1 ? 's' : ''}.`); },
     target: function* (g, c, p, L2) { L2.t = [L2.ev.c]; L2.data.x = L2.ev.c; },
-    res: function* (g, c, p, L2) { const x = L2.data.x; if (x.zone !== 'gy' || !ss(g, p, x, 'atk')) return; addMod(g, x, { atk: 800 }); log(g, `${name(x)} gained 800 ATK.`); } })] },
+    res: function* (g, c, p, L2) { const x = L2.data.x; if (x.zone !== 'gy' || !ss(g, p, x, 'atk')) return; addMod(g, x, { atk: 800 }); log(g, `${name(x)} gained 800 ATK.`); } }), { discardCost: true })] },
   'Roulette Barrel': { effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Roll 2 dice: destroy a monster',
     dice: true, res: function* (g, c, p) {
       const [a, b] = yield* L.roll(g, p, 2);   // Dice Re-Roll rolls both again (its ruling 4)
@@ -419,6 +410,7 @@ E.addScripts({
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c) c.f26phx = ev.to === 'gy' && ev.destroyed && !ev.battle && ev.reason !== 'rule' && ev.from !== 'st' ? (g.phase === 'draw' && g.tp === c.owner ? g.turnNo - 1 : g.turnNo) : null; return false; } },
     { type: 'trig', loc: 'gy', mand: true, opt: true, tags: { ss: 1, destroy: 1 }, label: 'Special Summon itself and destroy all Spells and Traps',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner && c.f26phx != null && g.turnNo > c.f26phx,
+      after: (g, c) => { c.f26phx = null; },
       res: function* (g, c, p) { c.f26phx = null; if (c.zone !== 'gy' || freeM(g, p) < 0) return; if (ss(g, p, c, 'atk') && !negd(g, c)) destroy(g, stOnField(g), { by: p, src: c }); } }] },   // Skill Drain negates the destruction, which applies on the field (ruling 4)
 });
 })();
