@@ -4,13 +4,14 @@
 (function () {
   var root = document.documentElement;
   var seg = location.pathname.split('/')[1];
-  var fmt = seg === 'goat' || seg === 'edison' ? seg : 'hub';
+  var fmt = seg === 'goat' || seg === 'edison' ? seg : seg === 'blog' || seg === 'privacy' ? 'blog' : 'hub';
   root.setAttribute('data-rw', fmt);
   function mark() {
     var p = location.pathname, home = p === '/' || p === '/' + fmt + '/';
     if (home) root.setAttribute('data-rw-home', ''); else root.removeAttribute('data-rw-home');
   }
   mark();
+  if (fmt === 'blog') root.setAttribute('data-rw-sec', seg);
   ['pushState', 'replaceState'].forEach(function (m) {
     var was = history[m];
     history[m] = function () { var r = was.apply(this, arguments); mark(); return r; };

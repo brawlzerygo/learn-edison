@@ -23,7 +23,7 @@ const FORMATS = [
 const badge = '<a href="https://learnretro.com/" title="This is the preview site. Open the live site." style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#c2410c;color:#fff;font:700 12px/1 Verdana,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Preview</a>';
 // The "Rewind" look (Zack, 2026-11-29, live the same day): build/rewind/ is added to every Edison and Goat page and
 // copied to the site's root. The hub's index.html carries the same two tags itself. The blog keeps the older look.
-const rewind = '<link rel="stylesheet" href="/rewind.css?v=2">\n<script src="/rewind.js?v=1"></script>\n</head>';
+const rewind = '<link rel="stylesheet" href="/rewind.css?v=3">\n<script src="/rewind.js?v=3"></script>\n</head>';
 const addRewind = s => s.includes('/rewind.js') ? s : s.replace('</head>', () => rewind);
 const previewHTML = (s, rw) => (rw ? addRewind(s) : s).replace(/<meta name="robots"[^>]*>\n?/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">').replace(/<body([^>]*)>/, m => m + '\n' + badge);
 function copyTree(root, list, outDir, rw) {

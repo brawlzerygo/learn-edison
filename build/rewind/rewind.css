@@ -27,7 +27,7 @@ html:is([data-rw=edison],[data-rw=goat]) .top .top-in{min-height:68px}
 html:is([data-rw=edison],[data-rw=goat]) .top .brand{color:#f3ead9}
 html[data-rw] .brand .bhub{font-family:"Space Grotesk",Verdana,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.008em}
 html[data-rw] .brand .bhub em{color:#ff5b1f}
-html:is([data-rw=edison],[data-rw=goat]) .brand .blogo{content:url(/img/icon-t1-512.png)}
+html:is([data-rw=edison],[data-rw=goat]) .brand .blogo{content:url(/img/icon-t3-512.png)}
 html:is([data-rw=edison],[data-rw=goat]) .brand .bfmt{font-family:var(--label);text-transform:uppercase;letter-spacing:.08em;font-size:12px;border-radius:4px;border:1px solid var(--accent);background:transparent;gap:8px}
 html[data-rw] .brand .bfmt svg{width:13px;height:13px}
 html[data-rw] .brand .bfmt svg path{stroke-width:2.2}
@@ -256,3 +256,60 @@ html[data-rw=goat] :is(.cback,.arena .zone .facedown){background:url(/goat/img/b
 }
 /* phones: start the zones at a size that fits, so the page never lays out wider than the screen before it is sized */
 @media (max-width:819px){html[data-rw] .arena{--cw:max(40px, calc((100vw - 56px) / 7))!important;overflow-x:clip}}
+
+/* No underline on the logo on hover, anywhere (Zack, 2026-11-29: only RETRO got underlined) */
+html[data-rw] .brand :is(.bhub,a):hover,html[data-rw] .brand :is(.bhub,a):hover em,html[data-rw] a.brand:hover,html[data-rw] a.brand:hover em{text-decoration:none}
+
+/* ============ Blog and privacy (Zack, 2026-11-29: "match the rewind look, but make sure its still readable") ============
+   The dark deck header with the stripes and keys; each post sits on a cream sheet with dark text at a comfortable line
+   length, so reading is as easy as before. */
+html[data-rw=blog] body{--bg:#17120f;--ink:#221a14;--muted:#655a4c;--line:#d9cdb8;--accent:#c2410c;--body:"Space Grotesk",Verdana,sans-serif;
+  background:radial-gradient(900px 520px at 80% 0%,rgba(226,96,42,.16),transparent 70%),#17120f;color:#221a14;font-family:"Space Grotesk",Verdana,sans-serif}
+html[data-rw=blog] header{position:relative;border:0;background:#17120f;padding-top:14px}
+html[data-rw=blog] header::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+html[data-rw=blog] header .brand{color:#f3ead9;font-family:"Space Grotesk",Verdana,sans-serif;text-transform:uppercase;letter-spacing:.008em}
+html[data-rw=blog] header .brand em{color:#ff5b1f}
+html[data-rw=blog] header nav{gap:8px}
+html[data-rw=blog] header nav a:not(.soc){display:inline-flex;align-items:center;min-height:40px;padding:0 13px;font:400 12.5px/1 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:#f3ead9;background:#221b16;border:1px solid #4a3c31;border-radius:4px;box-shadow:0 3px 0 #0b0807}
+html[data-rw=blog] header nav a:not(.soc):hover{border-color:#8a7560}
+html[data-rw=blog][data-rw-sec=blog] header nav a[href="/blog/"]{background:#f3ead9;border-color:#f3ead9;color:#17120f;transform:translateY(2px);box-shadow:0 1px 0 #0b0807}
+html[data-rw=blog] header nav .soc{color:#bcb0a0;--soc-bg:#17120f}
+html[data-rw=blog] header nav .soc:hover{color:#ff7a3d}
+html[data-rw=blog] main{padding:28px 16px 56px}
+html[data-rw=blog] main>:is(.post,.bloghead){background:#fdf9f1;border:1px solid #d9cdb8;border-radius:12px;padding:28px 36px 36px;box-shadow:0 24px 48px -36px rgba(0,0,0,.6)}
+html[data-rw=blog] main>.bloghead{padding-bottom:22px;margin-bottom:18px}
+html[data-rw=blog] .post{font-size:18px;line-height:1.72;color:#221a14}
+html[data-rw=blog] :is(h1,h2,h3){font-family:"Space Grotesk",Verdana,sans-serif;letter-spacing:-.02em;color:#1b1410}
+html[data-rw=blog] .post h2{display:flex;align-items:center;gap:12px}
+html[data-rw=blog] .post h2::before{content:"";flex:none;width:18px;height:10px;background:linear-gradient(#e8561c 0 4px,transparent 4px 6px,#f59e0b 6px 10px)}
+html[data-rw=blog] a{color:#c2410c;text-underline-offset:3px}
+html[data-rw=blog] :is(.crumbs,.date){font:700 12px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.12em}
+html[data-rw=blog] .crumbs a{color:#c2410c}
+html[data-rw=blog] .date{color:#655a4c}
+html[data-rw=blog] blockquote{border-left-color:#e8561c;color:#4a4036;background:#f5ecdd;padding:10px 18px;border-radius:0 8px 8px 0}
+html[data-rw=blog] .bloghead p{color:#4a4036}
+html[data-rw=blog] .pfan img{box-shadow:0 14px 30px -10px rgba(40,25,10,.55),0 0 0 1px rgba(0,0,0,.1)}
+/* the post list: tape labels with the stripe band */
+html[data-rw=blog] .posts{gap:16px}
+html[data-rw=blog] .posts a{color:#221a14;border:1px solid #d9cdb8;border-radius:9px;padding:24px 22px 18px;background:linear-gradient(#e8561c 0 5px,#fdf9f1 5px 7px,#f59e0b 7px 10px,#fdf9f1 10px);box-shadow:0 16px 28px -26px rgba(0,0,0,.7)}
+html[data-rw=blog] .posts a:hover{border-color:#b9ab93;background:linear-gradient(#e8561c 0 5px,#fffdf8 5px 7px,#f59e0b 7px 10px,#fffdf8 10px)}
+html[data-rw=blog] .posts p{color:#4a4036}
+html[data-rw=blog] .posts time{font:700 11.5px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.12em;color:#b45309}
+/* tables */
+html[data-rw=blog] .post .tablewrap{border-color:#d9cdb8;background:#fffdf8}
+html[data-rw=blog] .post th{background:#221a14;color:#f3ead9;font:700 11px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.1em}
+html[data-rw=blog] .post :is(th,td){border-bottom-color:#e6dcc8}
+html[data-rw=blog] .post td:first-child{color:#4a4036;font-weight:700}
+html[data-rw=blog] .lr-consent-open{font:700 12.5px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.07em;padding:10px 16px;border-radius:5px;border:1px solid #d9cdb8;background:#fffdf8;color:#221a14;box-shadow:0 4px 0 #cdbfa6;cursor:pointer}
+/* footer stays on the dark deck */
+html[data-rw=blog] footer{border-top:0;color:#a2968a;background:#120e0c}
+html[data-rw=blog] footer .socfoot .soc{color:#f3ead9;--soc-bg:#120e0c}
+html[data-rw=blog] footer a{color:#ff9a6a}
+@media (max-width:600px){
+  html[data-rw=blog] header .wrap{padding-top:6px;padding-bottom:8px}
+  html[data-rw=blog] header nav a:not(.soc){min-height:44px;padding:0 10px;font-size:11.5px}
+  html[data-rw=blog] main{padding:16px 8px 40px}
+  html[data-rw=blog] main>:is(.post,.bloghead){padding:20px 16px 26px;border-radius:10px}
+  html[data-rw=blog] .post{font-size:17px}
+}
+@media (max-width:420px){html[data-rw=blog] header .brand{font-size:17px}html[data-rw=blog] header .brand .blogo{width:28px;height:28px;margin-right:7px}}
