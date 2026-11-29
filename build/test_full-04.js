@@ -201,7 +201,7 @@ T('Cyber Tutu, Cyber Shark, Cyber Summon Blaster, Cyber-Stein', () => {
 });
 T('D.D. Designator misses and banishes from your own hand', () => {
   const g = duel({ board: [{ hand: ['D.D. Designator', 'Petit Moth'], turn: 2 }, { hand: ['Petit Moth'] }] });
-  act(g, 0, 'D.D. Designator'); choose(g, FILL); passTo(g);
+  act(g, 0, 'D.D. Designator'); choose(g, FILL); passTo(g); choose(g, 'ok'); passTo(g);   // OK: the hand is shown
   ok(g.p[0].ban.length === 1, 'one of A\'s cards banished');
 });
 T('D.D. Warrior and D.D. Assailant banish both', () => {

@@ -269,7 +269,7 @@ T('Diffusion Wave-Motion lets the Spellcaster attack every monster, alone', () =
   act(g, 0, 'Diffusion Wave-Motion'); auto(g);
   goBP(g); ok(!hasOpt(g, `atk:${on(g, 0, FILL).u}:`), 'the Warwolf cannot attack');
   attack(g, on(g, 0, 'Dark Magician'), on(g, 1, 'Sangan')); auto(g);
-  ok(inZ(g, 1, 'gy', 'Sangan') && !g.log.some(l => /Sangan's effect/.test(l)), 'Sangan destroyed, its effect not used');
+  ok(inZ(g, 1, 'gy', 'Sangan') && !g.log.some(l => /activated Sangan/.test(l)), 'Sangan destroyed, its effect not used');
   attack(g, on(g, 0, 'Dark Magician'), on(g, 1, 'Giant Rat')); auto(g);
   ok(inZ(g, 1, 'gy', 'Giant Rat') && g.p[0].lp === 7000, 'Giant Rat destroyed too');
 });

@@ -291,7 +291,7 @@ T('Nanobreaker destroys a face-up Level 3 or lower monster without damage calcul
 T('Natural Tune makes a Normal Monster a Tuner (scripts that read the flag)', () => {
   const g = duel({ board: [{ hand: ['Natural Tune'], m: [FILL], turn: 2 }, {}] });
   act(g, 0, 'Natural Tune'); settle(g);
-  ok(on(g, 0, FILL).flags.f41tuner, 'Warwolf is treated as a Tuner');
+  ok(E.lib.isTunerNow(g, on(g, 0, FILL)), 'Warwolf is treated as a Tuner');
 });
 T('Nature\'s Reflection sends the opponent\'s burn back', () => {
   const g = duel({ first: 1, board: [{ st: ['Nature\'s Reflection'], turn: 2 }, { hand: ['Ookazi'], turn: 2 }] });

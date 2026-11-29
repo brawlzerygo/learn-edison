@@ -277,6 +277,7 @@ T('Last Resort puts Rainbow Ruins in the Field Zone', () => {
 T('Last Will summons a 1500 or less monster', () => {
   const g = duel({ board: [{ hand: ['Last Will', 'Lady Ninja Yae'], m: ['Lady Panther'], deckTop: [FILL, 'Moja'] }, {}] });
   eff(g, on(g, 0, 'Lady Panther'), 1); auto(g); act(g, 0, 'Last Will'); auto(g);
+  choose(g, 'a:' + g.p[0].gy.find(c => E.name(c) === 'Last Will').u + ':'); auto(g);   // the Summon is taken later, from the GY
   ok(on(g, 0, 'Moja') || g.p[0].m.some(c => c && E.data(c).atk <= 1500), 'summoned from the Deck');
 });
 T('Lava Battleguard gains from Swamp Battleguard', () => {

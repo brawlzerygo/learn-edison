@@ -164,7 +164,7 @@ T('Red-Eyes Darkness Dragon: Tribute Red-Eyes, +300 per Dragon', () => {
 T('Red-Eyes Black Metal Dragon from the Deck', () => {
   const g = duel({ board: [{ m: ['Red-Eyes Black Dragon'], st: [{ n: 'Metalmorph', pos: 'up' }], deckTop: [FILL, 'Red-Eyes Black Metal Dragon'], turn: 2 }, {}] });
   g.p[0].st[0].equipTo = g.p[0].m[0].u;
-  choose(g, 'bp'); settle(g); choose(g, 'endbp'); settle(g);
+  g.prompt.opts = E.idleOpts(g); choose(g, 'from the Deck'); settle(g);
   ok(!!on(g, 0, 'Red-Eyes Black Metal Dragon'), 'Red-Eyes Black Metal Dragon summoned');
 });
 T('Red-Eyes Zombie Dragon revives the Zombie it destroys', () => {

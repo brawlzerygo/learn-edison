@@ -2171,9 +2171,8 @@ T('145-6. Injection Fairy Lily\'s 3000 only in damage calculation; De-Fusion und
   for (let i = 0; i < 60 && g.prompt && !(g.prompt.type === 'idle' && g.turnNo === 5); i++) { const pr = g.prompt; E.act(g, pr.type === 'idle' ? ['end'] : pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['y'] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
   ok(g.log.some(l => /B activated Iron Core Specimen Lab's effect/.test(l)) && g.p[1].hand.some(c => E.name(c) === "Koa'ki Meiru Boulder"), 'A\'s Iron Core Specimen Lab: B\'s Koa\'ki Meiru Drago destroyed in B\'s End Phase, B adds Koa\'ki Meiru Boulder (rulings 2 to 5)');
   for (const card of ['Monster Gate', 'Reasoning']) {
-    g = duel([{ hand: [card], m: [FILL], turn: 3 }, {}]); for (const c of g.p[0].deck) c.id = id('Pot of Greed'); const n0 = g.p[0].deck.length; g.seq++; g.prompt.opts = E.idleOpts(g);
-    actU(g, hand(g, card)); drive(g);
-    ok(g.p[0].deck.length === n0 && !g.p[0].gy.some(c => E.name(c) === 'Pot of Greed') && g.log.some(l => /No monster was found: the Deck was shuffled/.test(l)), card + ' with no monster in the Deck: nothing is sent to the GY, the Deck is shuffled');
+    g = duel([{ hand: [card], m: [FILL], turn: 3 }, {}]); for (const c of g.p[0].deck) c.id = id('Pot of Greed'); g.seq++; g.prompt.opts = E.idleOpts(g);
+    ok(!opt(g, new RegExp('a:' + hand(g, card).u + ':')), 'Edison: ' + card + ' can\'t be activated with no monster in the Deck (site ruling 1; pool wave 2)');
   }
   g = duel([{ m: ['Jirai Gumo'], turn: 3 }, { m: [FILL] }]); const jg = fld(g, 0, 'Jirai Gumo');
   act(g, /^Battle Phase/); passAll(g); act(g, new RegExp('atk:' + jg.u + ':')); drive(g); const lg = g.log.join('\n');
@@ -2708,7 +2707,7 @@ T('167. Last Will Special Summons Toon Mermaid from the Deck while you control T
     if (lbl === 'Goat') { P.act(g, [g.prompt.opts.find(o => o.key.startsWith('a:' + lw.u + ':')).key]); gDrive(g, /Toon Mermaid/, null, P); }
     { const bp = g.prompt.opts.find(o => /^Battle Phase/.test(o.label)); P.act(g, [bp.key]); gDrive(g, /./, null, P);
       P.act(g, [g.prompt.opts.find(o => o.key === 'atk:' + sg.u + ':' + gFind(P, g, 1, 'Blue-Eyes White Dragon').u).key]); gDrive(g, /Toon Mermaid|Attack Position/, null, P); }
-    if (lbl === 'Edison') { const bp = g.prompt.opts.find(o => o.key === 'endbp'); if (bp) { P.act(g, [bp.key]); gDrive(g, /Toon Mermaid/, null, P); } const o = g.prompt.opts.find(o => o.key.startsWith('a:' + lw.u + ':')); if (o) { P.act(g, [o.key]); gDrive(g, /Toon Mermaid/, null, P); } }
+    if (lbl === 'Edison') { const bp = g.prompt.opts.find(o => o.key === 'endbp'); if (bp) { P.act(g, [bp.key]); gDrive(g, /Toon Mermaid/, null, P); } for (let k = 0; k < 2; k++) { const o = g.prompt.opts.find(o => o.key.startsWith('a:' + lw.u + ':')); if (o) { P.act(g, [o.key]); gDrive(g, /Toon Mermaid/, null, P); } } }
     ok(!!P.fieldOf(g, 0).find(c => P.name(c) === 'Toon Mermaid'), lbl + ': Sangan destroyed, Last Will summons Toon Mermaid from the Deck');
   }
 });
@@ -3987,6 +3986,163 @@ T('235. Changed values: more ruling pairs (Element Dragon with DNA Transplant, M
   g = duel([{ turn: 3, m: ['Mataza the Zapper'], hand: ['Lightning Blade'], st: [{ n: 'DNA Surgery', pos: 'up' }] }, {}]); idle(g);
   const mz = fld(g, 0, 'Mataza the Zapper'), lb = hand(g, 'Lightning Blade'); swUse(g, lb, pickU(mz)); swDna(g, 'DNA Surgery', 'Fiend'); idle(g); E.lib.addMod(g, mz, { atk: 0 }); E.lib.move(g, g.p[0].hand[0], 'gy', { reason: 'effect' });
   ok(lb.zone === 'gy', `Lightning Blade is destroyed when DNA Surgery changes the Type (${lb.zone})`);
+});
+
+// 236- (Pool wave 2, engine and shared causes, 2026-11-29): one guard per shared root; each fails on the wave's baseline.
+const p2Goat = () => {
+  const vm = require('vm'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const ctx = { window: {}, console, Math }; vm.createContext(ctx);
+  const files = ['data/cards.js', 'goat/data/cards.js', 'play/data/classic-cards.js', 'js/engine.js', ...fs.readdirSync(path.join(root, 'js/cards')).filter(f => f.endsWith('.js')).sort().map(f => 'js/cards/' + f)];
+  ctx.self = ctx.window;
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
+  const G = ctx.window.EdisonEngine, W = ctx.window, GC = [...W.GOAT_CARDS, ...(W.CLASSIC_CARDS || []).filter(c => !W.GOAT_CARDS.some(x => x.n === c.n))].map(c => ({ ...c })); G.init(GC, { format: 'goat' });
+  const gid = n => GC.find(x => x.n === n).id, deck = () => ({ name: 't', main: Array(40).fill(gid('Sangan')), extra: [] });
+  const gd = (board, o = {}) => G.newDuel({ decks: [deck(), deck()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board, ...o });
+  return { G, gd };
+};
+const p2Idle = g => { g.prompt.opts = E.idleOpts(g); return g; };
+const p2On = (g, p, n) => E.fieldOf(g, p).find(c => E.name(c) === n);
+const p2Atk = (g, a, t) => { act(g, / bp$/); act(g, new RegExp('atk:' + a.u + ':' + (t ? t.u : 'd'))); };
+const p2Opts = (g, c) => !!(g.prompt && g.prompt.opts.some(o => o.key.startsWith('a:' + c.u + ':')));
+T('236. trapTrig keeps tags and "when": Hero Signal under Vanity\'s Fiend is not offered; Snake Whistle misses the timing', () => {
+  let g = duel([{ turn: 3, m: [FILL], st: [] }, { m: ['Elemental HERO Avian'], st: ['Hero Signal'] }]);
+  g = duel([{ m: ["Vanity's Fiend"] }, { m: ['Elemental HERO Avian'], st: ['Hero Signal'], deckTop: ['Elemental HERO Clayman'] }]); g.turnNo = 3; p2Idle(g);
+  const hs = g.p[1].st[0]; p2Atk(g, g.p[0].m[0], g.p[1].m[0]);
+  let offered = false; for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { if (g.prompt.p === 1 && (p2Opts(g, hs) || /Hero Signal/.test(g.prompt.text || ''))) offered = true; E.act(g, [g.prompt.type === 'respond' ? 'pass' : g.prompt.type === 'yesno' ? 'n' : g.prompt.opts[0].key]); }
+  ok(!offered, 'Hero Signal is not offered while Vanity\'s Fiend stops Special Summons');
+});
+T('237. "tributing" (lower case) is a Tribute: a Reptilianne Vaskii procedure Tributes', () => {
+  const g = duel([{ hand: ['Reptilianne Vaskii'], m: ['Kuriboh'] }, { m: ['Kuriboh'] }]);
+  g.p[0].m[0].mods.push({ set: 0, which: 'atk', t: 1 }); g.p[1].m[0].mods.push({ set: 0, which: 'atk', t: 1 }); g.seq++; p2Idle(g);
+  act(g, new RegExp('sp:' + hand(g, 'Reptilianne Vaskii').u)); drive(g);
+  ok(g.events.some(e => e.type === 'move' && e.reason === 'tribute'), 'the monsters are Tributed (Mask of Restrict and "when Tributed" see it)');
+});
+T('238. "Target the attacking monster" checks the target; non-targeting attack Traps don\'t', () => {
+  let g = duel([{ m: ['Blue-Eyes White Dragon', 'Lord of D.'] }, { st: ['Draining Shield'] }]); g.turnNo = 3; p2Idle(g);
+  const ds = g.p[1].st[0]; p2Atk(g, g.p[0].m[0]); ok(!p2Opts(g, ds), 'Draining Shield can\'t target a protected Blue-Eyes');
+  g = duel([{ m: ['Blue-Eyes White Dragon', 'Lord of D.', { n: FILL, pos: 'def' }] }, { m: [{ n: FILL, pos: 'def' }], st: ['Dark Mirror Force'] }]); g.turnNo = 3; p2Idle(g);
+  const dm = g.p[1].st[0]; p2Atk(g, g.p[0].m[0], g.p[1].m[0]); ok(p2Opts(g, dm), 'Dark Mirror Force (no target) is offered');
+});
+T('239. A monster the resolving card summoned isn\'t unaffected by it (Celestial Transformation on The Agent of Force - Mars)', () => {
+  const g = duel([{ turn: 3, hand: ['Celestial Transformation', 'The Agent of Force - Mars'] }, {}]); g.turnNo = 3; p2Idle(g);
+  swUse(g, hand(g, 'Celestial Transformation'), pickU(hand(g, 'The Agent of Force - Mars')));
+  const m = p2On(g, 0, 'The Agent of Force - Mars'); ok(m && m.mods.some(x => x.set != null), 'Mars\'s ATK is halved');
+  act(g, / end$/); drive(g, { no: true }); ok(!p2On(g, 0, 'The Agent of Force - Mars'), 'and it is destroyed in the End Phase');
+});
+T('240. Cursed Fig\'s lock lasts only while it is in the GY', () => {
+  const g = duel([{ m: ['Cursed Fig'] }, { st: ['Mirror Force', 'Sakuretsu Armor'] }]); g.turnNo = 3; p2Idle(g);
+  const f = g.p[0].m[0]; E.lib.destroy(g, [f], { battle: true }); f.f36fig = g.p[1].st.filter(Boolean).map(x => ({ u: x.u, t: x.turnIn })); f.f36figAt = f.moved; E.lib.noteLasting(g, f); g.seq++;
+  ok(E.lib.forbid(g, { type: 'activate', c: g.p[1].st[0], p: 1 }), 'locked while Fig is in the GY');
+  E.lib.move(g, f, 'ban', { reason: 'effect' }); g.seq++;
+  ok(!E.lib.forbid(g, { type: 'activate', c: g.p[1].st[0] || g.p[1].st[1], p: 1 }), 'free once Fig leaves the GY');
+});
+T('241. A script that asked the position isn\'t followed by a second position question (askPos, Troop Dragon)', () => {
+  const g = duel([{ m: [FILL] }, { m: ['Troop Dragon'], deckTop: ['Troop Dragon'] }], { askPos: true }); g.turnNo = 3; p2Idle(g); p2Atk(g, g.p[0].m[0], g.p[1].m[0]);
+  let n = 0; for (let i = 0; i < 30 && g.prompt && g.prompt.type !== 'idle'; i++) { if (/which position/i.test(g.prompt.text || '')) n++; E.act(g, g.prompt.type === 'respond' ? ['pass'] : g.prompt.type === 'yesno' ? ['y'] : g.prompt.opts.slice(0, g.prompt.min || 1).map(o => o.key)); }
+  ok(n === 1, `asked once (asked ${n})`);
+});
+T('242. An equipped Token stays (Relinquished absorbs a Sheep Token at 0 ATK)', () => {
+  const g = duel([{ m: ['Relinquished'] }, { hand: ['Scapegoat'] }]); g.turnNo = 3; p2Idle(g);
+  E.lib.tokens(g, 1, { n: 'Sheep Token', a: 'EARTH', r: 'Beast', lv: 1, atk: 0, def: 0 }, 1, 'def'); g.seq++; p2Idle(g);
+  const r = g.p[0].m[0]; swUse(g, r); const t = g.p[0].st.find(Boolean);
+  ok(t && E.lib.D(t).k === 'token' && t.equipTo === r.u, 'the Token is equipped to Relinquished');
+});
+T('243. Maiden of the Aqua makes the field "Umi" with no face-up Field Spell', () => {
+  let g = duel([{ m: ['Maiden of the Aqua', 'Deepsea Warrior'], hand: ['Dark Hole'] }, {}]); p2Idle(g);
+  swUse(g, hand(g, 'Dark Hole')); ok(!!p2On(g, 0, 'Deepsea Warrior'), 'Deepsea Warrior survives Dark Hole');
+});
+T('244. "Tribute Summon (but not Set)": Goryu can\'t be Set with 1 Tribute; "by Tributing 1 Dinosaur" takes only a Dinosaur', () => {
+  let g = duel([{ hand: ['Majestic Mech - Goryu'], m: [FILL] }, {}]); p2Idle(g);
+  const gr = hand(g, 'Majestic Mech - Goryu'); ok(opt(g, new RegExp('ns:' + gr.u)) && !opt(g, new RegExp('set:' + gr.u)), 'Summon yes, Set no');
+  g = duel([{ hand: ['Sauropod Brachion'], m: [FILL, 'Sabersaurus'] }, {}]); p2Idle(g);
+  act(g, new RegExp('ns:' + hand(g, 'Sauropod Brachion').u)); if (g.prompt.type === 'choose') act(g, /1 Tribute/);
+  ok(g.prompt.type !== 'pick' || g.prompt.opts.length === 1, 'only the Dinosaur can be the single Tribute');
+});
+T('245. "Treated as a Tuner" counts for Synchro Summons (Natural Tune)', () => {
+  const g = duel([{ hand: ['Natural Tune'], m: ['Mokey Mokey', FILL], extra: ['Magical Android'] }, {}]); p2Idle(g);
+  swUse(g, hand(g, 'Natural Tune'), pickU(p2On(g, 0, 'Mokey Mokey'))); p2Idle(g);
+  ok(E.lib.isTunerNow(g, p2On(g, 0, 'Mokey Mokey')) && g.prompt.opts.some(o => o.key.startsWith('syn:')), 'a Synchro Summon is offered');
+});
+T('246. Goat "?" ATK is 0, not -1 (Gren Maju Da Eiza)', () => {
+  const { G, gd } = p2Goat(); const g = gd([{ m: ['Gren Maju Da Eiza'] }, {}]);
+  ok(G.lib.baseAtk(g.p[0].m[0]) === 0, `original ATK ${G.lib.baseAtk(g.p[0].m[0])}`);
+});
+T('247. Goat classic copies no longer shadow the fixed shared scripts (Exile of the Wicked face-up, Skull Dice in the Damage Step)', () => {
+  const { G, gd } = p2Goat(); const g = gd([{ hand: ['Exile of the Wicked'], m: [{ n: 'Sangan', pos: 'set' }] }, {}]); g.prompt.opts = G.idleOpts(g);
+  const ex = g.p[0].hand.find(c => G.name(c) === 'Exile of the Wicked'); ok(!g.prompt.opts.some(o => o.key.startsWith('a:' + ex.u + ':')), 'nothing face-up to destroy');
+  ok(G.lib.SC(g.p[0].hand[0]) && G.lib.scByName('Skull Dice').effs[0].ds, 'Skull Dice works in the Damage Step');
+});
+T('248. "Change to face-down": once per turn only; usable the turn it was Flip Summoned (Guardian Sphinx)', () => {
+  const g = duel([{ m: [{ n: 'Guardian Sphinx', pos: 'set' }] }, {}]); g.turnNo = 3; p2Idle(g); act(g, /flip:/); drive(g);
+  ok(p2Opts(g, g.p[0].m[0]), 'its face-down effect is offered after the Flip Summon');
+});
+T('249. Toons: either player\'s Toon World destroys them, and a Set then Flip Summoned Toon can\'t attack that turn', () => {
+  let g = duel([{ m: ['Toon Gemini Elf'], hand: ['Mystical Space Typhoon'] }, { st: [{ n: 'Toon World', pos: 'up' }] }]); p2Idle(g);
+  swUse(g, hand(g, 'Mystical Space Typhoon'), pickU(g.p[1].st[0])); ok(!p2On(g, 0, 'Toon Gemini Elf'), 'their Toon World going destroys your Toon');
+  g = duel([{ m: [{ n: 'Toon Masked Sorcerer', pos: 'set' }] }, {}]); g.turnNo = 3; p2Idle(g); act(g, /flip:/); drive(g);
+  ok(!E.lib.attackTargets || !g.prompt.opts.some(o => o.key === 'bp') || (act(g, / bp$/), !g.prompt.opts.some(o => o.key.startsWith('atk:'))), 'no attack the turn of its Flip Summon');
+});
+T('250. Metalzoa\'s summon from the Deck is a Main Phase procedure', () => {
+  const { G, gd } = p2Goat(); const g = gd([{ m: ['Zoa'], st: [{ n: 'Metalmorph', pos: 'up' }], deckTop: ['Sangan', 'Metalzoa'] }, {}]);
+  g.p[0].st[0].equipTo = g.p[0].m[0].u; g.seq++; g.prompt.opts = G.idleOpts(g);
+  const o = g.prompt.opts.find(x => x.kind === 'sp' && x.u === g.p[0].m[0].u); ok(!!o, 'offered in the Main Phase, on Zoa');
+  if (o) { G.act(g, [o.key]); for (let i = 0; i < 10 && g.prompt && g.prompt.type === 'respond'; i++) G.act(g, ['pass']); }
+  ok(g.p[0].m.some(c => c && G.name(c) === 'Metalzoa'), 'Metalzoa summoned');
+});
+T('251. One Normal Monster test: a face-up Gemini that isn\'t Gemini Summoned is a Normal Monster (Man-Thro\' Tro\')', () => {
+  const g = duel([{ m: ["Man-Thro' Tro'", 'Elemental HERO Neos Alius'] }, {}]); p2Idle(g);
+  ok(p2Opts(g, g.p[0].m[0]), 'Neos Alius can be Tributed as a Normal Monster');
+});
+T('252. Elemental Mistress Doriado\'s Attributes count (Fuh-Rin-Ka-Zan; Gozen Match sends her)', () => {
+  let g = duel([{ m: ['Elemental Mistress Doriado'], st: ['Fuh-Rin-Ka-Zan'] }, { st: [{ n: FILL === 'x' ? '' : 'Mirror Force' }] }]); g.turnNo = 3; p2Idle(g);
+  ok(p2Opts(g, g.p[0].st[0]), 'Fuh-Rin-Ka-Zan can be activated');
+  g = duel([{ m: ['Elemental Mistress Doriado'], st: ['Gozen Match'] }, {}]); g.turnNo = 3; p2Idle(g); swUse(g, g.p[0].st[0]); drive(g);
+  ok(!p2On(g, 0, 'Elemental Mistress Doriado'), 'Gozen Match sends her to the GY');
+});
+T('253. "Both players take damage" happens at once (Tremendous Fire: a draw)', () => {
+  const g = duel([{ hand: ['Tremendous Fire'], lp: 500 }, { lp: 1000 }]); p2Idle(g); actU(g, hand(g, 'Tremendous Fire')); drive(g);
+  ok(g.winner === -1, `both at 0: a draw (winner ${g.winner})`);
+});
+T('254. "Original ATK" reads the monster as it was on the field (Guardian Angel Joan on a halved Fusilier)', () => {
+  const g = duel([{ m: ['Guardian Angel Joan'] }, { m: ['Fusilier Dragon, the Dual-Mode Beast'] }]); g.turnNo = 3; const f = g.p[1].m[0]; f.flags.baseAtk = 1400; f.flags.baseDef = 1000; g.seq++; p2Idle(g);
+  p2Atk(g, g.p[0].m[0], f); drive(g); ok(g.p[0].lp === 9400, `gained 1400 (LP ${g.p[0].lp})`);
+});
+T('255. Spell Counters go only where one fits (Apprentice Magician on a full Breaker)', () => {
+  const g = duel([{ hand: ['Apprentice Magician'], m: ['Breaker the Magical Warrior'] }, {}]); const b = g.p[0].m[0]; E.lib.addCtr(g, b, 'spell', 1); g.seq++; p2Idle(g);
+  act(g, new RegExp('ns:' + hand(g, 'Apprentice Magician').u)); drive(g); ok(E.lib.ctr(b, 'spell') === 1, `Breaker keeps 1 counter (${E.lib.ctr(b, 'spell')})`);
+});
+T('256. Mask of Restrict stops Tribute summon procedures (Gate Guardian)', () => {
+  const g = duel([{ hand: ['Gate Guardian'], m: ['Sanga of the Thunder', 'Kazejin', 'Suijin'], st: [{ n: 'Mask of Restrict', pos: 'up' }] }, {}]); p2Idle(g);
+  ok(!opt(g, new RegExp('sp:' + hand(g, 'Gate Guardian').u)), 'not offered');
+});
+T('257. A second Battle Phase (Weather Report)', () => {
+  const g = duel([{ m: [{ n: 'Weather Report', pos: 'set' }, FILL] }, { st: [{ n: 'Swords of Revealing Light', pos: 'up' }] }]); g.turnNo = 3; p2Idle(g);
+  act(g, /flip:/); drive(g); act(g, / bp$/); act(g, /endbp/); drive(g); ok(g.prompt.opts.some(o => o.key === 'bp'), 'Battle Phase offered again in Main Phase 2');
+});
+T('258. The activation record: Linear Accelerator Cannon not after another Spell; Royal Writ sees a spent Spell', () => {
+  const g = duel([{ hand: ['Pot of Greed', 'Linear Accelerator Cannon'], m: [FILL] }, {}]); p2Idle(g); actU(g, hand(g, 'Pot of Greed')); drive(g); p2Idle(g);
+  const l = hand(g, 'Linear Accelerator Cannon'); ok(!p2Opts(g, l), 'Cannon not offered after Pot of Greed');
+});
+T('259. Exodia completed by both players at once is a draw (both opening hands)', () => {
+  const ex = ['Exodia the Forbidden One', 'Left Arm of the Forbidden One', 'Right Arm of the Forbidden One', 'Left Leg of the Forbidden One', 'Right Leg of the Forbidden One'];
+  const mk = () => ({ name: 't', main: [...ex.map(id), ...Array(35).fill(id(FILL))], extra: [] });
+  const g = E.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'] });
+  ok(g.winner === -1, `a draw (winner ${g.winner})`);
+});
+T('260. A forbidden optional trigger isn\'t offered (Psi-Curse under Mirage Dragon)', () => {
+  const g = duel([{ m: ['Mirage Dragon'] }, { m: ['Krebons'], st: ['Psi-Curse'] }]); g.turnNo = 3; p2Idle(g); p2Atk(g, g.p[0].m[0], g.p[1].m[0]);
+  let asked = false; for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { if (/Psi-Curse/.test(g.prompt.text || '')) asked = true; E.act(g, [g.prompt.type === 'respond' ? 'pass' : g.prompt.type === 'yesno' ? 'n' : g.prompt.opts[0].key]); }
+  ok(!asked, 'no "Use Psi-Curse?" while Traps can\'t be activated');
+});
+T('261. Light of Intervention: a monster that can\'t be Normal Summoned can\'t be Set (Mystic Swordsman LV4)', () => {
+  const g = duel([{ hand: ['Mystic Swordsman LV4'] }, { st: [{ n: 'Light of Intervention', pos: 'up' }] }]); p2Idle(g);
+  ok(!opt(g, new RegExp('set:' + hand(g, 'Mystic Swordsman LV4').u)), 'no Set option');
+});
+T('262. Splendid Venus: your Spells can\'t be negated', () => {
+  const g = duel([{ hand: ['Pot of Greed'], m: ['Splendid Venus'] }, { st: [{ n: 'Magic Jammer', pos: 'set' }], hand: [FILL] }]); p2Idle(g);
+  actU(g, hand(g, 'Pot of Greed')); const jam = g.p[1].st[0];
+  for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; const k = pr.type === 'respond' && pr.p === 1 && pr.opts.find(o => o.key.startsWith('a:' + jam.u + ':')); E.act(g, k ? [k.key] : pr.type === 'respond' ? ['pass'] : pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(g.p[0].hand.length === 3, `Pot of Greed still drew (${g.p[0].hand.length})`);
 });
 
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');

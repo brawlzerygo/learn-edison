@@ -219,7 +219,7 @@ T('Ominous Fortunetelling calls a card in the Standby Phase', () => {
   const g = duel({ board: [{ hand: [], st: [{ n: 'Ominous Fortunetelling', pos: 'up' }] }, {}] });
   auto(g, { no: true }); choose(g, 'end'); auto(g); choose(g, 'end'); auto(g, { ci: 0 });
   ok(logHas(g, 'called Monster'), 'a call was made');
-  ok(g.p[1].lp === 7300, `right call on an all-monster hand: 700 (B ${g.p[1].lp})`);
+  ok(g.p[1].lp === 6600, `mandatory: right calls in both of A's Standby Phases, 1400 (B ${g.p[1].lp})`);
 });
 T('Ooguchi and Opti-Camouflage Armor attack directly', () => {
   const g = duel({ board: [{ hand: ['Opti-Camouflage Armor'], m: ['Ooguchi', 'Mokey Mokey'], turn: 2 }, { m: ['Dark Magician'] }] });

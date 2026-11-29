@@ -152,7 +152,7 @@ T('Great Phantom Thief discards the declared name', () => {
   const g = duel({ board: [{ m: ['Great Phantom Thief'], turn: 2 }, { hand: ['Mirror Force', 'Mirror Force'] }] });
   goBP(g); attack(g, on(g, 0, 'Great Phantom Thief'), null); passAll(g); passAll(g);
   for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'choose'; i++) auto(g);
-  if (g.prompt && g.prompt.type === 'choose') choose(g, 'Mirror Force'); auto(g);
+  if (g.prompt && g.prompt.type === 'choose') E.act(g, [g.prompt.opts.find(o => o.label === 'Mirror Force').key]); auto(g);   // any card name is declarable
   ok(!inZ(g, 1, 'hand', 'Mirror Force') && g.p[1].gy.filter(c => E.name(c) === 'Mirror Force').length === 2, 'both Mirror Force discarded');
 });
 T('Great Shogun Shien: 1 Spell/Trap a turn, Six Samurai replacement', () => {

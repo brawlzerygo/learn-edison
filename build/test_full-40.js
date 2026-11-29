@@ -311,8 +311,8 @@ T('Limit Reverse: Defense Position destroys both', () => {
   ok(inZ(g, 0, 'gy', 'Sangan') && inZ(g, 0, 'gy', 'Limit Reverse'), 'both destroyed');
 });
 T('Limiter Overload summons Speed Warrior', () => {
-  const g = duel({ board: [{ st: ['Limiter Overload'], deckTop: ['Speed Warrior'], turn: 2 }, {}] });
-  act(g, 0, 'Limiter Overload'); passAll(g); passAll(g);
+  const g = duel({ board: [{ hand: ['Heavy Storm'], st: ['Limiter Overload'], deckTop: ['Speed Warrior'], turn: 2 }, {}] });
+  act(g, 0, 'Heavy Storm'); passAll(g); passAll(g);   // no activation of its own (pool wave 2): destroyed to the GY
   ok(on(g, 0, 'Speed Warrior'), 'Speed Warrior from the Deck');
 });
 T('Lineage of Destruction gives a second attack', () => {

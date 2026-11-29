@@ -224,7 +224,7 @@ T('Destruction of Destiny mills 3 and burns for Spells/Traps', () => {
 });
 T('Destruction Punch destroys an attacker that hits a higher DEF', () => {
   const g = duel({ board: [{ hand: [], m: ['Des Koala'], turn: 2 }, { m: [{ n: 'Morphtronic Boarden', pos: 'def' }], st: ['Destruction Punch'] }] });
-  choose(g, 'bp'); passAll(g); attack(g, 'Des Koala', 'Morphtronic Boarden'); choose(g, 'Destruction Punch'); respondUntilIdle(g);
+  choose(g, 'bp'); passAll(g); attack(g, 'Des Koala', 'Morphtronic Boarden'); passAll(g); respondUntilIdle(g);   // offered at the end of the Damage Step
   ok(!on(g, 0, 'Des Koala') && lp(g, 0) === 7300, `Koala destroyed after 700 damage (A ${lp(g, 0)})`);
 });
 T('Dice Jar: the lower roll takes damage', () => {

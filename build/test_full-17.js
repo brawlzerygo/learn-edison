@@ -223,12 +223,12 @@ T('Tornado Bird returns 2 Spells/Traps when flipped', () => {
 T('Tornado Wall stops battle damage with Umi', () => {
   const g = duel({ board: [{ hand: [], m: ['Basic Insect'], turn: 2 }, { st: [{ n: 'Tornado Wall', pos: 'up' }] }] });
   g.p[1].fz = null;
-  const g2 = duel({ board: [{ hand: ['A Legendary Ocean'], m: ['Basic Insect'], turn: 2 }, { st: [{ n: 'Tornado Wall', pos: 'up' }] }] });
-  act(g2, 0, 'A Legendary Ocean'); auto(g2); goBP(g2); attack(g2, on(g2, 0, 'Basic Insect'), null); auto(g2);
+  const g2 = duel({ board: [{ hand: [], m: ['Basic Insect'], turn: 2 }, { st: [{ n: 'Tornado Wall', pos: 'up' }], fz: 'A Legendary Ocean' }] });
+  goBP(g2); attack(g2, on(g2, 0, 'Basic Insect'), null); auto(g2);
   ok(g2.p[1].lp === 8000, `no damage with Umi (${g2.p[1].lp})`);
 });
 T('Trap Eater summons by sending their face-up Trap', () => {
-  const g = duel({ board: [{ hand: ['Trap Eater'] }, { st: [{ n: 'Tornado Wall', pos: 'up' }] }] });
+  const g = duel({ board: [{ hand: ['Trap Eater'] }, { st: [{ n: 'Tornado Wall', pos: 'up' }], fz: 'Umi' }] });
   choose(g, 'send their face-up Trap'); auto(g);
   ok(on(g, 0, 'Trap Eater') && inZ(g, 1, 'gy', 'Tornado Wall'), 'summoned, Tornado Wall in the GY');
 });

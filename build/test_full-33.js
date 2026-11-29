@@ -141,8 +141,11 @@ T('Phantom Dragon comes out when the opponent Special Summons', () => {
   ok(!!on(g, 0, 'Phantom Dragon'), `Phantom Dragon summoned (${last(g)})`);
   const x = g.p[0].deck[0];
   ok(!E.lib.forbid(g, { type: 'ss', c: x, p: 0, how: 'special' }), '3 free zones: one more summon allowed');
-  g.p[0].m[2] = { ...x, zone: 'm', pos: 'atk', u: 9999, ctrl: 0, mods: [], flags: {} }; g.seq++;
-  ok(E.lib.forbid(g, { type: 'ss', c: x, p: 0, how: 'special' }), '2 free zones left: they are the locked ones');
+  // real locked zones since pool wave 2: fill every unlocked one, and the two left can't be used
+  const locked = E.lib.lockedM(g, 0); ok(!!locked && locked.size === 2, '2 zones locked');
+  for (let i = 0; i < 5; i++) if (!g.p[0].m[i] && !locked.has(i)) g.p[0].m[i] = { ...x, zone: 'm', pos: 'atk', u: 9999 + i, ctrl: 0, mods: [], flags: {} };
+  g.seq++;
+  ok(E.lib.freeM(g, 0) < 0, '2 free zones left: they are the locked ones');
 });
 T('Phantom Dragonray Bronto: 2300 when Gemini Summoned, to Defense after attacking', () => {
   const g = duel({ board: [{ hand: [], m: ['Phantom Dragonray Bronto'], turn: 2 }, {}] });
@@ -329,7 +332,7 @@ T('Reptilianne Vaskii: Tribute 2 zero-ATK monsters from either field, then destr
   { const vu = g.p[0].hand.find(c => E.name(c) === 'Reptilianne Vaskii').u; ok(!hasOpt(g, 'ns:' + vu) && !hasOpt(g, 'set:' + vu), "can't be Normal Summoned or Set"); }
   choose(g, 'sp:'); settle(g);
   const v = on(g, 0, 'Reptilianne Vaskii'); ok(!!v && !on(g, 1, 'Mind Protector'), 'Vaskii summoned');
-  choose(g, 'Destroy a face-up'); settle(g); ok(!on(g, 1, FILL), 'Warwolf destroyed');
+  choose(g, 'Destroy a face-up'); if (g.prompt.type === 'pick') choose(g, FILL); settle(g); ok(!on(g, 1, FILL), 'Warwolf destroyed');   // Vaskii may target itself too
   const g2 = duel({ board: [{ hand: ['Monster Reborn'], gy: ['Reptilianne Vaskii'], turn: 2 }, {}] });
   ok(E.lib.forbid(g2, { type: 'ss', c: g2.p[0].gy[0], p: 0, how: 'special' }), "can't be revived");
 });

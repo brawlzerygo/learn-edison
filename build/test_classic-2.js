@@ -75,7 +75,7 @@ T('Gate Guardian Tributes the three', () => {
 T('Metalzoa from the Deck by Tributing Zoa with Metalmorph', () => {
   const g = duel({ deck0: ['Metalzoa'], board: [{ hand: [], m: ['Zoa'], st: [{ n: 'Metalmorph', pos: 'up' }] }, {}] });
   g.p[0].st[0].equipTo = g.p[0].m[0].u; g.seq++;
-  choose(g, 'end'); passAll(g); choose(g, 'end'); passAll(g); // to A's next turn standby
+  g.prompt.opts = E.idleOpts(g); choose(g, 'from the Deck'); passAll(g);   // the summon procedure, in the Main Phase (pool wave 2)
   ok(on(g, 0, 'Metalzoa') && inZ(g, 0, 'gy', 'Zoa'), 'Metalzoa summoned');
 });
 T('Harpie Lady Sisters can’t be revived before its proper summon', () => {

@@ -158,7 +158,7 @@ T('The Gift of Greed makes the opponent draw 2', () => {
   const h = g.p[1].hand.length; act(g, 0, 'The Gift of Greed'); passAll(g); ok(g.p[1].hand.length === h + 2, 'B drew 2');
 });
 T('The Grave of Enkindling (Set) answers a battle destruction', () => {
-  const g = duel({ board: [{ hand: [], m: ['Blue-Eyes White Dragon'], turn: 2 }, { m: ['Celtic Guardian'], st: ['The Grave of Enkindling'], gy: ['Mystical Elf'] }] });
+  const g = duel({ board: [{ hand: [], m: ['Blue-Eyes White Dragon'], gy: ['Mystical Elf'], turn: 2 }, { m: ['Celtic Guardian'], st: ['The Grave of Enkindling'], gy: ['Mystical Elf'] }] });
   choose(g, 'bp'); passAll(g); choose(g, 'Attack Celtic'); passAll(g); passAll(g); passAll(g);
   if (g.prompt && g.prompt.type === 'yesno') choose(g, 'yes', 1);
   passAll(g); for (let i = 0; i < 3 && g.prompt && g.prompt.type === 'pick'; i++) E.act(g, [g.prompt.opts[0].key]); passAll(g);

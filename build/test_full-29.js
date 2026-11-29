@@ -64,7 +64,7 @@ T('Weather Report: destroys Swords of Revealing Light, then two attacks', () => 
   choose(g, 'flip:'); settle(g);
   ok(inZ(g, 1, 'gy', 'Swords of Revealing Light'), 'Swords destroyed');
   toBP(g); const w = on(g, 0, FILL); attack(g, w, null); settle(g);
-  ok(hasOpt(g, `atk:${w.u}:d`), 'Warwolf can attack again'); attack(g, w, null); settle(g);
+  choose(g, 'endbp'); settle(g); ok(hasOpt(g, 'bp'), 'a second Battle Phase'); toBP(g); attack(g, w, null); settle(g);
   ok(g.p[1].lp === 4000, `two direct attacks (B ${g.p[1].lp})`);
 });
 T('Whirlwind Prodigy: a WIND Level 7 with 1 Tribute', () => {

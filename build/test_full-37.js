@@ -290,7 +290,8 @@ T('Ebon Magician Curran burns in the Standby Phase', () => {
 });
 T('Eccentric Boy Synchro Summons with a monster in the hand', () => {
   const g = duel({ ex0: ['Black Rose Dragon'], board: [{ hand: [FILL], m: ['Eccentric Boy'], turn: 2 }, { m: [FILL] }] });
-  act(g, 0, 'Eccentric Boy'); passAll(g); settle(g);
+  // pool wave 2: a Synchro Summon (no effect of the Boy), with the hand monster
+  g.prompt.opts = E.idleOpts(g); const syn = g.prompt.opts.find(o => o.key.startsWith('syn:')); E.act(g, [syn.key]); passAll(g); settle(g);
   const b = on(g, 0, 'Black Rose Dragon');
   ok(b && b.flags.negated && b.flags.banishOnLeave && on(g, 1, FILL), 'Black Rose summoned, negated (no wipe), banished when it leaves');
 });
@@ -321,7 +322,7 @@ T('Endymion: summoned from the hand with 6 counters, adds a Spell, destroys a ca
   const g = duel({ board: [{ hand: ['Endymion, the Master Magician', 'Fissure'], gy: ['Heavy Storm'], turn: 2 }, { st: ['Mirror Force'] }] });
   const c = g.p[0].deck.pop(); c.id = id('Magical Citadel of Endymion'); c.zone = 'fz'; c.pos = 'up'; c.ctrl = 0; c.ctr = { spell: 6 }; g.p[0].fz = c; g.seq++;
   choose(g, 'setst:' + g.p[0].hand.find(x => E.name(x) === 'Fissure').u);
-  choose(g, 'sp:'); passAll(g); choose(g, 'yes'); settle(g);
+  choose(g, 'sp:'); passAll(g); settle(g);   // mandatory (pool wave 2)
   ok(!!on(g, 0, 'Endymion, the Master Magician') && inZ(g, 0, 'hand', 'Heavy Storm'), 'Endymion summoned and Heavy Storm added');
   act(g, 0, 'Endymion, the Master Magician'); choose(g, 'Face-down'); passAll(g); settle(g);
   ok(inZ(g, 1, 'gy', 'Mirror Force'), 'Mirror Force destroyed');

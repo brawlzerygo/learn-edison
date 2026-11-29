@@ -176,7 +176,7 @@ T('Silent Swordsman LV3 to LV5 to LV7', () => {
   const l7 = on(g, 0, 'Silent Swordsman LV7');
   ok(l7, 'LV7 summoned after the direct hit');
   const g2 = duel({ board: [{ m: ['Silent Swordsman LV7'], hand: ['Soul of the Pure'] }, {}] });
-  ok(!hasOpt(g2, 'a:' + g2.p[0].hand[0].u + ':'), 'LV7 stops Spell activations');
+  ok(hasOpt(g2, 'a:' + g2.p[0].hand[0].u + ':'), 'LV7 lets Spells be activated (they resolve negated)');
   const g3 = duel({ board: [{}, { gy: ['Silent Swordsman LV7'] }] }); auto(g3);
   ok(E.lib.forbid(g3, { type: 'ss', c: g3.p[1].gy[0], p: 1 }), 'LV7 cannot be revived');
 });

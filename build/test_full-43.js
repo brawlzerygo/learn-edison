@@ -262,6 +262,7 @@ T('Sauropod Brachion doubles the damage the attacker takes', () => {
 });
 T('Savage Colosseum: 300 LP after an attack, non-attackers destroyed in the End Phase', () => {
   const g = duel({ board: [{ hand: ['Savage Colosseum'], m: [FILL, 'Sangan'], turn: 2 }, {}] });
+  on(g, 0, 'Sangan').flags.cantAttack = true;   // can't attack, so "must attack if able" doesn't hold it
   act(g, 0, 'Savage Colosseum'); settle(g); choose(g, 'bp'); passAll(g); attack(g, FILL); settle(g);
   ok(g.p[0].lp === 8300, `A gained 300 (${g.p[0].lp})`);
   choose(g, 'endbp'); settle(g); choose(g, 'end'); settle(g);

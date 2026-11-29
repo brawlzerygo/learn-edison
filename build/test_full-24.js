@@ -185,7 +185,7 @@ T('Medusa Worm destroys on Flip Summon and turns face-down', () => {
   ok(inZ(g, 1, 'gy', 'Cyber Dragon'), 'Cyber Dragon destroyed');
   const g2 = duel({ board: [{ hand: [], m: ['Medusa Worm'] }, {}] });
   choose(g2, 'Flip it face-down'); auto(g2);
-  ok(g2.p[0].m[0].pos === 'set' && !hasOpt(g2, 'flip:'), 'face-down, no Flip Summon this turn');
+  ok(g2.p[0].m[0].pos === 'set' && hasOpt(g2, 'flip:'), 'face-down by its own effect: it may still be Flip Summoned (Netrep, pool wave 2)');
 });
 T('Mefist pierces and discards', () => {
   const g = duel({ board: [{ hand: [], m: ['Mefist the Infernal General'], turn: 2 }, { hand: [FILL], m: [{ n: 'Kuriboh', pos: 'def' }] }] });
@@ -219,8 +219,8 @@ T('Metalsilver Armor stops their targeting of your other monsters', () => {
 T('Metalzoa from Zoa with Metalmorph', () => {
   const g = duel({ board: [{ hand: [], m: ['Zoa'], st: ['Metalmorph'], deckTop: [FILL, 'Metalzoa'], turn: 2 }, {}] });
   act(g, 0, 'Metalmorph'); auto(g);
-  goBP(g); choose(g, 'endbp'); auto(g);
-  ok(on(g, 0, 'Metalzoa') && inZ(g, 0, 'gy', 'Zoa'), 'Metalzoa summoned at the end of the Battle Phase');
+  choose(g, 'from the Deck'); auto(g);
+  ok(on(g, 0, 'Metalzoa') && inZ(g, 0, 'gy', 'Zoa'), 'Metalzoa summoned in the Main Phase');
 });
 T('Metamorphosis turns a Level 4 into a Level 4 Fusion', () => {
   const g = duel({ ex0: ['Labyrinth Tank'], board: [{ hand: ['Metamorphosis'], m: ['Mataza the Zapper'] }, {}] });
