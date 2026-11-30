@@ -85,17 +85,21 @@ user=$(gh api user --jq .login)
 # Pushes use this sign-in for this command only.
 push() { git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push "$@"; }
 
-if ! git remote get-url origin >/dev/null 2>&1; then
+# The remote is named "source" in the top folder (the learn-edison repo) and "origin" everywhere else (2026-11-29):
+# Claude Code names a project after its folder's "origin" repo, and Zack wants the top folder to show as "Learn Retro".
+REMOTE=origin
+if [ "$REPO" = "learn-edison" ]; then REMOTE=source; fi
+if ! git remote get-url "$REMOTE" >/dev/null 2>&1; then
   if ! gh repo view "$OWNER/$REPO" >/dev/null 2>&1; then
     gh repo create "$OWNER/$REPO" $([ -n "$PRIVATE" ] && echo --private || echo --public) \
       --description "$DESC" \
       --homepage "https://$OWNER.github.io/$REPO/"
   fi
-  git remote add origin "https://github.com/$OWNER/$REPO.git"
+  git remote add "$REMOTE" "https://github.com/$OWNER/$REPO.git"
 fi
 
 # Only ever push to a brawlzerygo repository.
-origin=$(git remote get-url origin)
+origin=$(git remote get-url "$REMOTE")
 case "$origin" in
   https://github.com/$OWNER/*) ;;
   *) echo "The push destination is $origin, not a $OWNER repository. Stopping without publishing."; exit 1 ;;
@@ -120,7 +124,7 @@ git diff --cached --quiet || git commit -q -m "${1:-Update the site}"
 # REWRITE=1: a one-time force push after rewriting this repo's own history (Zack, 2026-11-24: scrubbing the Mac's
 # name from early commits). --force-with-lease refuses if GitHub has commits this copy hasn't seen. The brawlzerygo
 # checks above still apply.
-if [ "$REWRITE" = "1" ]; then push --force-with-lease -u origin main; else push -u origin main; fi
+if [ "$REWRITE" = "1" ]; then push --force-with-lease -u "$REMOTE" main; else push -u "$REMOTE" main; fi
 
 # Keep the repo's GitHub description and website current on every publish (2026-11-24: learn-retro's had gone blank).
 site="https://$OWNER.github.io/$REPO/"; [ -f CNAME ] && site="https://$(head -n 1 CNAME | tr -d '[:space:]')/"

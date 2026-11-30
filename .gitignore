@@ -39,3 +39,14 @@ build/blog-release.log
 
 # design language reference (internal)
 DESIGN_LANGUAGE.md
+
+# Claude settings, guards and the session board stay local (2026-11-29: this folder became the Learn Retro home;
+# the settings name Zack's work folders and must never reach the public repo)
+.claude/
+notes/
+
+# Brawlzer Suno music library for reels (copied from YGO/assets/music 2026-11-30; licensed, large, never published)
+/assets/
+
+# Python environment for carousel.py, reel tools, style_treat.py (made 2026-11-30; was borrowed from YGO/.venv)
+/.venv/
