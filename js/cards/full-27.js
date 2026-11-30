@@ -267,7 +267,7 @@ E.addScripts({
       // not under Imperial Order (ruling 4; pool wave 2, edison-m37)
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && !ev.battle && ev.reason === 'effect' && !!(ev.snap && ev.snap.flags && ev.snap.flags.smoke)
         && !allField(g).some(x => faceUp(x) && name(x) === 'Imperial Order' && !L.negd(g, x)),
-      discards: 'opp', res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${h.map(x => D(x).n).join(', ')}.`);
+      discards: 'opp', res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         const [x] = yield* pick(g, p, 'Discard which card from their hand?', h, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, o)} discarded ${name(x)}.`); } } }] },
   // Control lasts while it stays equipped; the opponent gains 1000 LP in each of their Standby Phases.
   // Control is the Equip's continuous effect (the engine's cont.setCtrl, as Mark of the Rose; 2026-11-28 audit, E4b): it follows Tailor of

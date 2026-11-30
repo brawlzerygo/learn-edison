@@ -416,7 +416,7 @@ E.addScripts({
       cost: function* (g, c, p) { const [m] = yield* pick(g, p, 'Tribute a DARK monster with 1000 or less ATK', E.lib.tribPool(g, p, { known: true }).filter(m => E.lib.isAttr(m, 'DARK') && stat(g, m, 'atk') <= 1000), 1, 1, 'cost'); if (m) { move(g, m, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(m).n}.`); } },
       res: function* (g, c, p) {
         const o = opp(p);
-        const h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${h.length ? h.map(x => D(x).n).join(', ') : 'empty'}.`);
+        const h = g.p[o].hand; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         destroy(g, monsOf(g, o).filter(m => stat(g, m, 'atk') >= 1500), { by: p, src: c });
         const hx = h.filter(x => isMon(x) && baseAtk(x) >= 1500);
         for (const x of hx) move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p });

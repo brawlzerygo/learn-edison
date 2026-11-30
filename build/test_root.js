@@ -4229,5 +4229,57 @@ T('NEG1. A negated monster\'s effect says it was negated when it resolves (R-101
   ok(g.log.some(l => /Magician of Faith's effect was negated by Blade Knight/.test(l)) && !g.p[1].hand.some(c => E.name(c) === 'Pot of Greed'), 'Blade Knight (the only monster) negates the Flip effect, and the log says so');
 });
 
+T('FUS1. Future Fusion sends "1 or more" materials the player picks (R-1013, 2026-11-30: "Future fusion doesn\'t let me send more than one additional machine")', () => {
+  const g = duel([{ hand: ['Future Fusion'], extra: ['Chimeratech Overdragon', 'Chimeratech Fortress Dragon'], deckTop: [FILL, 'Cyber Dragon', 'Jinzo', 'Machina Fortress', 'Machina Gearframe'] }, {}]);
+  act(g, new RegExp('a:' + hand(g, 'Future Fusion').u + ':')); passAll(g);
+  let offered = null, asked = false;
+  for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt;
+    if (pr.type === 'pick' && /Reveal which Fusion/.test(pr.text)) { offered = pr.opts.map(o => o.label); E.act(g, [pr.opts.find(o => /Overdragon/.test(o.label)).key]); }
+    else if (pr.type === 'pick' && /Use more Fusion Materials/.test(pr.text)) { asked = true; E.act(g, pr.opts.map(o => o.key)); }
+    else if (pr.type === 'respond') E.act(g, ['pass']); else E.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(g.log.some(l => /revealed Chimeratech Overdragon/.test(l)) && !(offered || []).some(l => /Fortress Dragon/.test(l)), 'Chimeratech Fortress Dragon is not offered (ruling 9: only its own way)');
+  ok(asked && ['Cyber Dragon', 'Jinzo', 'Machina Fortress', 'Machina Gearframe'].every(n => g.p[0].gy.some(c => E.name(c) === n)), 'for Chimeratech Overdragon, every extra Machine picked is sent');
+});
+
+// AI5-AI7 (2026-11-30, game-engine): what players do every time, from the saved duels (Zack: "log this into the cpu decision making
+// ... so structurally the cpu will learn the game") and the must-do plays (Zack: "a decision that every player at every difficulty level makes").
+{
+  const L = require('./load')({ ai: true }), AIx = L.AI, Ex = L.E;
+  const mk = () => ({ name: 't', main: Array(40).fill(id(FILL)), extra: [] });
+  const dz = b => Ex.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board: b });
+  const optX = (g, re) => g.prompt.opts.find(o => re.test(o.key) || re.test(o.label));
+  const actX = (g, re) => { const o = optX(g, re); if (!o) throw new Error(`no option ${re}: ${g.prompt.opts.map(o => o.key).join(', ')}`); Ex.act(g, [o.key]); };
+  const passX = g => { for (let i = 0; i < 30 && g.prompt && g.prompt.type === 'respond'; i++) Ex.act(g, ['pass']); };
+  T('AI5. Patterns learned from players reach the computer: Gravekeeper\'s Spy is Set, never Normal Summoned face-up, at every level (players Set it 91%)', () => {
+    const Lr = AIx.learned(); ok(Lr.duels > 0 && Object.keys(Lr.summon).length > 0, `the LEARNED block is written (play/tools/learn.mjs): ${Lr.duels} duels, ${Object.keys(Lr.summon).length} summon patterns`);
+    ok(AIx.windowKind('Blade Knight is attacking. Respond?') === 'attack' && AIx.windowKind('Computer is summoning Jinzo. Negate it?') === 'negate-summon', 'response windows are sorted the way the sweep sorts them');
+    if (!Lr.summon["Gravekeeper's Spy"] || !C.some(x => x.n === "Gravekeeper's Spy")) return;
+    for (const lv of AIx.LEVELS) {
+      let faceUp = 0;
+      for (let i = 0; i < (lv === 'beginner' ? 30 : 3); i++) { const g = dz([{ hand: ["Gravekeeper's Spy"], turn: 3 }, {}]); const u = g.p[0].hand[0].u; if (AIx.decide(g, 0, lv)[0] === 'ns:' + u) faceUp++; }
+      ok(!faceUp, `Gravekeeper's Spy (${lv}): never Normal Summoned face-up`);
+    }
+  });
+  T('AI6. Stay alive: facing a lethal attack with Mirror Force Set, the computer activates it, at every level (Beginner included)', () => {
+    for (const lv of AIx.LEVELS) {
+      let missed = 0, n = lv === 'beginner' ? 30 : 4;
+      for (let i = 0; i < n; i++) {
+        const g = dz([{ m: [FILL], turn: 3 }, { lp: 1900, st: [{ n: 'Mirror Force', pos: 'set' }] }]);
+        actX(g, /^bp$/); passX(g); actX(g, /^atk:\d+:d$/);
+        if (!(g.prompt && g.prompt.p === 1 && g.prompt.type === 'respond')) throw new Error('no response window for the defender');
+        const k = AIx.decide(g, 1, lv)[0]; const mf = g.p[1].st.find(Boolean); if (k !== optX(g, new RegExp('a:' + mf.u + ':')).key) missed++;
+      }
+      ok(!missed, `${lv}: Mirror Force against 2000 damage at 1900 LP (missed ${missed}/${n})`);
+    }
+  });
+  T('AI7. Take the win: with lethal in direct attacks in its Battle Phase, the computer attacks, at every level (Beginner included)', () => {
+    for (const lv of AIx.LEVELS) {
+      let missed = 0, n = lv === 'beginner' ? 30 : 3;
+      for (let i = 0; i < n; i++) { const g = dz([{ m: [FILL], turn: 3 }, { lp: 1500 }]); actX(g, /^bp$/); passX(g); if (!/^atk:/.test(AIx.decide(g, 0, lv)[0])) missed++; }
+      ok(!missed, `${lv}: attacks for the last 1500 LP (missed ${missed}/${n})`);
+    }
+  });
+}
+
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');
 process.exit(fails ? 1 : 0);

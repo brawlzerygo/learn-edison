@@ -80,7 +80,7 @@ const absorb = { type: 'ign', opt: true, label: 'Equip an opponent’s monster',
     const t = live(L2)[0]; if (!t || t.zone !== 'm' || t.ctrl === p || !onField(c) || !faceUp(c) || eyeEquip(g, c) || freeST(g, p) < 0 || (faceUp(t) && E.lib.has(g, t, 'noCtrlSwitch'))) return;
     const nm = D(t).n, fd = t.pos === 'set'; move(g, t, 'st', { ctrl: p, pos: 'up', reason: 'equip', by: p });
     t.equipTo = c.u; t.flags.negated = true; if (fd) t.flags.fdEquip = true; g.seq++;   // an Equip Card now: its monster effects don't apply (seq: Jinzo's trap lock goes at once, pass2 goat-08)
-    log(g, `${nm} was equipped to ${name(c)}.`);
+    log(g, `${nm} was equipped to ${name(c)}.`); if (fd) log(g, `It was face-down, so ${name(c)}'s ATK and DEF are 0.`);   // R-1005: a face-down equip gives 0 (TER ruling)
   } };
 const absorbSelf = (refl) => ({
   // negated (Skill Drain, Gorgon's Eye), the equipped monster is destroyed (archive: "Monsters equipped to Relinquished while Skill Drain is

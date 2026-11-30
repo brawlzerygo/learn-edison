@@ -52,7 +52,7 @@ T('Stardust negates Heavy Storm', () => {
   const g = duel(['Heavy Storm', FILL, FILL, FILL, FILL, FILL], ['Junk Synchron', 'Mirror Force', 'Mystical Space Typhoon', FILL, FILL, FILL], { ex1: ['Stardust Dragon'] });
   endTurn(g);
   // B: needs Level 8 = Junk Synchron(3)+ 5? Use direct state: put Stardust on field
-  const sd = g.p[1].extra[0]; g.p[1].extra = []; sd.zone = 'm'; sd.ctrl = 1; sd.pos = 'atk'; sd.turnIn = 1; g.p[1].m[2] = sd;
+  const sd = g.p[1].extra[0]; g.p[1].extra = []; sd.zone = 'm'; sd.ctrl = 1; sd.pos = 'atk'; sd.turnIn = 1; sd.proper = true; g.p[1].m[2] = sd;   // stands for a proper Synchro Summon (SYN1)
   choose(g, 'setst:' + handU(g, 1, 'Mirror Force')); endTurn(g);
   choose(g, 'a:' + handU(g, 0, 'Heavy Storm'));
   ok(hasOpt(g, 'Stardust'), 'Stardust can respond'); choose(g, 'Stardust'); passAll(g);

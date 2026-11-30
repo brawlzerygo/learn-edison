@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learn Retro: header and footer mockups</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#100c0a;--deck:#17120f;--panel:#221b16;--line:#4a3c31;--cream:#f3ead9;--muted:#a89c8d;--or:#ff5b1f;--key:#e8561c;--keysh:#7c2a08;--amb:#f59e0b;--acc:#ff5b1f}
+body[data-site=edison]{--acc:#ff7a3d}
+body[data-site=goat]{--acc:#5fc98a}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0807;color:var(--cream);font:15px/1.5 "Space Grotesk",Verdana,sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit;text-decoration:none}
+.page{max-width:1240px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:26px;margin:4px 0 4px}
+.intro{color:var(--muted);margin:0 0 14px;max-width:760px}
+.ctrl{position:sticky;top:0;z-index:50;background:#0b0807ee;backdrop-filter:blur(6px);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #2a211b;margin-bottom:18px}
+.ctrl span{font:700 11px "Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);align-self:center;margin-right:2px}
+.tk{font:700 13px "Space Grotesk",Verdana,sans-serif;min-height:40px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--cream);box-shadow:0 4px 0 #0b0807;cursor:pointer}
+.tk[aria-pressed=true]{background:var(--key);border-color:var(--key);color:#fff;box-shadow:0 4px 0 var(--keysh)}
+.sec{font:700 12px "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--amb);margin:34px 0 4px}
+.opt{margin:14px 0 30px}
+.opt h2{font-size:20px;margin:0 0 2px}
+.opt p.d{color:var(--muted);margin:0 0 10px;max-width:820px}
+.frames{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.lbl{font:700 10.5px "Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.desk{flex:1 1 640px;min-width:0}
+.dview{width:100%;overflow:hidden;border:1px solid #2a211b;border-radius:10px}
+.dinner{width:1180px;transform-origin:0 0}
+.phone{flex:0 0 auto;width:375px;max-width:100%}
+.pview{width:375px;max-width:100%;border:8px solid #2a211b;border-radius:28px;overflow:hidden;background:var(--deck)}
+body.ph .desk{display:none} body.dk .phone{display:none}
+/* page context behind components */
+.ctx{background:radial-gradient(120% 80% at 50% 0%,#2a1d15,#17120f 60%);padding-bottom:30px}
+.ctx .hero{padding:34px 28px 10px;text-align:center}
+.ctx .hero b{display:block;font-size:30px;line-height:1.15}
+.ctx .hero i{font-style:normal;color:var(--or)}
+.ctx .hero span{display:block;color:var(--muted);margin-top:8px}
+.pview .ctx .hero b{font-size:22px}
+.cream{background:#f6f0e4;color:#221a14;padding:26px 28px;}
+.cream b{font-size:22px} .cream p{margin:6px 0 0;color:#655a4c}
+/* brand bits */
+.stripes{height:9px;background:linear-gradient(var(--or) 0 3px,transparent 3px 6px,var(--amb) 6px 9px)}
+.logo{display:inline-flex;align-items:center;gap:.26em;font-weight:700;font-size:22px;letter-spacing:.01em;white-space:nowrap}
+.logo img{width:1.02em;height:1.02em}
+.logo em{font-style:normal;color:var(--or)}
+.key{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--cream);font:700 12px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 4px 0 #0b0807;white-space:nowrap}
+.key.pri{background:var(--key);border-color:var(--key);color:#fff;box-shadow:0 4px 0 var(--keysh)}
+.key .chev{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);margin-left:2px}
+.ibtn{width:42px;height:42px;display:inline-grid;place-items:center;border-radius:7px;border:1px solid var(--line);background:var(--panel);box-shadow:0 4px 0 #0b0807;flex:none}
+.ibtn svg{width:20px;height:20px}
+.soon{font:700 9px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--amb);background:#3a2a12;border:1px solid #6b4b15;border-radius:4px;padding:2px 5px;margin-left:6px}
+.dim{opacity:.55}
+svg.i{width:18px;height:18px;flex:none}
+/* ---- Header A: follow bar ---- */
+.hA .fb{background:#0e0a08;border-bottom:1px solid #2a211b}
+.hA .fbin{display:flex;align-items:center;gap:4px;padding:0 22px;height:38px}
+.hA .fbin .t{font:700 10.5px "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--amb);margin-right:10px}
+.hA .fbin a{display:inline-flex;align-items:center;gap:6px;padding:0 10px;height:38px;color:var(--muted);font-size:13px;font-weight:500}
+.hA .fbin a:hover{color:var(--cream)}
+.hA .fbin .sp{flex:1}
+.hA .fbin .new{font-size:12.5px;color:var(--muted)} .hA .fbin .new b{color:var(--cream);font-weight:500}
+.hA .main{background:var(--deck);display:flex;align-items:center;gap:12px;padding:14px 22px 16px}
+.hA .main .nav{display:flex;gap:10px;margin-left:auto;align-items:center}
+.pview .hA .fbin{padding:0 6px;justify-content:space-between}
+.pview .hA .fbin .t,.pview .hA .fbin a span,.pview .hA .fbin .sp,.pview .hA .fbin .new{display:none}
+.pview .hA .fbin a{width:44px;height:40px;justify-content:center;padding:0}
+.pview .hA .main{padding:12px 12px 14px}
+.pview .hA .main .nav .hide{display:none}
+/* ---- Header B: social tabs ---- */
+.hB .main{background:var(--deck);display:flex;align-items:center;gap:12px;padding:16px 22px 16px}
+.hB .main .nav{display:flex;gap:10px;margin-left:auto;align-items:center}
+.hB .rail{background:#1d1612;border-bottom:1px solid #2a211b;display:flex;gap:0;padding:0 14px;overflow-x:auto;scrollbar-width:none}
+.hB .rail a{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 14px;font:700 11.5px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+.hB .rail a:hover{color:var(--cream);border-bottom-color:var(--or)}
+.hB .rail .lead{color:var(--amb);pointer-events:none}
+.pview .hB .main{padding:12px}
+.pview .hB .main .nav .hide{display:none}
+.pview .hB .rail{padding:0 4px}
+.pview .hB .rail a{padding:0 11px}
+/* ---- Header C: community menu ---- */
+.hC{position:relative}
+.hC .main{background:var(--deck);display:flex;align-items:center;gap:12px;padding:16px 22px 16px}
+.hC .main .nav{display:flex;gap:10px;margin-left:auto;align-items:center}
+.hC .key.open{border-color:var(--or);color:var(--cream)}
+.hC .menu{position:absolute;right:120px;top:68px;width:380px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 18px 40px #000a;z-index:5}
+.hC .menu .hd{padding:12px 16px 8px;font:700 10.5px "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--amb)}
+.hC .menu a{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #30261f;min-height:52px}
+.hC .menu a:hover{background:#2b221c}
+.hC .menu a b{display:block;font-size:14.5px}
+.hC .menu a small{display:block;color:var(--muted);font:12px "Space Mono",monospace}
+.hC .menu .ic{width:34px;height:34px;border-radius:8px;background:#17120f;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.hC .menu .ar{margin-left:auto;color:var(--muted)}
+.hC .phm{display:none}
+.dview .hC + .ctx{min-height:420px}
+.pview .hC .phm{display:inline-grid}
+.pview .hC .key.open,.pview .hC .srch{display:none}
+.pview .hC .main{padding:12px}
+.pview .hC .main .nav .hide{display:none}
+.pview .hC .menu{position:static;width:auto;margin:0;border-radius:0;border-left:0;border-right:0;box-shadow:none}
+/* ---- Footers ---- */
+.legal{font-size:12px;line-height:1.55;color:#8c8072;max-width:900px}
+.legal p{margin:0 0 6px}
+.flinks{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13.5px}
+.flinks a{color:var(--muted);min-height:32px;display:inline-flex;align-items:center}
+.flinks a:hover{color:var(--cream)}
+.fbot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font:12px "Space Mono",monospace;color:var(--muted)}
+.fbot a{text-decoration:underline;text-underline-offset:3px}
+/* F1 columns */
+.f1{background:#120d0b}
+.f1 .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:26px;padding:28px 28px 22px}
+.f1 h4{margin:0 0 10px;font:700 10.5px "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--amb)}
+.f1 .col a{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;min-height:32px}
+.f1 .col a:hover{color:var(--cream)}
+.f1 .tag{color:var(--muted);font-size:13.5px;margin:10px 0 0;max-width:280px}
+.f1 .base{border-top:1px solid #2a211b;padding:16px 28px 22px;display:grid;gap:10px}
+.pview .f1 .cols{grid-template-columns:1fr 1fr;gap:20px 16px;padding:22px 18px 16px}
+.pview .f1 .cols .brandc{grid-column:1/-1}
+.pview .f1 .cols .follow{grid-column:1/-1}
+.pview .f1 .follow .list{display:flex;flex-wrap:wrap;gap:8px}
+.pview .f1 .follow .list a{width:44px;height:44px;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.pview .f1 .follow .list a span{display:none}
+.pview .f1 .base{padding:14px 18px 20px}
+/* F2 compact */
+.f2{background:#120d0b;padding:22px 28px 22px}
+.f2 .row{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid #2a211b;margin-bottom:14px}
+.f2 .icons{display:flex;gap:8px;margin-left:auto}
+.f2 .icons a{width:40px;height:40px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--cream)}
+.f2 .icons a.dim{border-style:dashed}
+.pview .f2{padding:22px 18px;text-align:center}
+.pview .f2 .row{flex-direction:column;gap:14px}
+.pview .f2 .icons{margin:0;flex-wrap:wrap;justify-content:center}
+.pview .f2 .icons a{width:44px;height:44px}
+.pview .f2 .flinks{justify-content:center}
+.pview .f2 .fbot{justify-content:center}
+/* F3 follow band */
+.f3{background:#120d0b}
+.f3 .band{padding:26px 28px 22px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;border-bottom:1px solid #2a211b}
+.f3 .band h3{margin:0;font-size:22px;line-height:1.2}
+.f3 .band h3 small{display:block;font:12.5px "Space Grotesk",Verdana,sans-serif;color:var(--muted);margin-top:4px;font-weight:400}
+.f3 .keys{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
+.f3 .keys .key{min-height:44px;font-size:11.5px}
+.f3 .keys .key svg{width:17px;height:17px}
+.f3 .rest{padding:18px 28px 22px;display:grid;gap:12px}
+.f3 .top2{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.pview .f3 .band{padding:22px 18px 18px}
+.pview .f3 .keys{margin:0;display:grid;grid-template-columns:1fr 1fr;width:100%}
+.pview .f3 .keys .key{justify-content:flex-start}
+.pview .f3 .rest{padding:16px 18px 20px}
+.fpill{display:none;align-items:center;margin-left:10px;font:700 11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:5px;border:1px solid var(--acc);color:var(--acc)}
+body[data-site=edison] .fpill.e,body[data-site=goat] .fpill.g{display:inline-flex}
+body[data-site=hub] .cream{background:#17120f;color:var(--cream)} body[data-site=hub] .cream p{color:var(--muted)}
+.note{background:#1d1612;border:1px solid #3a2e25;border-left:3px solid var(--amb);border-radius:8px;padding:12px 14px;color:var(--muted);font-size:13.5px;margin:6px 0 0;max-width:900px}
+.note b{color:var(--cream)}
+</style></head>
+<body class="ph" data-site="hub">
+<div class="page">
+<h1>Header and footer mockups</h1>
+<p class="intro">Three new hub headers that link every channel, and three cleaner footers for the hub, Edison and Goat. All in the Rewind look. Links are placeholders. Switch between phone and desktop, and between the three sites for the footers.</p>
+<div class="ctrl"><span>View</span><button class="tk" data-v="ph" aria-pressed="true">Phone</button><button class="tk" data-v="dk" aria-pressed="false">Desktop</button>
+<span style="margin-left:10px">Footer on</span><button class="tk" data-s="hub" aria-pressed="true">Hub</button><button class="tk" data-s="edison" aria-pressed="false">Edison</button><button class="tk" data-s="goat" aria-pressed="false">Goat</button></div>
+
+<div class="sec">Hub header</div>
+<div id="headers"></div>
+<div class="sec">Footer (hub, Edison and Goat)</div>
+<div id="footers"></div>
+
+<div class="note"><b>Added functions in every header:</b> a Formats menu (Goat and Edison), the Blog, and Play as the main orange key. Header C also adds a search key, which would search both courses from the hub (new work, so it's a separate yes or no). Discord shows as "Soon" until the server opens.</div>
+</div>
+
+<template id="T"><!-- filled by script --></template>
+<script>
+var LOGO='data:image/png;base64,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';
+var I={
+ yt:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.8v6.4l5.6-3.2z" fill="#17120f"/></svg>',
+ ig:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>',
+ tt:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M14 3.5v11a3.6 3.6 0 1 1-3.6-3.6"/><path d="M14 3.5c.4 2.6 2.1 4.2 4.6 4.4"/></svg>',
+ fb:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M13.2 21.8v-7.2h2.3l.4-2.7h-2.7v-1.7c0-.8.3-1.3 1.4-1.3H16V6.5a17 17 0 0 0-2.1-.1c-2.1 0-3.4 1.2-3.4 3.5v2h-2.3v2.7h2.3v7.2z" fill="#17120f"/></svg>',
+ x:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l15 15M19.5 4.5l-15 15"/></svg>',
+ dc:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 6.2c1.4-.6 2.9-1 4.5-1s3.1.4 4.5 1c1.9 2.8 2.8 5.8 2.6 9.2-1.4 1.1-2.9 1.9-4.6 2.4l-1-1.6c.6-.2 1.2-.5 1.7-.8-2.1.9-4.3.9-6.4 0 .5.3 1.1.6 1.7.8l-1 1.6c-1.7-.5-3.2-1.3-4.6-2.4-.2-3.4.7-6.4 2.6-9.2z" fill="currentColor"/><circle cx="9.4" cy="12.2" r="1.4" fill="#17120f"/><circle cx="14.6" cy="12.2" r="1.4" fill="#17120f"/></svg>',
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
+ menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+};
+var S=[['yt','YouTube','@LearnRetro'],['ig','Instagram','@learnretroygo'],['tt','TikTok','@learnretro'],['fb','Facebook','/LearnRetro'],['x','X','@LearnRetro']];
+var logo='<span class="logo"><img src="'+LOGO+'" alt=""><b>LEARN<em>RETRO</em></b></span>';
+var nav='<span class="key hide">Formats<span class="chev"></span></span><span class="key hide">Blog</span><span class="key pri">Play</span>';
+var ctx='<div class="ctx"><div class="hero"><b>Learn retro Yu-Gi-Oh! formats, <i>one step at a time.</i></b><span>Free courses for Goat and Edison.</span></div></div>';
+var headers=[
+ ['A. Follow bar','A slim strip above the header: every channel spelled out on wide screens, icons on phones, and the newest blog post on the right. The header below adds a Formats menu, Blog and Play.',
+  function(){return '<div class="hA"><div class="fb"><div class="fbin"><span class="t">Follow</span>'+S.map(function(s){return '<a href="#">'+I[s[0]]+'<span>'+s[1]+'</span></a>'}).join('')+'<a href="#" class="dim">'+I.dc+'<span>Discord</span></a><span class="sp"></span><span class="new">New on the blog: <b>How Synchro Summoning Works</b></span></div></div><div class="stripes"></div><div class="main">'+logo+'<div class="nav">'+nav+'<span class="ibtn hide">'+I.menu+'</span></div></div></div>'+ctx}],
+ ['B. Social tabs','Each channel gets its own spelled-out tab in a rail under the header, like the labels on a tape deck. On phones the rail swipes sideways.',
+  function(){return '<div class="hB"><div class="stripes"></div><div class="main">'+logo+'<div class="nav">'+nav+'</div></div><nav class="rail"><a class="lead">Follow</a>'+S.map(function(s){return '<a href="#">'+I[s[0]]+s[1]+'</a>'}).join('')+'<a href="#" class="dim">'+I.dc+'Discord<span class="soon">Soon</span></a></nav></div>'+ctx}],
+ ['C. Community menu','One "Community" key opens a menu with every channel, its handle and an arrow. The cleanest header; shown open here. Adds a search key for both courses.',
+  function(){return '<div class="hC"><div class="stripes"></div><div class="main">'+logo+'<div class="nav"><span class="key hide">Formats<span class="chev"></span></span><span class="key hide">Blog</span><span class="key open">Community<span class="chev"></span></span><span class="key pri">Play</span><span class="ibtn srch">'+I.search+'</span><span class="ibtn phm" style="border-color:var(--or)">'+I.menu+'</span></div></div><div class="menu"><div class="hd">Follow Learn Retro</div>'+S.map(function(s){return '<a href="#"><span class="ic">'+I[s[0]]+'</span><span><b>'+s[1]+'</b><small>'+s[2]+'</small></span><span class="ar">&rarr;</span></a>'}).join('')+'<a href="#" class="dim"><span class="ic">'+I.dc+'</span><span><b>Discord <span class="soon">Soon</span></b><small>Server opening soon</small></span></a></div></div>'+ctx}]
+];
+var flogo='<span style="display:inline-flex;align-items:center">'+logo+'<span class="fpill e">Edison</span><span class="fpill g">Goat</span></span>';
+var legal='<div class="legal"><p>The literal and graphical information presented on this site about Yu-Gi-Oh!, including Card images, Attribute, Level, Rank, Type Symbols, is copyright 4K Media Inc, a subsidiary of Konami Digital Entertainment (KDE), Inc.</p><p>This website is not produced by, endorsed by, supported by, or affiliated with 4k Media, Studio Dice, or KDE.</p></div>';
+var fbot='<div class="fbot"><a href="#">Privacy</a><a href="#">Cookie settings</a><span>Free, fan-made, no ads.</span></div>';
+var cream='<div class="cream"><b>End of a lesson page</b><p>The footer sits under the page content.</p></div>';
+var footers=[
+ ['1. Columns','Four tidy columns: the logo and a one-line description, Learn, Play and Follow. The legal text moves into a small line at the bottom. On phones the columns become a two-by-two grid and the channels become icon keys.',
+  function(){return cream+'<footer class="f1"><div class="stripes"></div><div class="cols"><div class="col brandc">'+flogo+'<p class="tag">Free courses for retro Yu-Gi-Oh! formats, from your first duel to a tournament deck.</p></div><div class="col"><h4>Learn</h4><a href="#">Goat course</a><a href="#">Edison course</a><a href="#">Blog</a></div><div class="col"><h4>Play</h4><a href="#">Duel the computer</a><a href="#">Practice board</a></div><div class="col follow"><h4>Follow</h4><div class="list">'+S.map(function(s){return '<a href="#">'+I[s[0]]+'<span>'+s[1]+'</span></a>'}).join('')+'<a href="#" class="dim">'+I.dc+'<span>Discord <span class="soon">Soon</span></span></a></div></div></div><div class="base">'+fbot+legal+'</div></footer>'}],
+ ['2. Compact','One line: logo, a few links and the channel icons, then the legal text in small print. The shortest option.',
+  function(){return cream+'<footer class="f2"><div class="row">'+flogo+'<nav class="flinks"><a href="#">Goat</a><a href="#">Edison</a><a href="#">Play</a><a href="#">Blog</a></nav><div class="icons">'+S.map(function(s){return '<a href="#" title="'+s[1]+'">'+I[s[0]]+'</a>'}).join('')+'<a href="#" class="dim" title="Discord (soon)">'+I.dc+'</a></div></div>'+fbot+'<div style="height:10px"></div>'+legal+'</footer>'}],
+ ['3. Follow band','A "Follow Learn Retro" band with a tape key for each channel, then the links and legal text. Puts the most weight on the socials.',
+  function(){return cream+'<footer class="f3"><div class="stripes"></div><div class="band"><h3>Follow Learn Retro<small>Lessons, decks and retro prices.</small></h3><div class="keys">'+S.map(function(s){return '<a class="key" href="#">'+I[s[0]]+s[1]+'</a>'}).join('')+'<a class="key dim" href="#">'+I.dc+'Discord<span class="soon">Soon</span></a></div></div><div class="rest"><div class="top2">'+flogo+'<nav class="flinks"><a href="#">Goat course</a><a href="#">Edison course</a><a href="#">Play</a><a href="#">Blog</a></nav></div>'+fbot+legal+'</div></footer>'}]
+];
+function opt(o){return '<div class="opt"><h2>'+o[0]+'</h2><p class="d">'+o[1]+'</p><div class="frames"><div class="phone"><div class="lbl">Phone</div><div class="pview">'+o[2]()+'</div></div><div class="desk"><div class="lbl">Desktop</div><div class="dview"><div class="dinner">'+o[2]()+'</div></div></div></div></div>'}
+document.getElementById('headers').innerHTML=headers.map(opt).join('');
+document.getElementById('footers').innerHTML=footers.map(opt).join('');
+function fit(){document.querySelectorAll('.dview').forEach(function(v){var d=v.firstChild,k=v.clientWidth/1180;d.style.transform='scale('+k+')';v.style.height=(d.offsetHeight*k)+'px'})}
+document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){document.body.className=b.dataset.v;document.querySelectorAll('[data-v]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});fit()}});
+document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){document.body.dataset.site=b.dataset.s;document.querySelectorAll('[data-s]').forEach(function(x){x.setAttribute('aria-pressed',x===b)})}});
+addEventListener('resize',fit);addEventListener('load',fit);fit();
+</script>
+</body></html>

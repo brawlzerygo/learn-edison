@@ -426,7 +426,7 @@ E.addScripts({
     discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a Spell', g.p[p].hand.filter(isSpell), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = name(t); if (!destroy(g, [t], { by: p, src: c }).length) return; then(g); // "then": two moments (TIM1)
-      const q = opp(p); log(g, `${PN(g, p)} looked at ${PN(g, q)}'s hand.`); const xs = g.p[q].hand.filter(x => D(x).n === n);
+      const q = opp(p); yield* E.lib.lookAtHand(g, p, q);   /* the whole hand on screen (LOOK1) */ const xs = g.p[q].hand.filter(x => D(x).n === n);
       for (const x of xs) move(g, x, 'gy', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.length} ${n} ${xs.length > 1 ? 'were' : 'was'} sent from the hand to the GY.`); } }] },
   'Emblem of the Awakening': ritualSpell(x => named(x, 'Cu Chulainn the Awakened'), false),
   // Tracks monsters destroyed by a card effect this turn (a mark on the card, set when it reaches the GY).

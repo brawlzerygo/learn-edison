@@ -9,6 +9,7 @@ function duel(o = {}) {
 let fails = 0;
 function ok(cond, msg) { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!cond) fails++; }
 function choose(g, text, who) {
+  for (let i = 0; i < 4 && g.prompt && g.prompt.type === 'choose' && g.prompt.reveal && g.prompt.opts.length === 1 && g.prompt.opts[0].key === 'ok' && text !== 'ok'; i++) E.act(g, ['ok']);   // a hand shown on screen (LOOK1)
   const pr = g.prompt; if (!pr) throw new Error('no prompt for ' + text);
   if (who != null && pr.p !== who) throw new Error(`expected player ${who} prompt for "${text}", got ${pr.p}: ${pr.type} ${pr.text}`);
   const o = pr.opts.find(x => (x.label + ' ' + x.key).toLowerCase().includes(text.toLowerCase()));
@@ -16,7 +17,7 @@ function choose(g, text, who) {
   E.act(g, [o.key]);
 }
 const hasOpt = (g, text) => g.prompt && g.prompt.opts.some(x => (x.label + ' ' + x.key).toLowerCase().includes(text.toLowerCase()));
-const passAll = (g, upto = 20) => { for (let i = 0; i < upto && g.prompt && g.prompt.type === 'respond'; i++) E.act(g, ['pass']); };
+const passAll = (g, upto = 20) => { for (let i = 0; i < upto && g.prompt && (g.prompt.type === 'respond' || (g.prompt.type === 'choose' && g.prompt.reveal && g.prompt.opts.length === 1 && g.prompt.opts[0].key === 'ok')); i++) E.act(g, [g.prompt.type === 'respond' ? 'pass' : 'ok']); };   // a hand shown on screen is answered OK (LOOK1)
 const yesAll = g => { for (let i = 0; i < 10 && g.prompt && g.prompt.type === 'yesno'; i++) choose(g, 'yes'); };
 const act = (g, p, n) => choose(g, 'a:' + [...g.p[p].hand, ...g.p[p].st, g.p[p].fz].find(c => c && E.data(c).n === n).u + ':');
 const use = (g, p, n, lab) => { const c = [...g.p[p].m, ...g.p[p].st].find(x => x && E.data(x).n === n); const o = g.prompt.opts.find(x => x.key.startsWith('a:' + c.u + ':') && (!lab || x.label.toLowerCase().includes(lab.toLowerCase()))); if (!o) throw new Error('no effect of ' + n + ' in ' + g.prompt.opts.map(x => x.label).join(', ')); E.act(g, [o.key]); };

@@ -134,7 +134,7 @@ const S = {
       cond: (g, c, p) => !maskOn(g) && ddvCost(g, p).length > 0,
       destroys: (g, c, p) => monsOf(g, opp(p)).filter(x => faceUp(x) && atk(g, x) <= 1500),   // face-up only: a face-down one's ATK isn't known (My Body as a Shield ruling)
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute a DARK with 2000 or more ATK', ddvCost(g, p), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
-      res: function* (g, c, p) { const o = opp(p); log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`);
+      res: function* (g, c, p) { const o = opp(p); yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         destroy(g, monsOf(g, o).filter(x => (faceUp(x) ? atk(g, x) : baseAtk(x)) <= 1500), { by: p, src: c });
         const hs = g.p[o].hand.filter(x => isMon(x) && baseAtk(x) <= 1500); for (const x of hs) move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p }); if (hs.length) log(g, `${hs.map(name).join(', ')} in the hand ${hs.length > 1 ? 'were' : 'was'} destroyed.`);
         // until the end of their 3rd turn, the activation turn counting as the first (ruling 4): their turns T, T+2, T+4 when it is activated
@@ -267,6 +267,7 @@ const S = {
         const [fx] = yield* pick(g, p, 'Reveal which Fusion Monster?', fs, 1, 1, 'good'); if (!fx) return; log(g, `${PN(g, p)} revealed ${D(fx).n}.`);
         const cs = allAssign(fusionRecipe(fx), g.p[p].deck); let mats = cs[0];
         if (cs.length > 1) { const i = yield* choose(g, p, 'Send which Fusion Materials from your Deck?', cs.map(m => m.map(x => D(x).n).join(' + '))); mats = cs[i]; }
+        mats = yield* L.moreMats(g, p, fx, mats, g.p[p].deck);   // "1 or more" (Chimeratech Overdragon): pick how many, as Polymerization does (R-1013)
         for (const m of mats) move(g, m, 'gy', { reason: 'effect' }); log(g, `${PN(g, p)} sent ${mats.map(x => D(x).n).join(', ')} from the Deck to the GY.`); shuffleDeck(g, p);
         if (onField(c)) c.flags.b1ff = { name: D(fx).n, n: 0 }; } },
     { type: 'trig', loc: 'st', mand: true, noChain: true, tags: { ss: 1 }, label: 'Fusion Summon the revealed monster',   // ruling 22: "without starting a chain"

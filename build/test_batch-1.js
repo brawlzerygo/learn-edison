@@ -9,6 +9,7 @@ function duel(o = {}) {
 let fails = 0;
 function ok(cond, msg) { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!cond) fails++; }
 function choose(g, text, who) {
+  for (let i = 0; i < 4 && g.prompt && g.prompt.type === 'choose' && g.prompt.reveal && g.prompt.opts.length === 1 && g.prompt.opts[0].key === 'ok' && text !== 'ok'; i++) E.act(g, ['ok']);   // a hand shown on screen (LOOK1)
   const pr = g.prompt; if (!pr) throw new Error('no prompt for ' + text);
   if (who != null && pr.p !== who) throw new Error(`expected player ${who} prompt for "${text}", got ${pr.p}: ${pr.type} ${pr.text}`);
   const o = pr.opts.find(x => (x.label + ' ' + x.key).toLowerCase().includes(text.toLowerCase()));
@@ -18,7 +19,7 @@ function choose(g, text, who) {
 const hasOpt = (g, text) => !!g.prompt && g.prompt.opts.some(x => (x.label + ' ' + x.key).toLowerCase().includes(text.toLowerCase()));
 const handU = (g, p, n) => g.p[p].hand.find(c => E.name(c) === n).u;
 const fieldU = (g, p, n) => E.fieldOf(g, p).find(c => E.name(c) === n).u;
-const passAll = (g, upto = 30) => { for (let i = 0; i < upto && g.prompt && g.prompt.type === 'respond'; i++) E.act(g, ['pass']); };
+const passAll = (g, upto = 30) => { for (let i = 0; i < upto && g.prompt && (g.prompt.type === 'respond' || (g.prompt.type === 'choose' && g.prompt.reveal && g.prompt.opts.length === 1 && g.prompt.opts[0].key === 'ok')); i++) E.act(g, [g.prompt.type === 'respond' ? 'pass' : 'ok']); };   // a hand shown on screen is answered OK (LOOK1)
 const endTurn = g => { passAll(g); if (g.prompt && g.prompt.type === 'idle' && hasOpt(g, 'endbp')) choose(g, 'endbp'); passAll(g); choose(g, 'end'); passAll(g); while (g.prompt && g.prompt.type === 'pick' && /hand limit/.test(g.prompt.text)) { E.act(g, g.prompt.opts.slice(0, g.prompt.min).map(o => o.key)); passAll(g); } };
 const inZone = (g, p, z, n) => (Array.isArray(g.p[p][z]) ? g.p[p][z] : [g.p[p][z]]).some(c => c && E.name(c) === n);
 const T = (name, f) => { try { f(); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } };

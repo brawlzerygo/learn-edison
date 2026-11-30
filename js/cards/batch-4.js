@@ -278,7 +278,7 @@ E.addScripts({
       cost: function* (g, c, p, L) { const [x] = yield* pick(g, p, 'Tribute a DARK monster with 2500 or more ATK', E.lib.tribPool(g, p, { known: true }).filter(x => E.lib.isAttr(x, 'DARK') && atk(g, x) >= 2500), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`);
         L.data.kind = (yield* choose(g, p, 'Declare a card type', ['Spell Cards', 'Trap Cards'])) ? 'trap' : 'spell'; log(g, `${PN(g, p)} declared ${L.data.kind === 'spell' ? 'Spell' : 'Trap'} Cards.`); },
       res: function* (g, c, p, L) { const o = opp(p), kind = L.data.kind, is = x => D(x).k === kind;
-        log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${g.p[o].hand.map(x => D(x).n).join(', ') || 'no cards'}.`);
+        yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         const hs = g.p[o].hand.filter(is); for (const x of hs) move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p });
         const fs = destroy(g, stOf(g, o).filter(is), { by: p, quietLog: true });
         if (hs.length + fs.length) log(g, `${[...hs, ...fs].map(x => D(x).n).join(', ')} ${hs.length + fs.length > 1 ? 'were' : 'was'} destroyed.`);

@@ -182,7 +182,7 @@ E.addScripts({
   'Appointer of the Red Lotus': { effs: [
     { type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 2000, c) && g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,
       cost: function* (g, c, p) { pay(g, p, 2000); log(g, `${PN(g, p)} revealed ${g.p[p].hand.map(name).join(', ')}.`); },
-      res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`);
+      res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         const [x] = yield* pick(g, p, 'Banish which card from their hand?', h, 1, 1, 'bad'); if (!x) return;
         move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${D(x).n} was banished until ${PN(g, o)}'s next End Phase.`);
         (c.f35lot || (c.f35lot = [])).push({ u: x.u, x, o, turn: g.turnNo }); } },

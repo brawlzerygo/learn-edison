@@ -102,7 +102,7 @@ E.addScripts({
   'Neo-Spacian Marine Dolphin': { effs: [lockInstall, { type: 'ign', opt: true, label: 'Discard: look at their hand',
     cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,
     discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p); },
-    burn: true, res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`); const mons = h.filter(isMon); if (!mons.length) return;
+    burn: true, res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */ const mons = h.filter(isMon); if (!mons.length) return;
       const [x] = yield* pick(g, p, 'Select a monster in their hand', mons, 1, 1, 'bad'); if (!x) return; log(g, `${PN(g, p)} selected ${name(x)}.`);
       const a = baseAtk(x);   // "?" in the hand counts as 0 (pool wave 2, edison-m29)
       if (monsOf(g, p).some(m => faceUp(m) && atk(g, m) >= a)) { move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, `${name(x)} was destroyed.`); damage(g, o, 500, { src: c, srcP: p }); } } }] },

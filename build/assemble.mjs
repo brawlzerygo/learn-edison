@@ -23,7 +23,7 @@ const FORMATS = [
 const badge = '<a href="https://learnretro.com/" title="This is the preview site. Open the live site." style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#c2410c;color:#fff;font:700 12px/1 Verdana,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Preview</a>';
 // The "Rewind" look (Zack, 2026-11-29, live the same day): build/rewind/ is added to every Edison and Goat page and
 // copied to the site's root. The hub's index.html carries the same two tags itself. The blog keeps the older look.
-const rewind = '<link rel="stylesheet" href="/rewind.css?v=3">\n<script src="/rewind.js?v=3"></script>\n</head>';
+const rewind = '<link rel="stylesheet" href="/rewind.css?v=5">\n<script src="/rewind.js?v=5"></script>\n</head>';
 const addRewind = s => s.includes('/rewind.js') ? s : s.replace('</head>', () => rewind);
 // The preview's password screen (Zack, 2026-11-29): build/preview-gate/gate.js, copied to /preview-gate.js and loaded
 // first in every preview page. Live builds never get it. The build stops if the password's hash isn't set.
@@ -55,11 +55,30 @@ if (PREVIEW) {
   for (const f of FORMATS) fs.rmSync(path.join(HUB, f.dir), { recursive: true, force: true });
 }
 for (const f of ['rewind.css', 'rewind.js']) fs.copyFileSync(path.join(ED, 'build/rewind', f), path.join(OUT, f));
+// Site publishes never ship the game (Zack, 2026-11-30: "our visual web updates should be pushed independently from the
+// game"). The duel engine, the computer and the card scripts are copied from what is live now (the hub repo's last
+// commit), not from this folder; the game's own release ships them, with LR_WITH_GAME=1.
+const WITH_GAME = process.env.LR_WITH_GAME === '1';
+const GAME = { edison: f => f === 'js/engine.js' || f === 'js/ai.js' || f.startsWith('js/cards/') };
+function liveGame(dir, isGame) {
+  const names = execFileSync('git', ['ls-tree', '-r', '--name-only', 'HEAD', '--', dir + '/js'], { cwd: HUB, encoding: 'utf8' })
+    .split('\n').filter(Boolean).map(n => n.slice(dir.length + 1)).filter(isGame);
+  return names.map(n => [n, execFileSync('git', ['show', `HEAD:${dir}/${n}`], { cwd: HUB, maxBuffer: 64 << 20 })]);
+}
 const counts = [];
 for (const f of FORMATS) {
-  const list = files(f.root, f.skip);
+  let list = files(f.root, f.skip);
+  const isGame = GAME[f.dir];
+  const keep = isGame && !WITH_GAME ? liveGame(f.dir, isGame) : null;
+  if (keep) {
+    const here = list.filter(isGame), live = new Set(keep.map(k => k[0]));
+    list = list.filter(x => !isGame(x));
+    const notLive = here.filter(x => !live.has(x));
+    if (notLive.length) console.warn(`Game files in ${f.dir} that aren't live yet stay out of this publish: ${notLive.join(', ')}`);
+  }
   copyTree(f.root, list, path.join(OUT, f.dir), true);
-  counts.push(`${f.dir}: ${list.length} files`);
+  if (keep) for (const [n, buf] of keep) { const d = path.join(OUT, f.dir, n); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, buf); }
+  counts.push(`${f.dir}: ${list.length} files${keep ? `, plus ${keep.length} live game files kept as they are` : ''}`);
 }
 // One 404 for the whole domain: inside a format folder, load that format's app (it routes by address); otherwise
 // send the visitor to the hub.

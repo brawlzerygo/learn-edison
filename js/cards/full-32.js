@@ -101,7 +101,7 @@ const majNegTarget = (g, p) => oppFaceUp(g, p).filter(x => !negd(g, x) && E.lib.
 const majReturn = need => ({ type: 'trig', mand: true, tags: { ss: 1 }, label: `Return it, summon ${need}`,
   on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end',
   target: function* (g, c, p, L2) { L2.t = []; const cs = g.p[p].gy.filter(x => named(x, need)); if (cs.length) yield* tgt(g, p, L2, `Target which ${need}?`, cs, 1, 1, 'good'); },
-  res: function* (g, c, p, L2) { if (!onField(c)) return; move(g, c, 'extra', { reason: 'effect' }); log(g, `${name(c)} returned to the Extra Deck.`);
+  res: function* (g, c, p, L2) { if (!onField(c)) return; move(g, c, 'extra', { reason: 'effect' }); log(g, `${name(c)} returned to the Extra Deck.`); L.then(g);   // "then": two moments (TIM1)
     const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t); } });
 // Majestic Mechs and the tributeless Level 5/6s: "if Summoned this way"
 const noTribSummon = c => c.summonType === 'normal';

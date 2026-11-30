@@ -409,7 +409,7 @@ E.addScripts({
   'Neo-Spacian Aqua Dolphin': { effs: [{ type: 'ign', opt: true, label: 'Discard: look at their hand',
     cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,
     discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); },
-    burn: true, res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`); const mons = h.filter(isMon); if (!mons.length) return;
+    burn: true, res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */ const mons = h.filter(isMon); if (!mons.length) return;
       const [x] = yield* pick(g, p, 'Choose a monster in their hand', mons, 1, 1, 'bad'); if (!x) return;
       const a = rawAtk(x), best = Math.max(-1, ...monsOf(g, p).filter(faceUp).map(m => atk(g, m)));
       if (best >= a) { move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, `${name(x)} was destroyed.`); damage(g, o, 500, { src: c, srcP: p }); }

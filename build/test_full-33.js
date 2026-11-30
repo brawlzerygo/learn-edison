@@ -10,6 +10,7 @@ function duel(o = {}) {
 let fails = 0;
 function ok(cond, msg) { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!cond) fails++; }
 function choose(g, text, who) {
+  for (let i = 0; i < 4 && g.prompt && g.prompt.type === 'choose' && g.prompt.reveal && g.prompt.opts.length === 1 && g.prompt.opts[0].key === 'ok' && text !== 'ok'; i++) E.act(g, ['ok']);   // a hand shown on screen (LOOK1)
   const pr = g.prompt; if (!pr) throw new Error('no prompt for ' + text);
   if (who != null && pr.p !== who) throw new Error(`expected player ${who} prompt for "${text}", got ${pr.p}: ${pr.type} ${pr.text}`);
   const o = pr.opts.find(x => (x.label + ' ' + x.key).toLowerCase().includes(text.toLowerCase()));
@@ -17,10 +18,10 @@ function choose(g, text, who) {
   E.act(g, [o.key]);
 }
 const hasOpt = (g, text) => g.prompt && g.prompt.opts.some(x => (x.label + ' ' + x.key).toLowerCase().includes(text.toLowerCase()));
-const passAll = (g, upto = 20) => { for (let i = 0; i < upto && g.prompt && g.prompt.type === 'respond'; i++) E.act(g, ['pass']); };
+const passAll = (g, upto = 20) => { for (let i = 0; i < upto && g.prompt && (g.prompt.type === 'respond' || (g.prompt.type === 'choose' && g.prompt.reveal && g.prompt.opts.length === 1 && g.prompt.opts[0].key === 'ok')); i++) E.act(g, [g.prompt.type === 'respond' ? 'pass' : 'ok']); };   // a hand shown on screen is answered OK (LOOK1)
 const yesAll = g => { for (let i = 0; i < 10 && g.prompt && g.prompt.type === 'yesno'; i++) choose(g, 'yes'); };
 // answer windows and yes/no prompts until an idle (or other) prompt comes up
-const settle = (g, yes = true) => { for (let i = 0; i < 40 && g.prompt && ['respond', 'yesno'].includes(g.prompt.type); i++) { if (g.prompt.type === 'respond') E.act(g, ['pass']); else choose(g, yes ? 'yes' : 'no'); } };
+const settle = (g, yes = true) => { for (let i = 0; i < 40 && g.prompt && (['respond', 'yesno'].includes(g.prompt.type) || (g.prompt.type === 'choose' && g.prompt.reveal && g.prompt.opts.length === 1)); i++) { if (g.prompt.type === 'respond') E.act(g, ['pass']); else if (g.prompt.type === 'choose') E.act(g, ['ok']); else choose(g, yes ? 'yes' : 'no'); } };   // a hand shown on screen is answered OK (LOOK1)
 const act = (g, p, n) => choose(g, 'a:' + [...g.p[p].hand, ...g.p[p].st].find(c => c && E.name(c) === n).u + ':');
 const use = (g, p, n) => choose(g, 'a:' + [...g.p[p].m, ...g.p[p].st, ...g.p[p].hand, ...g.p[p].gy].find(c => c && E.name(c) === n).u + ':');
 const on = (g, p, n) => g.p[p].m.find(c => c && E.name(c) === n);
