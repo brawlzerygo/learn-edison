@@ -50,3 +50,6 @@ notes/
 
 # Python environment for carousel.py, reel tools, style_treat.py (made 2026-11-30; was borrowed from YGO/.venv)
 /.venv/
+
+# Analytics dashboard mockups hold real Learn Retro stats: local only (2026-11-30, Zack: take them out of the public repo)
+/design/analytics-dashboard/
