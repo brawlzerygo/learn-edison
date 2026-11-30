@@ -104,7 +104,7 @@ function cardValue(g, c, onField) {
 }
 /* A Set card of mine keeps most of its worth; in Goat a Set Spell that isn't a Quick-Play only waits there to be hit by
  Heavy Storm or Breaker, so it is worth less than in the hand (play it, or keep it in hand). */
-/* Flip monsters (2026-11-28, a player: the computer Normal Summoned Flip monsters face-up every time, in Goat and Edison).
+/* Flip monsters (2026-11-28, from a player's report: the computer Normal Summoned Flip monsters face-up every time, in Goat and Edison).
  A Set monster scored 0.9 of a face-up one, so Setting never looked better, and a Flip effect was worth nothing until it
  happened. A Flip monster face-down now keeps its Flip effect's worth (FLIP_WORTH), and one with low ATK (under FLIP_SET_ATK:
  Magician of Faith, Man-Eater Bug, Cyber Jar, Morphing Jar...) is never Normal Summoned face-up when it can be Set, at every
@@ -189,7 +189,7 @@ function setupUnknown() { // re-inits the engine once per card list with two sta
   E0.init(list, { format: E0.format ? E0.format() : 'edison' });
   UNKNOWN = list;
 }
-/* Face-down cards it has seen (2026-11-28, a player: the computer used Book of Moon on a monster, then attacked into it
+/* Face-down cards it has seen (2026-11-28, from a player's report: the computer used Book of Moon on a monster, then attacked into it
  as if it were an unknown card with 1200 DEF, and lost the battle). A person remembers a card they saw face-up that was
  turned face-down and never left the field, so the computer keeps those cards as they are when it hides the rest. The
  memory is per duel; a card seen anywhere off the field (hand, Deck, Graveyard, banished) is forgotten, so a card Set

@@ -78,7 +78,7 @@
 //   Synchros, the Wicked gods, contact Fusions); Ritual Tribute sets; control layers and the Charmers; shared Archfiend, Spell Counter, Union
 //   and "2 Tributes" helpers; negation applied as links resolve (Freed, the Archfiend dice, Chaos Command Magician) and coin redos (180-184).
 // 229- (Pool wave 1, changed-value sweep, 2026-11-28): current name/Attribute/Type/original values where a card can change them (229-235).
-// AI1. The computer Sets low-ATK Flip monsters instead of Normal Summoning them face-up (a player), at every level.
+// AI1. The computer Sets low-ATK Flip monsters instead of Normal Summoning them face-up (from a player report), at every level.
 // 185- (Pool wave 1, Group P2a, 2026-11-28): card by card, pool review edison-h01 to h08 (each scenario plays the case).
 // 195- (Pool wave 1, Group P2b, 2026-11-28): card by card, pool review edison-h09 to h16 (195-202 by batch, 203 the smaller cases).
 // 204- (Pool wave 1, Group P2c, 2026-11-28): card by card, pool review edison-h17 to h24 (one guard per batch, h19 and h20 together).
@@ -1573,7 +1573,7 @@ T('136. Pass 2 one-card fixes: Rivalry of Warlords isn\'t a blanket summon lock;
   g = duel([{ st: [{ n: 'Hero Blast', pos: 'set' }], gy: ['Elemental HERO Neos Alius'], turn: 3 }, {}]); ok(!!keyOf(g, g.p[0].st.find(Boolean)), 'Hero Blast with only a Gemini Elemental HERO in the GY');
 });
 
-T('AI1. The computer Sets low-ATK Flip monsters (a player: it Normal Summoned them face-up every time, Goat and Edison, every level)', () => {
+T('AI1. The computer Sets low-ATK Flip monsters (a player report: it Normal Summoned them face-up every time, Goat and Edison, every level)', () => {
   const L = require('./load')({ ai: true }), AIx = L.AI, Ex = L.E;
   const mk = () => ({ name: 't', main: Array(40).fill(id(FILL)), extra: [] });
   const dz = hd => Ex.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board: [{ hand: hd, turn: 3 }, {}] });
@@ -1594,7 +1594,7 @@ T('AI1. The computer Sets low-ATK Flip monsters (a player: it Normal Summoned th
   ok(/const isFlipMon = d => !!\(d && \(d\.flip \|\| /.test(src), 'Flip monsters found by the flip flag (Goat data) or the Flip Effect ability (Edison data)');
   ok(/cardValue\(g, c, true\) \* 0\.9 \+ \(isFlipMon\(E\(\)\.data\(c\)\) \? FLIP_WORTH : 0\)/.test(src), 'a Set Flip monster keeps its Flip effect\'s worth');
 });
-// AI2-AI4 (2026-11-28, card roles; Zack: "the CPU needs to know what every card does"; a player, a player, a player).
+// AI2-AI4 (2026-11-28, card roles; Zack: "the CPU needs to know what every card does"; from player reports).
 T('AI2. Card roles reach the computer: both formats have them, and the deck staples carry the approved roles', () => {
   const L = require('./load')({ ai: true }), AIx = L.AI;
   const want = { 'Magician of Faith': 'flip', 'Mystic Tomato': 'battle_recruiter', 'Heavy Storm': 'mass_removal', 'Book of Moon': 'book', 'Sangan': 'floater', 'Solemn Judgment': 'negation', 'Royal Oppression': 'floodgate', 'Scapegoat': 'fodder' };
@@ -1618,7 +1618,7 @@ T('AI3. The computer Sets walls instead of Normal Summoning them face-up for the
     }
   }
 });
-T('AI4. A monster the computer saw face-up and then turned face-down (Book of Moon) keeps its DEF in the computer\'s eyes (a player)', () => {
+T('AI4. A monster the computer saw face-up and then turned face-down (Book of Moon) keeps its DEF in the computer\'s eyes (from a player report)', () => {
   const L = require('./load')({ ai: true }), AIx = L.AI, Ex = L.E;
   const mk = () => ({ name: 't', main: Array(40).fill(id(FILL)), extra: [] });
   const start = pos => Ex.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board: [{ m: [FILL], turn: 3 }, { m: [{ n: 'Labyrinth Wall', pos }] }] });
@@ -4165,7 +4165,7 @@ T('PH1. Standby Phase response window (a player, 2026-11-29: Trap Dustshoot "in 
   ok(g2.phase === 'main1' && g2.tp === 1, 'no Standby prompt when nothing can be activated');
 });
 
-T('PH2. Draw Phase response window (a player, Facebook 2026-11-29: "i cant activate trap dustshoot on draw phase"): a Set Trap Dustshoot can be activated in the opponent\'s Draw Phase, right after the draw', () => {
+T('PH2. Draw Phase response window (a player report, Facebook 2026-11-29: Trap Dustshoot could not be activated in the Draw Phase): a Set Trap Dustshoot can be activated in the opponent\'s Draw Phase, right after the draw', () => {
   const g = duel([{ hand: [FILL], st: [{ n: 'Trap Dustshoot', pos: 'set' }] }, {}], { standbyWin: true, drawWin: true });
   const ds = g.p[0].st[0];
   let seen = false;

@@ -1,5 +1,5 @@
 const fs=require('fs');
-const ED='/Users/zackbalzer/Documents/Learn Retro';
+const ED=require('path').resolve(__dirname,'../../../..');
 const img=c=>'file://'+encodeURI(ED+'/img/'+c+'.webp');
 const page=(w,h,body,bg='transparent')=>`<!doctype html><meta charset="utf-8"><style>*{margin:0;padding:0}html,body{width:${w}px;height:${h}px;overflow:hidden;background:${bg}}</style>${body}`;
 const jobs=[];

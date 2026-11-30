@@ -1,6 +1,5 @@
-/* Library: Learn Retro's own Edison videos (Zack, 2026-11-25: "remove creator and creator videos for now, and just do
- ours"). The course episodes on the Learn Retro YouTube channel, newest course step last. The creator picks (creator,
- a creator) that were here from 2026-11-17 are in git history if they come back.
+/* Library: Learn Retro's own Edison videos (since 2026-11-25).
+ The course episodes on the Learn Retro YouTube channel, newest course step last.
  To add a video: a line with its YouTube id, its title as published, the channel key, its length and the course step
  it covers (step: the lesson it starts at, shown on the course page too). Then save its thumbnail as img/lib/<id>.jpg
  (480x270, from video/out/youtube/<ep>-thumb.png). */
