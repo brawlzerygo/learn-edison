@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, addMod, equip, link, addCtr, ctr,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, addMod, equip, link, addCtr, ctr,
   negateAttack, endBattle, addRule, token, tokens, synCombos, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv,
   baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp,
   oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, emit, forbid, negd, num } = L;
@@ -221,7 +221,7 @@ E.addScripts({
     tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(isPsy) && g.p[opp(p)].hand.length > 0 && g.p[opp(p)].deck.length >= 3,
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute which Psychic monster?', E.lib.tribPool(g, p, { known: true }).filter(isPsy), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
     res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand.slice(); if (!h.length) return;
-      for (const x of h) move(g, x, 'deck', { reason: 'effect', by: p }); log(g, `${PN(g, o)} shuffled ${h.length} card${h.length > 1 ? 's' : ''} from the hand into the Deck.`); draw(g, o, 3); } }] },
+      for (const x of h) move(g, x, 'deck', { reason: 'effect', by: p }); log(g, `${PN(g, o)} shuffled ${h.length} card${h.length > 1 ? 's' : ''} from the hand into the Deck.`); then(g); draw(g, o, 3); } }] }, // "then": two moments (TIM1)
   'Psi-Station': { effs: [actNoop, { type: 'trig', loc: 'st', when: true, label: 'Pay 500: +1 Level and +300 ATK',
     on: (g, ev, c) => { if (ev.type === 'summon' && ['normal', 'tribute'].includes(ev.how) && ev.cs.length && isPsy(ev.cs[0])) { c.f33st = ev.cs[0]; return true; } return false; },
     cond: (g, c, p) => E.lib.canPay(g, p, 500) && !!c.f33st && onField(c.f33st) && faceUp(c.f33st),
@@ -247,7 +247,7 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].gy.filter(isPsy).length >= 3,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Shuffle which 3 Psychic monsters into the Deck?', g.p[p].gy.filter(isPsy), 3, 3, 'cost'); },
     res: function* (g, c, p, L2) { if (L2.t.length < 3 || L2.t.some(x => x.zone !== 'gy')) return;
-      for (const x of L2.t) move(g, x, 'deck', { reason: 'effect', by: p }); log(g, `${PN(g, p)} shuffled 3 Psychic monsters into the Deck.`); draw(g, p, 2); } }] },
+      for (const x of L2.t) move(g, x, 'deck', { reason: 'effect', by: p }); log(g, `${PN(g, p)} shuffled 3 Psychic monsters into the Deck.`); then(g); draw(g, p, 2); } }] },
   'Psychic Path': { effs: [{ type: 'act',
     cond: (g, c, p) => E.lib.canPay(g, p, 800, c) && g.p[p].ban.some(isPsy),
     cost: function* (g, c, p) { pay(g, p, 800); },

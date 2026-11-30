@@ -6,7 +6,7 @@
 const E = window.EdisonEngine, L = E.lib;
 // Clock Counters: added with addCtr(..., 'clock', n) by any file (Eternal Dread in full-38.js), read the same way everywhere
 const clocks = c => Math.max((c.ctr && c.ctr.clock) || 0, c.flags.clock || 0);
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, negate, addMod,
   equip, addCtr, ctr, negateAttack, addRule, tokens, coin, dice, name, D, isMon, isST, isSpell, isTrap, isExtraD, onField, faceUp,
   attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has,
   live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, emit, forbid, stat, negd, num, isGemini, tributeCands } = L;
@@ -174,7 +174,7 @@ E.addScripts({
       if (!faceUp(t) || !toDef(g, t)) return;
       t.flags.f36noPos = true;
       if (!g.f36posRule) { g.f36posRule = true; addRule(g, (g2, a) => a.type === 'pos' && a.c && a.c.flags && a.c.flags.f36noPos); }
-      const half = Math.floor(stat(g, t, 'atk') / 2), o = opp(p);
+      then(g); const half = Math.floor(stat(g, t, 'atk') / 2), o = opp(p); // "then": two moments (TIM1)
       const i = yield* choose(g, o, 'Changing Destiny: choose 1', [`You gain ${half} LP`, `${PN(g, p)} takes ${half} damage`]);
       if (i === 0) gain(g, o, half); else damage(g, p, half, { src: c, srcP: p }); } }] },
   'Chimera the Flying Mythical Beast': { effs: [{ type: 'trig', loc: 'any', when: true, tags: { ss: 1 }, label: 'Special Summon Berfomet or Gazelle',

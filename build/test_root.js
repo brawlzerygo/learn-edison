@@ -4158,7 +4158,7 @@ T('PH1. Standby Phase response window (a player, 2026-11-29: Trap Dustshoot "in 
     else E.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key));
   }
   ok(seen, 'A can activate a Set Trap Dustshoot in B\'s Standby Phase');
-  if (seen) { E.act(g, [keyOf(g, ds).key]); for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'pick'; i++) E.act(g, ['pass']);
+  if (seen) { E.act(g, [keyOf(g, ds).key]); for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'pick'; i++) E.act(g, [g.prompt.type === 'choose' && /hand/.test(g.prompt.text) ? 'ok' : 'pass']);
     ok(g.prompt && g.prompt.type === 'pick' && g.prompt.p === 0, 'Trap Dustshoot resolves: A picks a monster from B\'s hand'); }
   // with nothing to activate, no extra prompt: B's turn goes straight to its Main Phase
   const g2 = duel([{ hand: [FILL] }, {}], { standbyWin: true }); toTurnOf(g2, 1);
@@ -4177,7 +4177,7 @@ T('PH2. Draw Phase response window (a player report, Facebook 2026-11-29: Trap D
     else E.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key));
   }
   ok(seen, 'A is first offered Trap Dustshoot in B\'s Draw Phase');
-  if (seen) { E.act(g, [keyOf(g, ds).key]); for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'pick'; i++) E.act(g, ['pass']);
+  if (seen) { E.act(g, [keyOf(g, ds).key]); for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'pick'; i++) E.act(g, [g.prompt.type === 'choose' && /hand/.test(g.prompt.text) ? 'ok' : 'pass']);
     ok(g.prompt && g.prompt.type === 'pick' && g.prompt.p === 0, 'Trap Dustshoot resolves in the Draw Phase: A picks a monster from B\'s hand'); }
   const g2 = duel([{ hand: [FILL] }, {}], { standbyWin: true, drawWin: true }); toTurnOf(g2, 1);
   ok(g2.phase === 'main1' && g2.tp === 1, 'no Draw or Standby prompt when nothing can be activated');
@@ -4192,6 +4192,41 @@ T('ATK1. Attack targets (a player, 2026-11-29: with one Attack and one Defense P
   let honest = false; for (let i = 0; i < 10 && g.prompt && g.prompt.type === 'respond'; i++) { if (g.prompt.p === 0 && opt(g, /Honest/)) honest = true; E.act(g, ['pass']); }
   ok(!g.p[1].m.some(c => c === tom) && g.p[1].m.some(c => c === gob), 'the picked target (Mystic Tomato in Defense) was attacked and destroyed, Goblin Attack Force untouched');
   ok(honest, 'Honest is offered in the Damage Step');
+});
+
+T('TIM1. "X, then Y" is two moments (R-1011, 2026-11-30: "Dupe Frog doesn\'t add a card when destroyed by ryko. Misses the timing")', () => {
+  // Ryko destroys, then sends 3 from the Deck: Dupe Frog's "when ... you can" misses the timing
+  let g = duel([{ m: [{ n: 'Ryko, Lightsworn Hunter', pos: 'set' }], turn: 2 }, { m: [{ n: 'Dupe Frog', pos: 'atk' }], gy: ['Swap Frog'] }]);
+  const ryko = g.p[0].m.find(c => c && E.name(c) === 'Ryko, Lightsworn Hunter');
+  act(g, new RegExp('flip:' + ryko.u)); const seen = drive(g);
+  ok(g.p[1].gy.some(c => E.name(c) === 'Dupe Frog'), 'Ryko destroyed Dupe Frog');
+  ok(!seen.some(t => /Dupe Frog|Des Frog/.test(t)) && !g.p[1].hand.some(c => E.name(c) === 'Swap Frog'), 'Dupe Frog\'s effect is not offered (missed the timing)');
+  // control: destroyed by an effect that does nothing after (Smashing Ground), Dupe Frog's effect is offered
+  g = duel([{ hand: ['Smashing Ground'] }, { m: [{ n: 'Dupe Frog', pos: 'atk' }], gy: ['Swap Frog'] }]);
+  act(g, new RegExp('a:' + hand(g, 'Smashing Ground').u + ':')); pickFirst(g); passAll(g); const seen2 = drive(g);
+  ok(seen2.some(t => /Dupe Frog|Des Frog|Frog/.test(t)) || g.p[1].hand.some(c => E.name(c) === 'Swap Frog'), 'destroyed with nothing after, Dupe Frog\'s effect activates');
+});
+
+T('LOOK1. "Look at your opponent\'s hand" shows the whole hand (R-1014, 2026-11-30: Trap Dustshoot "Solo enseña los monstruos", only shows the monsters)', () => {
+  const g = duel([{ hand: [FILL], st: [{ n: 'Trap Dustshoot', pos: 'set' }], turn: 2 }, { hand: ['Pot of Greed', 'Heavy Storm', 'Mirror Force', 'Scapegoat'] }]);
+  const ds = g.p[0].st[0]; act(g, new RegExp('a:' + ds.u + ':'));
+  for (let i = 0; i < 10 && g.prompt && g.prompt.type === 'respond'; i++) E.act(g, ['pass']);
+  const pr = g.prompt; ok(pr && pr.p === 0 && pr.type === 'choose' && pr.reveal && pr.reveal.length === 4, 'A is shown all 4 cards of B\'s hand, though none is a monster');
+  if (pr && pr.type === 'choose') E.act(g, ['ok']);
+  ok(g.p[1].hand.length === 4 && g.p[0].gy.some(c => E.name(c) === 'Trap Dustshoot'), 'with no monster, nothing is shuffled and Trap Dustshoot resolves');
+});
+
+T('SYN1. An Extra Deck monster that was never properly summoned can\'t come back by its own effect (R-1006, 2026-11-30: Stardust Dragon from Starlight Road revived itself; Starlight Road ruling: "can\'t be Summoned again by any means")', () => {
+  const g = duel([{ gy: ['Stardust Dragon'] }, {}]);
+  const sd = g.p[0].gy.find(c => E.name(c) === 'Stardust Dragon');
+  sd.proper = false; ok(!E.lib.canSS(g, 0, sd, { src: sd }), 'not properly summoned (Starlight Road): its own effect can\'t Special Summon it from the GY');
+  sd.proper = true; ok(E.lib.canSS(g, 0, sd, { src: sd }), 'properly Synchro Summoned first: it can');
+});
+
+T('NEG1. A negated monster\'s effect says it was negated when it resolves (R-1012, 2026-11-30: Magician of Faith "did not resolve when attacked and flipped" by Blade Knight)', () => {
+  const g = duel([{ m: ['Blade Knight'], turn: 3 }, { m: [{ n: 'Magician of Faith', pos: 'set' }], gy: ['Pot of Greed'] }]);
+  act(g, /^bp$|Battle Phase/); passAll(g); act(g, /atk:/); drive(g);
+  ok(g.log.some(l => /Magician of Faith's effect was negated by Blade Knight/.test(l)) && !g.p[1].hand.some(c => E.name(c) === 'Pot of Greed'), 'Blade Knight (the only monster) negates the Flip effect, and the log says so');
 });
 
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');

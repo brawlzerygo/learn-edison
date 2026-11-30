@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -126,7 +126,7 @@ const S = {
   'Nobleman of Crossout': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(x => x.pos === 'set'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Set monster?', fieldMons(g).filter(x => x.pos === 'set'), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.pos !== 'set') return; const flip = isFlipMon(t), n = D(t).n;
-      if (!destroy(g, [t], { by: p, banish: true, src: c }).length) return;
+      if (!destroy(g, [t], { by: p, banish: true, src: c }).length) return; then(g); // "then": two moments (TIM1)
       // Imperial Iron Wall chained: the target is destroyed, nothing else (site ruling)
       if (flip && !L.banBlocked(g, t, 'deck', { by: p })) for (const P of [0, 1]) { const xs = g.p[P].deck.filter(x => D(x).n === n); for (const x of xs) move(g, x, 'ban', { reason: 'effect', by: p }); if (xs.length) log(g, `${PN(g, P)} banished ${xs.length} ${n} from the Deck.`); } } }] },
   'Deck Devastation Virus': { effs: [
@@ -322,7 +322,7 @@ const S = {
   // that would be destroyed"); which one is chosen at resolution, so it is a maybe of 1 (engine wouldDestroy)
   'Hero Blast': { effs: [{ type: 'act', tags: { destroy: 1 }, destroys: (g, c, p, L2) => { const t = L2.t[0]; if (!t || t.zone !== 'gy') return []; const cs = oppFaceUp(g, p).filter(x => atk(g, x) <= baseAtk(t)); return Object.assign([], cs.length ? { maybe: cs, n: 1 } : {}); }, cond: (g, c, p) => g.p[p].gy.some(x => heroNormal(x) && /^Elemental HERO/.test(D(x).n)),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Elemental HERO Normal Monster?', g.p[p].gy.filter(x => heroNormal(x) && /^Elemental HERO/.test(D(x).n)), 1, 1, 'good'); },
-    res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy') return; move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`);
+    res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy') return; move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); then(g);
       const A = baseAtk(t), cs = oppFaceUp(g, p).filter(x => atk(g, x) <= A); if (!cs.length) return; const [x] = yield* pick(g, p, 'Destroy which monster?', cs, 1, 1, 'bad'); if (x) destroy(g, [x], { by: p, src: c }); } }] },
   'Sea Dragon Lord Gishilnodon': { hook: true, effs: [{ type: 'trig', mand: true,
     on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.to === 'gy' && ev.snap && ev.snap.faceUp && ev.snap.mon && ev.snap.lv <= 3,
@@ -395,7 +395,7 @@ const S = {
   'Pot of Avarice': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 2 && g.p[p].gy.filter(isMon).length >= 5,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Shuffle which 5 monsters into the Deck?', g.p[p].gy.filter(isMon), 5, 5, 'cost'); },
     res: function* (g, c, p, L2) { if (L2.t.length < 5 || L2.t.some(x => x.zone !== 'gy')) { log(g, 'Not all 5 monsters were in the GY.'); return; }
-      for (const x of L2.t) move(g, x, isExtraD(D(x)) ? 'extra' : 'deck', { reason: 'effect' }); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled 5 monsters into the Deck.`); draw(g, p, 2); } }] },
+      for (const x of L2.t) move(g, x, isExtraD(D(x)) ? 'extra' : 'deck', { reason: 'effect' }); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled 5 monsters into the Deck.`); then(g); draw(g, p, 2); } }] },
   // PARTIAL: the End Phase draw is a trigger on the chain (it should resolve without starting a chain).
   'Super Rejuvenation': { hook: true, effs: [
     { type: 'act', res: function* (g, c, p) { g.b1rejQ = g.b1rejQ || []; g.b1rejQ.push({ u: c.u, p, turn: g.turnNo }); log(g, 'Dragons discarded or Tributed this turn will be counted in the End Phase.'); } },

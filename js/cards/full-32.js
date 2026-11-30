@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, negate, addMod, setFaceDown,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, negate, addMod, setFaceDown,
   equip, equippedTo, link, addCtr, ctr, addRule, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv,
   baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, allCards, shuffleDeck, log, PN, has, live, opp,
   oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, isGemini, emit, negd, tributeCands, synCombos } = L;
@@ -124,7 +124,7 @@ E.addScripts({
   'Gemini Imps': { effs: [{ type: 'quick', loc: 'hand', tags: { destroy: 1 }, label: 'Send to GY: negate a discard',
     cond: (g, c, p, x) => x.top && x.top.p !== p && !x.top.negated && E.lib.discardsBy(x.top, 'opp'),
     cost: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent Gemini Imps to the GY.`); },
-    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, false); if (onField(T.c) && destroy(g, [T.c], { by: p }).length) draw(g, p, 1); } }] },
+    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, false); if (onField(T.c) && destroy(g, [T.c], { by: p }).length) { then(g); draw(g, p, 1); } } }] }, // "then": two moments (TIM1)
   'Gemini Lancer': { self: { piercing: (g, c) => !!c.flags.gemini }, effs: [] },
   'Gemini Scorpion': { effs: [{ type: 'trig', when: true, tags: { ss: 1 }, label: 'Special Summon a Gemini from your hand',
     on: (g, ev, c) => evSummoned(ev, c, ['normal', 'tribute', 'special', 'synchro', 'fusion', 'ritual']),

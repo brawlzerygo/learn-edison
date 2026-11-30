@@ -25,7 +25,14 @@ const badge = '<a href="https://learnretro.com/" title="This is the preview site
 // copied to the site's root. The hub's index.html carries the same two tags itself. The blog keeps the older look.
 const rewind = '<link rel="stylesheet" href="/rewind.css?v=3">\n<script src="/rewind.js?v=3"></script>\n</head>';
 const addRewind = s => s.includes('/rewind.js') ? s : s.replace('</head>', () => rewind);
-const previewHTML = (s, rw) => (rw ? addRewind(s) : s).replace(/<meta name="robots"[^>]*>\n?/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">').replace(/<body([^>]*)>/, m => m + '\n' + badge);
+// The preview's password screen (Zack, 2026-11-29): build/preview-gate/gate.js, copied to /preview-gate.js and loaded
+// first in every preview page. Live builds never get it. The build stops if the password's hash isn't set.
+const GATE_SRC = path.join(ED, 'build/preview-gate/gate.js');
+if (PREVIEW && !/var HASH = '[0-9a-f]{64}';/.test(fs.readFileSync(GATE_SRC, 'utf8'))) {
+  console.error('The preview password hash is not set in build/preview-gate/gate.js. Not building the preview.'); process.exit(1);
+}
+const gateTag = '<script src="/preview-gate.js?v=1"></script>';
+const previewHTML = (s, rw) => (rw ? addRewind(s) : s).replace(/<meta name="robots"[^>]*>\n?/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">\n' + gateTag).replace(/<body([^>]*)>/, m => m + '\n' + badge);
 function copyTree(root, list, outDir, rw) {
   let html = 0;
   for (const f of list) {
@@ -57,7 +64,7 @@ for (const f of FORMATS) {
 // One 404 for the whole domain: inside a format folder, load that format's app (it routes by address); otherwise
 // send the visitor to the hub.
 fs.writeFileSync(path.join(OUT, '404.html'), `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Learn Retro</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">${PREVIEW ? gateTag : ''}<title>Learn Retro</title>
 <script>(function(){var f=location.pathname.split('/')[1];if(${JSON.stringify(FORMATS.map(f => f.dir))}.indexOf(f)>-1){
 fetch('/'+f+'/index.html').then(function(r){return r.text()}).then(function(h){document.open();document.write(h);document.close()})
 .catch(function(){location.replace('/'+f+'/')})}else location.replace('/')})();</script></head><body></body></html>
@@ -65,6 +72,7 @@ fetch('/'+f+'/index.html').then(function(r){return r.text()}).then(function(h){d
 if (PREVIEW) {
   fs.writeFileSync(path.join(OUT, 'CNAME'), 'preview.learnretro.com\n');
   fs.writeFileSync(path.join(OUT, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+  fs.copyFileSync(GATE_SRC, path.join(OUT, 'preview-gate.js'));
   for (const s of ['sitemap.xml', 'edison/sitemap.xml', 'goat/sitemap.xml']) fs.rmSync(path.join(OUT, s), { force: true });
   fs.writeFileSync(path.join(OUT, 'README.md'), '# Learn Retro: preview\n\nThe preview copy of https://learnretro.com/ (hub, /edison/, /goat/), at https://preview.learnretro.com/. Built by learn-edison/build/assemble.mjs; not indexed by search engines.\n');
 }

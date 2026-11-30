@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, negate, addMod, equip, addCtr, ctr,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, negate, addMod, equip, addCtr, ctr,
   endBattle, addRule, ritualSummon, canRitual, coin, winDuel, name, D, isMon, isST, isSpell, isTrap, onField, faceUp,
   attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, shuffleDeck, log, PN,
   live, opp, evSummoned, fromFieldToGY, stat, negd, forbid, tributeCands, isExtraD, emit } = L;
@@ -226,7 +226,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which Fiend in your GY?', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Fiend' && canSS(g, p, x) && lvSets(monsOf(g, p), lv(x), 1).length), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy') return; const sets = lvSets(monsOf(g, p), lv(t)); if (!sets.length) return;
       let s = sets[0]; if (sets.length > 1) s = sets[yield* choose(g, p, `Banish which monsters (Levels totaling ${lv(t)})?`, sets.map(m => m.map(x => `${x.pos === 'set' ? 'face-down ' + D(x).n : name(x)} (Lv ${lv(x)})`).join(' + ')))];
-      const grp = g.group; for (const x of s) move(g, x, 'ban', { reason: 'effect', by: p, group: grp }); log(g, `${PN(g, p)} banished ${s.map(x => D(x).n).join(', ')}.`);
+      const grp = g.group; for (const x of s) move(g, x, 'ban', { reason: 'effect', by: p, group: grp }); log(g, `${PN(g, p)} banished ${s.map(x => D(x).n).join(', ')}.`); then(g); // "then": two moments (TIM1)
       if (t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
   'The Regulation of Tribe': { effs: [{ type: 'act',
     // the Type is declared on activation, before anyone responds (pool wave 1, P2c, edison-h21)

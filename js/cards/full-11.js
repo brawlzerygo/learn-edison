@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, setFaceDown, negate, addMod,
   equip, addCtr, ctr, negateAttack, addRule, takeControl, coin,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, shuffleDeck, log, PN, live, opp, stOnField, spellTrapAct, evSummoned, fromFieldToGY, stat, negd, emit, has, num, oppFaceUp } = L;
@@ -252,7 +252,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which monster you control to Tribute?', dimTribs(g, c, p), 1, 1, 'cost'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !dimTribs(g, c, p).includes(t)) return; move(g, t, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`);
       const sc = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Spellcaster'); if (!sc.length || freeM(g, p) < 0) return;
-      const [x] = yield* pick(g, p, 'Special Summon which Spellcaster from your hand?', sc, 1, 1, 'good'); if (!x || !ss(g, p, x, 'atk')) return;
+      const [x] = yield* pick(g, p, 'Special Summon which Spellcaster from your hand?', sc, 1, 1, 'good'); if (!x || !ss(g, p, x, 'atk')) return; then(g); // "then": two moments (TIM1)
       if (fieldMons(g).length && (yield* yn(g, p, 'Destroy 1 monster on the field?'))) { const [d] = yield* pick(g, p, 'Destroy which monster?', fieldMons(g), 1, 1, 'bad'); if (d) { destroy(g, [d], { by: p, src: c }); g.sw = null; } } } }] },
   'Magical Exemplar': { effs: [spellCtr(2),
     { type: 'ign', opt: true, tags: { ss: 1 }, label: 'Remove counters: summon a Spellcaster',

@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, setFaceDown, negate, addMod,
   equip, negateAttack, endBattle, addRule, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk,
   monsOf, stOf, allField, fieldMons, freeM, freeST, nFreeM, shuffleDeck, log, PN, has, live, opp, oppFaceUp, emit, stat,
   spellTrapAct, coin, dice, winDuel } = L;
@@ -212,7 +212,7 @@ E.addScripts({
     cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && isSpell(x.top.c) && window.EdisonEngine.lib.destroysSome(g, x.top, isST) && g.p[p].hand.length > 0,
     discardCost: true, cost: function* (g, c, p) { const [d] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (d) { move(g, d, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${D(d).n}.`); } },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
-    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true);
+    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true); then(g); // "then": two moments (TIM1)
       const ms = oppFaceUp(g, p); if (!ms.length || !(yield* yn(g, p, 'Destroy a face-up monster and inflict damage equal to its ATK?'))) return;
       const [m] = yield* pick(g, p, 'Destroy which face-up monster?', ms, 1, 1, 'bad'); if (!m) return; const n = stat(g, m, 'atk');
       if (destroy(g, [m], { by: p, src: c }).length && n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },

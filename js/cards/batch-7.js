@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -101,7 +101,7 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].deck.length > 0 && freeM(g, p) >= 0,
     cost: function* (g, c, p) { log(g, `${PN(g, p)} revealed Gallis the Star Beast.`); },
     burn: true, res: function* (g, c, p) {
-      const [x] = mill(g, p, 1); if (!x) return;
+      const [x] = mill(g, p, 1); if (!x) return; then(g); // "then": two moments (TIM1)
       if (isMon(x)) { damage(g, opp(p), lv(x) * 200, { src: c, srcP: p }); if (c.zone === 'hand') ss(g, p, c); }
       else if (c.zone === 'hand') { move(g, c, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, 'Gallis the Star Beast was destroyed.'); } } }] },
   'Magical Merchant': { effs: [{ type: 'trig', faceDownOk: true, mand: true, on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
