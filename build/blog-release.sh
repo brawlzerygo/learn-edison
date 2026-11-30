@@ -22,7 +22,7 @@ node hub/tools/blog.mjs || { echo "Stopped: the blog build failed. Nothing relea
 NEW=$(git -C hub ls-files --others --exclude-standard -- 'blog/*/index.html' | sed 's#blog/\(.*\)/index.html#\1#')
 if [ -z "$NEW" ]; then echo "No post due today."; exit 0; fi
 
-for s in $NEW; do git -C hub add "blog/$s"; done
+for s in $NEW; do git -C hub add "blog/$s" "blog/posts/$s.md"; done
 git -C hub add blog/index.html blog/feed.xml sitemap.xml
 TITLES=$(for s in $NEW; do sed -n 's/^title: //p' "hub/blog/posts/$s.md"; done | paste -sd ';' -)
 echo "Releasing: $TITLES"

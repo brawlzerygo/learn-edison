@@ -89,7 +89,7 @@ const id = n => { const c = C.find(x => x.n === n); if (!c) throw new Error('no 
 const FILL = 'Gene-Warped Warwolf';
 function duel(board, o = {}) {
   const mk = () => ({ name: 't', main: Array(40).fill(id(FILL)), extra: [] });
-  return E.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board, askPos: !!o.askPos, standbyWin: o.standbyWin });
+  return E.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board, askPos: !!o.askPos, standbyWin: o.standbyWin, drawWin: o.drawWin });
 }
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!cond) fails++; };
@@ -4163,6 +4163,24 @@ T('PH1. Standby Phase response window (a player, 2026-11-29: Trap Dustshoot "in 
   // with nothing to activate, no extra prompt: B's turn goes straight to its Main Phase
   const g2 = duel([{ hand: [FILL] }, {}], { standbyWin: true }); toTurnOf(g2, 1);
   ok(g2.phase === 'main1' && g2.tp === 1, 'no Standby prompt when nothing can be activated');
+});
+
+T('PH2. Draw Phase response window (a player, Facebook 2026-11-29: "i cant activate trap dustshoot on draw phase"): a Set Trap Dustshoot can be activated in the opponent\'s Draw Phase, right after the draw', () => {
+  const g = duel([{ hand: [FILL], st: [{ n: 'Trap Dustshoot', pos: 'set' }] }, {}], { standbyWin: true, drawWin: true });
+  const ds = g.p[0].st[0];
+  let seen = false;
+  for (let i = 0; i < 40 && g.prompt; i++) {
+    const pr = g.prompt;
+    if (pr.type === 'respond' && pr.p === 0 && g.tp === 1 && pr.opts.some(o => o.key.startsWith('a:' + ds.u + ':'))) { seen = g.phase === 'draw'; break; }
+    if (pr.type === 'idle' && g.tp === 1) break;
+    if (pr.type === 'respond') E.act(g, ['pass']); else if (pr.type === 'idle') E.act(g, [(pr.opts.find(o => o.key === 'end') || pr.opts[pr.opts.length - 1]).key]);
+    else E.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key));
+  }
+  ok(seen, 'A is first offered Trap Dustshoot in B\'s Draw Phase');
+  if (seen) { E.act(g, [keyOf(g, ds).key]); for (let i = 0; i < 10 && g.prompt && g.prompt.type !== 'pick'; i++) E.act(g, ['pass']);
+    ok(g.prompt && g.prompt.type === 'pick' && g.prompt.p === 0, 'Trap Dustshoot resolves in the Draw Phase: A picks a monster from B\'s hand'); }
+  const g2 = duel([{ hand: [FILL] }, {}], { standbyWin: true, drawWin: true }); toTurnOf(g2, 1);
+  ok(g2.phase === 'main1' && g2.tp === 1, 'no Draw or Standby prompt when nothing can be activated');
 });
 
 T('ATK1. Attack targets (a player, 2026-11-29: with one Attack and one Defense Position monster, "my attack target defaults to the attack position monster... as well as any potential damage step actions like using honest"): every monster you can attack is its own choice with its target, and the target you pick is the one attacked, with the Damage Step window for Honest', () => {

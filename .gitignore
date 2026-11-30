@@ -36,3 +36,6 @@ marketing/
 # Session hand-off notes (local)
 NOTE-*.md
 build/blog-release.log
+
+# design language reference (internal)
+DESIGN_LANGUAGE.md

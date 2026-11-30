@@ -23,7 +23,7 @@ for (let i = 0; i < N; i++) {
   const d0 = decks[Math.floor(R() * decks.length)], d1 = decks[Math.floor(R() * decks.length)];
   let g;
   try {
-    g = E.newDuel({ decks: [d0, d1], first: i % 2, seed: i + 1, names: ['P1', 'P2'], quiet: true, standbyWin: true });   // the play game's Standby Phase window
+    g = E.newDuel({ decks: [d0, d1], first: i % 2, seed: i + 1, names: ['P1', 'P2'], quiet: true, standbyWin: true, drawWin: true });   // the play game's Standby Phase window
     let n = 0;
     while (g.prompt && n < 4000) { const pr = g.prompt; stats.kinds[pr.type] = (stats.kinds[pr.type] || 0) + 1; E.act(g, answer(pr)); n++; }
     stats.prompts += n; stats.turns += g.turnNo;
