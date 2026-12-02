@@ -28,9 +28,19 @@
    time they can, and Set a quarter of their monsters (play/.audit/new-levels/profile.py). So its mistakes are human-shaped
    (slipStyle 'human' with those Edison rates) instead of random buttons, and it misjudges card values (know 0.35) and ignores Set
    cards (careful 0). Chosen from 10 candidates (play/.audit/new-levels/r1 to r3): 77% over the old Beginner and 38% against the
-   old Intermediate in 100 duels each, rubric 61 (Zack's band 55 to 65). */
+   old Intermediate in 100 duels each, rubric 61 (Zack's band 55 to 65).
+   LOCKED 2026-12-01 by the lock rules (BRAIN_SPLIT_PLAN.md): rubric 61 on 3 runs; 75% vs old Beginner and 38% vs old Intermediate
+   over 300 duels each (levels.mjs 100 + sim 200; players 73% and 34%); guards pass; slowest 1 in 10 choices 20 ms, slowest 88 ms.
+   Goes live only on Zack's OK, with the rest of the new Edison set. */
   newLevels: {
     beginner: { slip: 0.3, slipStyle: 'human', slipPass: 0.65, slipAttack: 0.94, slipSummon: 0.54, missResponse: 0.1, noise: 900,
       depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.35, trapRisk: 0 },
+    /* Intermediate plays like the stronger half of the Intermediate band (11 players, 5+ duels): they respond in 18% of their
+     windows, attack 96% of the time they can, summon or Set 36% of the time they can, and beat the old Intermediate 76% (41 duels)
+     and the old Advanced 52% (27 duels). Human-shaped slips at those rates, full card values, careful with Set cards, and a short
+     fixed amount of thinking (re-checks its best 3 plays). Chosen from 5 candidates (play/.audit/new-levels/i1 to i3r): over 300
+     duels 74% vs the locked new Beginner, 69% vs old Intermediate, 51% vs old Advanced; rubric 77 (band 75 to 80). */
+    intermediate: { slip: 0.08, slipStyle: 'human', slipPass: 0.82, slipAttack: 0.96, slipSummon: 0.36, missResponse: 0.1, noise: 220,
+      depth: 0, width: 6, width2: 6, careful: 1, samples: 1, beam: 3, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 },
   },
 })

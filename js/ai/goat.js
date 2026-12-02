@@ -29,10 +29,16 @@
   /* New levels on trial (brain split step 6; play as 'new-<level>'; players don't see them yet). new-beginner (goat-engine,
    2026-12-02): built from 100,775 Goat player decisions, not from the old Beginner. Its mistakes follow weak players' habits
    (slipStyle 'human': pass 90% of response windows, attack 95% in battle, summon or Set 72% in a Main Phase) instead of
-   random buttons, it knows little of what cards are worth (know 0.2) and ignores Set cards. Prototype v3 scored 58 on the
-   rubric (target 55 to 65, Zack, Dec 2); details in notes/sessions/goat-engine/levels/. */
+   random buttons, it half-knows what cards are worth (know 0.4) and is only a little careful of Set cards. Version b (Dec 2): rubric 61
+   (target 55 to 65), beats the old Beginner 76% and the old Intermediate 36% of 100 duels; details in notes/sessions/goat-engine/levels/.
+   LOCKED Dec 2 (Zack: "yes lock it"): he approved that it wins 36% vs the old Intermediate where weak players win 44%. */
   newLevels: {
-    beginner: { slip: 0.5, slipStyle: 'human', missResponse: 0.7, noise: 900, depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.2, trapRisk: 0 },
+    beginner: { slip: 0.4, slipStyle: 'human', missResponse: 0.6, noise: 800, depth: 0, width: 14, careful: 0.4, samples: 1, beam: 0, know: 0.4, trapRisk: 0 },
+    /* new-intermediate (goat-engine, Dec 2, on trial): plays like Goat's Intermediate-band players (rating 900 to 1100). Human-shaped
+     slips at their rates (respond in 16% of windows, attack 96%, summon or Set 68%), most card values, fairly careful of Set cards.
+     Version i7: rubric 79 on all 19 positions (91 on the 8 checked), beats the new Beginner 68%, old Beginner 86%, old Intermediate 52%,
+     old Advanced 22%, old Tournament 24% (100 duels each; those players win 79, 46, 18, 20%). Guards pass. Waiting on the lock call. */
+    intermediate: { slip: 0.18, slipStyle: 'human', slipPass: 0.84, slipAttack: 0.96, slipSummon: 0.68, missResponse: 0.18, noise: 400, depth: 0, width: 12, careful: 0.55, samples: 1, beam: 0, know: 0.72, trapRisk: 0.55 },
   },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
