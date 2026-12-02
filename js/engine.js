@@ -2286,6 +2286,10 @@ function* processTriggers(g) {
       // Morphing Jar twice, so its Flip effect activates twice); a no-chain rule fires once per event (Ojama Trio: 300 for each Token)
       const k = t.c.u + ':' + t.ei + ':' + t.ev.group + ((t.eff.noChain || t.eff.rule || t.eff.each) && !t.eff.onceGroup ? ':' + t.ev.seq : '') + (t.eff.perGroup ? ':' + t.p : ''); if (seen.has(k)) return false; seen.add(k);   // perGroup: once per event group and player (Specimen Lab)
       if (t.eff.when && !t.eff.mand && t.ev.group !== last && !t.held) return false; // missed the timing (a held battle Flip effect doesn't)
+      // a card that left as Fusion or Synchro Material went before its monster was summoned, so when the summon is the last thing that
+      // happened, a "when ... you can" effect on it misses the timing (Dupe Frog archive: "will NOT activate if Dupe Frog was used as Fusion
+      // or Synchro Material"; R-1019, 2026-11-30). Effects that trigger on being used as Material itself are kept (the cost test, as dropMatTrigs).
+      if (t.eff.when && !t.eff.mand && !t.held && matThenSummon(g, t)) return false;
       if (g.afterHandLimit && !t.eff.mand && !t.eff.handLimitOk) return false;   // after the hand-limit discard: mandatory effects only
       const loc = t.eff.loc || 'm'; if (loc !== 'any' && !(t.held && ['gy', 'ban', 'deck', 'hand', 'extra'].includes(t.c.zone)) && !gyLeft(t) && (loc === 'm' ? t.c.zone !== 'm' : t.c.zone !== loc)) return false;
       if (t.eff.cost && gyCostBlocked(g, t.c, t.eff)) return false;
@@ -2361,6 +2365,11 @@ function* afterAction(g) { yield* processTriggers(g); if (g.sw) yield* openWindo
 /* ---------- summoning ---------- */
 /* A negated Synchro (or contact Fusion) Summon never used its materials: "sent to the GY as a material" triggers don't activate (Tuningware
  ruling; pool wave 1, P1c, edison-h22). A trigger that would also fire on any other send to the GY (Sangan) stays. */
+function matThenSummon(g, t) {
+  const e = t.ev; if (!e || e.type !== 'move' || (e.reason !== 'synchro' && e.reason !== 'fusion')) return false;
+  const lastEv = g.events[g.events.length - 1]; if (!lastEv || lastEv.type !== 'summon' || lastEv.group !== e.group) return false;
+  return !!t.eff.on(g, { ...e, reason: 'cost' }, t.c);   // false: the effect is about being used as Material, so it isn't a generic "sent" trigger
+}
 function dropMatTrigs(g, group) {
   if (group == null) return;
   g.pend = g.pend.filter(t => { const e = t.ev; return !(e && e.type === 'move' && e.group === group && (e.reason === 'synchro' || e.reason === 'fusion')) || !!t.eff.on(g, { ...e, reason: 'cost' }, t.c); });
@@ -2577,7 +2586,7 @@ function* turn(g) {
   g.goldSarc = g.goldSarc.filter(x => !x.done);
   emit(g, { type: 'phase', ph: 'standby', tp }); yield* processTriggers(g);
   // Both players may activate cards in the Standby Phase (Trap Dustshoot, MST, Call of the Haunted in the opponent's Standby Phase;
-  // a player 2026-11-29, Zack: "yes add it"). openWindow only asks a player who has something to activate, so most turns show
+  // a player's report, 2026-11-29, Zack: "yes add it"). openWindow only asks a player who has something to activate, so most turns show
   // no prompt. Asked in the play game (cfg.standbyWin, set with askPos in play/js/worker.js); scripted tests keep the old flow (guard PH1).
   if (g.cfg.standbyWin) yield* openWindow(g, 1 - tp, { text: 'Standby Phase. Activate a card or effect?' });
   g.bpCount = 0; g.phase = 'main1'; g.mainStart = true; yield* mainPhase(g);

@@ -3042,7 +3042,7 @@ T('184. Negation at resolution (pool wave 1, P1c, item 15): Freed vs Premature B
   for (let i = 0; i < 20 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt; if (pr.type === 'yesno' && /Second Coin Toss/.test(pr.text)) redo = true; E.act(g, pr.type === 'respond' ? ['pass'] : pr.type === 'yesno' ? ['y'] : pr.opts.slice(0, pr.min || 1).map(x => x.key)); }
   ok(redo, 'Second Coin Toss is offered on Time Wizard\'s toss');
 });
-T('MAT1. A copied name counts for named materials and Gladiator Beast checks (a player: Prisma as Bestiari couldn\'t contact-fuse)', () => {
+T('MAT1. A copied name counts for named materials and Gladiator Beast checks (slickrickdammnit: Prisma as Bestiari couldn\'t contact-fuse)', () => {
   for (const [fus, mat, others] of [['Gladiator Beast Gyzarus', 'Gladiator Beast Bestiari', ['Gladiator Beast Murmillo']],
     ['Gladiator Beast Heraklinos', 'Gladiator Beast Laquari', ['Gladiator Beast Murmillo', 'Gladiator Beast Darius']]]) {
     const g = duel([{ hand: [], m: ['Elemental HERO Prisma', ...others], extra: [fus], deckTop: [mat, mat], turn: 3 }, {}]);
@@ -4145,7 +4145,7 @@ T('262. Splendid Venus: your Spells can\'t be negated', () => {
   ok(g.p[0].hand.length === 3, `Pot of Greed still drew (${g.p[0].hand.length})`);
 });
 
-T('PH1. Standby Phase response window (a player, 2026-11-29: Trap Dustshoot "in standby seemed to not work"): each Standby Phase gives the players a chance to activate, so a Set Trap Dustshoot works in the opponent\'s Standby Phase', () => {
+T('PH1. Standby Phase response window (slickrickdammnit, 2026-11-29: Trap Dustshoot "in standby seemed to not work"): each Standby Phase gives the players a chance to activate, so a Set Trap Dustshoot works in the opponent\'s Standby Phase', () => {
   // A ends turn 1; in B's turn 2 Standby Phase, B holds 6 cards and A gets a respond prompt with Trap Dustshoot
   const g = duel([{ hand: [FILL], st: [{ n: 'Trap Dustshoot', pos: 'set' }] }, {}], { standbyWin: true });
   const ds = g.p[0].st[0];
@@ -4183,7 +4183,7 @@ T('PH2. Draw Phase response window (a player report, Facebook 2026-11-29: Trap D
   ok(g2.phase === 'main1' && g2.tp === 1, 'no Draw or Standby prompt when nothing can be activated');
 });
 
-T('ATK1. Attack targets (a player, 2026-11-29: with one Attack and one Defense Position monster, "my attack target defaults to the attack position monster... as well as any potential damage step actions like using honest"): every monster you can attack is its own choice with its target, and the target you pick is the one attacked, with the Damage Step window for Honest', () => {
+T('ATK1. Attack targets (slickrickdammnit, 2026-11-29: with one Attack and one Defense Position monster, "my attack target defaults to the attack position monster... as well as any potential damage step actions like using honest"): every monster you can attack is its own choice with its target, and the target you pick is the one attacked, with the Damage Step window for Honest', () => {
   const g = duel([{ m: ['Ehren, Lightsworn Monk'], hand: ['Honest'], turn: 2 }, { m: ['Goblin Attack Force', { n: 'Mystic Tomato', pos: 'def' }] }]);
   for (let i = 0; i < 10 && g.prompt && !(g.prompt.type === 'idle' && g.phase === 'battle'); i++) { const b = opt(g, /^bp$|Battle Phase/); if (g.prompt.type === 'idle' && b) E.act(g, [b.key]); else E.act(g, ['pass']); }
   const atks = g.prompt.opts.filter(o => o.kind === 'atk'), gob = g.p[1].m.find(c => c && E.name(c) === 'Goblin Attack Force'), tom = g.p[1].m.find(c => c && E.name(c) === 'Mystic Tomato');
@@ -4279,7 +4279,142 @@ T('FUS1. Future Fusion sends "1 or more" materials the player picks (R-1013, 202
       ok(!missed, `${lv}: attacks for the last 1500 LP (missed ${missed}/${n})`);
     }
   });
+  T('AI8. Chain it or lose it: a Set card about to be destroyed that can be activated now is activated, at every level (a player\'s report R-1015, 2026-11-30: Gyzarus destroyed a Set Bottomless Trap Hole that could have answered it)', () => {
+    for (const lv of AIx.LEVELS) {
+      let missed = 0, n = lv === 'beginner' ? 30 : 4;
+      for (let i = 0; i < n; i++) {
+        const g = dz([{ hand: ['Mystical Space Typhoon'], turn: 3 }, { m: [FILL], st: [{ n: 'Scapegoat', pos: 'set' }] }]);
+        const sg = g.p[1].st.find(Boolean);
+        actX(g, new RegExp('^a:' + g.p[0].hand[0].u + ':'));
+        if (g.prompt.type === 'pick') Ex.act(g, [g.prompt.opts.find(o => o.u === sg.u).key]);
+        if (!(g.prompt && g.prompt.p === 1 && g.prompt.type === 'respond')) throw new Error('no response window for the defender');
+        if (AIx.decide(g, 1, lv)[0] !== (optX(g, new RegExp('^a:' + sg.u + ':')) || {}).key) missed++;
+      }
+      ok(!missed, `${lv}: chains the Set Scapegoat that Mystical Space Typhoon targets (missed ${missed}/${n})`);
+    }
+  });
+  T('AI9. A low-ATK monster Special Summoned with a choice of position goes to Defense, at every level (a player\'s report R-1020, 2026-11-30: Treeborn Frog in Attack Position)', () => {
+    for (const lv of AIx.LEVELS) {
+      let atk = 0, n = lv === 'beginner' ? 20 : 3;
+      for (let i = 0; i < n; i++) {
+        // Treeborn Frog revives itself in the Standby Phase (no Spells or Traps on the field) and its text names no position
+        const g = Ex.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], askPos: true, board: [{ gy: ['Treeborn Frog'], turn: 3 }, {}] });
+        for (let k = 0; k < 10 && g.prompt && !(g.prompt.type === 'choose' && /which position/.test(g.prompt.text)); k++) {
+          const pr = g.prompt; Ex.act(g, [pr.type === 'yesno' ? 'y' : pr.type === 'respond' ? 'pass' : pr.opts[0].key]);
+        }
+        if (!(g.prompt && /Treeborn Frog: which position/.test(g.prompt.text))) throw new Error('no position question for Treeborn Frog');
+        if (AIx.decide(g, 0, lv)[0] !== 'c1') atk++;
+      }
+      ok(!atk, `${lv}: Treeborn Frog (100 ATK) revived in Defense Position (Attack ${atk}/${n})`);
+    }
+  });
+  T('AI10. A card the computer could play now is never discarded for a cost while another card can pay (an Instagram report, 2026-11-30: Pot of Greed discarded for Tribute to the Doomed)', () => {
+    for (const lv of AIx.LEVELS) {
+      let bad = 0, n = lv === 'beginner' ? 20 : 3;
+      for (let i = 0; i < n; i++) {
+        const g = dz([{ hand: ['Tribute to the Doomed', 'Mystical Space Typhoon', 'Gemini Elf'], turn: 3 }, { m: [FILL], st: [{ n: 'Mirror Force', pos: 'set' }] }]);
+        const mst = g.p[0].hand.find(c => Ex.name(c) === 'Mystical Space Typhoon'), ttd = g.p[0].hand.find(c => Ex.name(c) === 'Tribute to the Doomed');
+        if (!optX(g, new RegExp('^a:' + mst.u + ':'))) throw new Error('Mystical Space Typhoon should be playable here');
+        AIx.decide(g, 0, lv); // the computer looks at its turn (it sees Mystical Space Typhoon is live)
+        actX(g, new RegExp('^a:' + ttd.u + ':'));
+        for (let k = 0; k < 5 && g.prompt && !(g.prompt.type === 'pick' && g.prompt.hint === 'cost'); k++) Ex.act(g, [g.prompt.type === 'respond' ? 'pass' : g.prompt.opts[0].key]);
+        if (!(g.prompt && g.prompt.hint === 'cost')) throw new Error('no discard cost prompt');
+        if (AIx.decide(g, 0, lv).includes('u' + mst.u)) bad++;
+      }
+      ok(!bad, `${lv}: pays Tribute to the Doomed with Gemini Elf, keeps the live Mystical Space Typhoon (discarded it ${bad}/${n})`);
+    }
+  });
+  T('AI11. The Hint (AI.best) plays what Tournament plays, must-do plays included (Zack, 2026-11-30: the Hint keeps up as the computer gets smarter)', () => {
+    const pos = {
+      'Gravekeeper\'s Spy in hand': () => [dz([{ hand: ["Gravekeeper's Spy"], turn: 3 }, {}]), 0],
+      'lethal attack, Mirror Force Set': () => { const g = dz([{ m: [FILL], turn: 3 }, { lp: 1900, st: [{ n: 'Mirror Force', pos: 'set' }] }]); actX(g, /^bp$/); passX(g); actX(g, /^atk:\d+:d$/); return [g, 1]; },
+      'lethal on board': () => { const g = dz([{ m: [FILL], turn: 3 }, { lp: 1500 }]); actX(g, /^bp$/); passX(g); return [g, 0]; },
+      'Set Scapegoat targeted': () => { const g = dz([{ hand: ['Mystical Space Typhoon'], turn: 3 }, { m: [FILL], st: [{ n: 'Scapegoat', pos: 'set' }] }]); const sg = g.p[1].st.find(Boolean); actX(g, new RegExp('^a:' + g.p[0].hand[0].u + ':')); if (g.prompt.type === 'pick') Ex.act(g, [g.prompt.opts.find(o => o.u === sg.u).key]); return [g, 1]; },
+      'Treeborn Frog position': () => { const g = Ex.newDuel({ decks: [mk(), mk()], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], askPos: true, board: [{ gy: ['Treeborn Frog'], turn: 3 }, {}] }); for (let k = 0; k < 10 && g.prompt && !(g.prompt.type === 'choose' && /which position/.test(g.prompt.text)); k++) { const pr = g.prompt; Ex.act(g, [pr.type === 'yesno' ? 'y' : pr.type === 'respond' ? 'pass' : pr.opts[0].key]); } return [g, 0]; },
+    };
+    const random = Math.random; Math.random = () => 0.5; // no slips and no noise, so Tournament's pick is fixed
+    try {
+      for (const [name, mkPos] of Object.entries(pos)) {
+        const [g1, me] = mkPos(), [g2] = mkPos();
+        const [g3] = mkPos();
+        const hint = AIx.best(g1, me, 'tournament'), cpu = AIx.decide(g2, me, 'tournament'), rev = AIx.scoreMoves(g3, me, 'tournament').sort((a, b) => b.v - a.v);
+        ok(hint.keys.join() === cpu.join() && (!hint.scores || hint.scores[0].k.join() === hint.keys.join()), `${name}: the Hint picks ${hint.keys.join()}, Tournament plays ${cpu.join()}`);
+        ok(rev[0].k.join() === cpu.join(), `${name}: the post-match review rates the same move best (${rev[0].k.join()})`);
+      }
+    } finally { Math.random = random; }
+    // the game's Hint calls AI.best, so the Hint can't drift back to its own scoring (play/js/worker.js, when the game is beside this folder)
+    const wf = require('path').join(__dirname, '../play/js/worker.js');
+    if (require('fs').existsSync(wf)) ok(/AI\.best\(/.test(require('fs').readFileSync(wf, 'utf8')), 'the game\'s Hint (play/js/worker.js) asks AI.best for its move');
+  });
+  // AI12-AI14 (2026-11-30, bug-fixes): three CPU misplays from player reports, each fixed as a class.
+  T('AI12. A boost that ends this turn is worth nothing with no battle left to use it in: the CPU keeps Rush Recklessly in the opponent\'s Main Phase (R-1022: it used it in the player\'s Draw Phase)', () => {
+    const random = Math.random; Math.random = () => 0.5;
+    try { for (const lv of ['advanced', 'tournament']) {
+      const g = dz([{ hand: [FILL], turn: 3 }, { m: [FILL], st: [{ n: 'Rush Recklessly', pos: 'set' }] }]); actX(g, /^ns:/);
+      if (!(g.prompt && g.prompt.p === 1 && g.prompt.type === 'respond')) throw new Error('no response window for the CPU');
+      const rr = g.p[1].st.find(Boolean); ok(!new RegExp('a:' + rr.u + ':').test(AIx.decide(g, 1, lv)[0]), `${lv}: Rush Recklessly is not used outside a battle`);
+    } } finally { Math.random = random; }
+  });
+  T('AI13. An empty Deck loses at the next draw: the CPU won\'t draw its last card early with Jar of Greed (R-1026: it decked itself out)', () => {
+    const random = Math.random; Math.random = () => 0.5;
+    try { for (const lv of ['advanced', 'tournament']) {
+      // a 6-card Deck: 5 go to the opening hand, so 1 is left (the lookahead replays the duel, so the Deck must really be that size)
+      const g = Ex.newDuel({ decks: [mk(), { name: 't', main: Array(6).fill(id(FILL)), extra: [] }], first: 0, seed: 1, noShuffle: true, names: ['A', 'B'], board: [{ hand: [FILL], turn: 3 }, { st: [{ n: 'Jar of Greed', pos: 'set' }] }] }); actX(g, /^ns:/);
+      if (!(g.prompt && g.prompt.p === 1 && g.prompt.type === 'respond')) throw new Error('no response window for the CPU');
+      const jar = g.p[1].st.find(Boolean); ok(!new RegExp('a:' + jar.u + ':').test(AIx.decide(g, 1, lv)[0]), `${lv}: Jar of Greed is not used with 1 card left in the Deck`);
+    } } finally { Math.random = random; }
+  });
+  T('AI14. No throw-away attacks, even as a slip: the CPU never attacks a stronger face-up monster with one that gains nothing from it (R-1029: Kycoo into Airknight Parshath at Advanced)', () => {
+    let bad = 0;
+    for (const lv of ['beginner', 'intermediate', 'advanced']) for (let i = 0; i < 25; i++) {
+      const g = dz([{ m: [FILL], turn: 3 }, { m: ['Jinzo'] }]); actX(g, /^bp$/); passX(g);
+      const k = AIx.decide(g, 0, lv)[0]; if (/^atk:/.test(k)) bad++;
+    }
+    ok(!bad, `Gene-Warped Warwolf (2000) never attacks a face-up Jinzo (2400) (${bad} of 75)`);
+  });
+  T('AI15. A monster players almost always summon face-up is never Set, even as a slip, unless their field could deal lethal (Zack, 2026-11-30, Goat Beginner: "breaker should never be set unless its saving you from lethal")', () => {
+    let bad = 0;
+    for (const lv of ['beginner', 'intermediate']) for (let i = 0; i < 30; i++) {
+      const g = dz([{ hand: ['Breaker the Magical Warrior'], turn: 3 }, { m: [{ n: FILL, pos: 'set' }], st: [{ n: 'Mirror Force', pos: 'set' }] }]);
+      const br = g.p[0].hand[0]; if (!optX(g, new RegExp('^set:' + br.u + '$'))) throw new Error('Breaker should be Settable here');
+      if (AIx.decide(g, 0, lv)[0] === 'set:' + br.u) bad++;
+    }
+    ok(!bad, `Breaker the Magical Warrior is Normal Summoned face-up, never Set (${bad} of 60)`);
+    // stay alive: with lethal on their side, the Set stays a choice for the lookahead to weigh
+    const g = dz([{ hand: ['Breaker the Magical Warrior'], lp: 2000, turn: 3 }, { m: ['Jinzo'] }]); const br = g.p[0].hand[0];
+    const b = AIx.best(g, 0, 'tournament'); ok(!!(b.scores || []).find(s => s.k[0] === 'set:' + br.u), 'facing lethal (Jinzo vs 2000 LP), Setting Breaker is still considered');
+  });
 }
+
+T('TIM2. Fusion and Synchro Material leave before the summon (R-1019, 2026-11-30: Junk Synchron + Dupe Frog for a Synchro Summon "made Dupe Frog trigger, but it should have lost timing"; Dupe Frog archive)', () => {
+  const g = duel([{ m: ['Junk Synchron', 'Dupe Frog'], extra: ['Magical Android'], gy: ['Swap Frog'], turn: 3 }, {}]);
+  act(g, /syn:/); const seen = drive(g);
+  ok(!!g.p[0].m.find(c => c && E.name(c) === 'Magical Android'), 'Magical Android is Synchro Summoned with Junk Synchron and Dupe Frog');
+  ok(!seen.some(t => /Dupe Frog|Des Frog/.test(t)) && !g.p[0].hand.some(c => E.name(c) === 'Swap Frog'), 'Dupe Frog\'s effect is not offered (it missed the timing)');
+});
+
+T('REJ1. Super Rejuvenation activated during the End Phase still draws (a player\'s report, 2026-11-30: "It doesn\'t let me chain super rejuvenations on the end step after drawing from super rejuvenation"; ruling: it applies in the End Phase whenever it is activated)', () => {
+  const g = duel([{ hand: ['Trade-In', 'Blue-Eyes White Dragon', 'Super Rejuvenation', 'Super Rejuvenation'], turn: 3 }, {}]);
+  const step = () => { for (let i = 0; i < 30 && g.prompt && !(g.prompt.type === 'idle' && g.prompt.p === 0); i++) { const pr = g.prompt;
+    if (pr.type === 'respond') { const sr = pr.p === 0 && g.phase === 'end' && pr.opts.find(o => /Super Rejuvenation/.test(o.label)); E.act(g, [sr ? sr.key : 'pass']); }
+    else E.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key)); } };
+  actU(g, hand(g, 'Trade-In')); step();
+  actU(g, hand(g, 'Super Rejuvenation')); step();
+  const at = g.log.length; act(g, /^End turn end$/); step();
+  const after = g.log.slice(at); const cut = after.findIndex(l => /Turn \d|^B drew/.test(l)), endPh = cut < 0 ? after : after.slice(0, cut);
+  ok(endPh.filter(l => /^A drew a card/.test(l)).length === 2 && endPh.some(l => /activated Super Rejuvenation/.test(l)), `both copies draw 1 for the discarded Blue-Eyes (log: ${after.filter(l => /drew|Rejuvenation/.test(l)).join(' / ')})`);
+});
+T('FUS2. Future Fusion: the player picks each material card, not a list of combinations (a player\'s report, 2026-11-30: "let us select each one individually")', () => {
+  const g = duel([{ hand: ['Future Fusion'], extra: ['Chimeratech Overdragon'], deckTop: [FILL, 'Cyber Dragon', 'Jinzo', 'Machina Fortress'] }, {}]);
+  act(g, new RegExp('a:' + hand(g, 'Future Fusion').u + ':')); passAll(g);
+  let combos = false, picks = 0;
+  for (let i = 0; i < 12 && g.prompt && g.prompt.type !== 'idle'; i++) { const pr = g.prompt;
+    if (pr.type === 'choose' && / \+ /.test(pr.opts.map(o => o.label).join())) combos = true;
+    if (pr.type === 'pick' && /Send which Fusion Material from your Deck/.test(pr.text)) { picks++; E.act(g, [pr.opts.find(o => /Machina Fortress/.test(o.label)) ? pr.opts.find(o => /Machina Fortress/.test(o.label)).key : pr.opts[0].key]); }
+    else if (pr.type === 'respond') E.act(g, ['pass']); else E.act(g, pr.opts.slice(0, pr.min || 1).map(o => o.key)); }
+  ok(!combos && picks >= 1, `no combination list; the Machine is picked as a card (${picks} pick${picks === 1 ? '' : 's'})`);
+  ok(g.p[0].gy.some(c => E.name(c) === 'Cyber Dragon') && g.p[0].gy.some(c => E.name(c) === 'Machina Fortress'), 'the picked Machina Fortress went with Cyber Dragon');
+});
 
 console.log(fails ? `\n${fails} failed` : '\nAll root-cause guards passed.');
 process.exit(fails ? 1 : 0);

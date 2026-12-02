@@ -46,7 +46,7 @@ ${call('analogy','Think of it like this','<p>It is like playing a classic board 
 <tr><td>${cn('Red-Eyes Darkness Metal Dragon')}</td><td>No once-per-turn limit on its summon effect.</td></tr>
 <tr><td>${cn('Necrovalley')}</td><td>Only stops effects that target cards in the Graveyard.</td></tr>
 </tbody></table></div>
-${call('rule','When you are not sure','<p>Check the <a href="#errata">Errata</a> page on this site, or the <a href="https://www.edisonformat.com/functional-errata.html">Edison Format functional errata page</a>. They list the cards that work differently in Edison.</p>')}
+${call('rule','When you are not sure','<p>Check the <a href="#errata">Errata</a> page on this site. It lists the cards that work differently in Edison.</p>')}
 <h2>7. Answering a Synchro: the two moments</h2>
 <p>In <a href="#lesson-7">Lesson 7</a> you learned that a failed Synchro costs the monster and its materials. Here is how the answers work on a Chain. Your opponent can stop a Synchro at two different moments.</p>
 <h3>Moment 1: while it is happening</h3>

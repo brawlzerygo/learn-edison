@@ -80,6 +80,12 @@ function roleFieldBonus(n, G, theirs) {
   return b;
 }
 let KNOW = 1; // how much of the card-value table this level knows (1 = all; lower levels see more of the plain stats)
+/* Face-down, a monster's effect does nothing unless it works from there: a Flip effect (FLIP_WORTH covers it) or one that
+ triggers when it leaves the field (Sangan, Mystic Tomato, Dupe Frog). So a Set monster isn't worth its face-up effect bonus
+ (2026-12-01, Zack: the Hint said "Set Jinzo", because a Set Jinzo kept 90% of its 900 Trap-lock bonus and so scored nearly
+ the same as a face-up one). */
+const FACEDOWN_ROLES = ['floater', 'recruiter', 'battle_recruiter', 'searcher', 'gy_effect', 'flip'];
+const worksFaceDown = n => { const R = rolesOf(n); return FACEDOWN_ROLES.some(r => R.has(r)); };
 function cardValue(g, c, onField) {
   const d = E().data(c); const n = d.n;
   if (n === 'Unknown card') return 1000;
@@ -95,6 +101,7 @@ function cardValue(g, c, onField) {
   let stats = 400 + A * 0.75 + Df * 0.15;
   // a wall holds the field in Defense: there its DEF is what it's for
   if (onField && c.pos !== 'atk' && rolesOf(n).has('wall')) stats += Df * 0.2;
+  if (onField && c.pos === 'set' && !worksFaceDown(n)) return stats; // face-down: no face-up effect bonus (worksFaceDown)
   if (onField) return stats + (FB[n] != null ? FB[n] : roleFieldBonus(n, G, EVAL_ME != null && c.ctrl !== EVAL_ME)) * KNOW;
   let v = Math.max(know(VT[n] || 0), stats + (d.k === 'effect' ? 150 : 0));
   // a hand trap is worth its effect while it stays in the hand, not its stats on the field
@@ -112,11 +119,22 @@ function cardValue(g, c, onField) {
  against attacking (Zack: "dekoichi could go either way situationally"). */
 const FLIP_WORTH = 350, FLIP_SET_ATK = 1200;
 const isFlipMon = d => !!(d && (d.flip || /\bFlip\b/.test(d.ab || '')));
-function setShare(c, i) { if (!goat()) return 0.9; const d = E().data(c); return (d.k === 'trap' || d.sub === 'Quick-Play' ? 0.85 : 0.5) - (i >= 2 ? 0.08 * (i - 1) : 0); } // the 3rd Set card on is more Heavy Storm bait
+// Edison too since 2026-12-01 (a player's report: the computer Set Spells for no reason, only for Heavy Storm to take them): a Set card
+// counted 0.9 against 0.8 in the hand, so Setting any Spell looked better than holding it
+function setShare(c, i) { const d = E().data(c); if (!goat()) return d.k === 'trap' || d.sub === 'Quick-Play' ? 0.9 : 0.5; return (d.k === 'trap' || d.sub === 'Quick-Play' ? 0.85 : 0.5) - (i >= 2 ? 0.08 * (i - 1) : 0); } // the 3rd Set card on is more Heavy Storm bait
 function chaosFuel(g, p) { let l = 0, dk = 0; for (const c of g.p[p].gy) { const d = E().data(c); if (d.k === 'spell' || d.k === 'trap') continue; if (d.a === 'LIGHT') l++; else if (d.a === 'DARK') dk++; } return Math.min(l, dk); }
 function evaluate(g, me) {
   if (g.winner != null) return g.winner === me ? 1e7 : g.winner === -1 ? 0 : -1e7;
+  // a boost that ends this turn is worth nothing when no battle is left in it for me to use it in: the opponent's turn outside the
+  // Battle Phase, or any End Phase (a player's report, 2026-11-30: the CPU used Rush Recklessly in the player's Draw Phase)
+  const moot = g.phase === 'end' || (g.tp !== me && g.phase !== 'battle'), kept = [];
+  if (moot) for (const c of [...g.p[0].m, ...g.p[1].m]) if (c && c.mods && c.mods.some(m => m.end)) { kept.push([c, c.mods]); c.mods = c.mods.filter(m => !m.end); }
+  try { return evalCore(g, me); } finally { for (const [c, m] of kept) c.mods = m; }
+}
+function evalCore(g, me) {
   let s = 0;
+  // an empty Deck loses at its owner's next draw (a player's report, 2026-11-30: the CPU drew its last card with Jar of Greed)
+  for (const p of [0, 1]) if (!g.p[p].deck.length) s += (p === me ? -1 : 1) * 3e6;
   for (const p of [0, 1]) {
     const sign = p === me ? 1 : -1, P = g.p[p];
     let v = Math.min(P.lp, 8000) * 0.55 + Math.max(0, P.lp - 8000) * 0.15;
@@ -126,7 +144,10 @@ function evaluate(g, me) {
       else v += cardValue(g, c, true) * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
     }
     let nSet = 0;
-    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? cardValue(g, c) * setShare(c, nSet++) : 850) : 500;
+    // their Set cards are mostly Traps; with my Trap lock face-up (Jinzo) only a Set Spell can still hurt me, so each counts for less
+    // and Mystical Space Typhoon isn't spent on a dead Sakuretsu Armor (2026-12-01, Zack's Goat demo)
+    const theirSet = p !== me && trapLock(g, me) ? 400 : 850;
+    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : 500;
     v += P.hand.length * (p === me ? 0 : 750);
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
     v += Math.min(P.gy.length, 10) * 15;
@@ -173,7 +194,7 @@ function goatTerms(g, me) {
     if (mons.length) {
       const tot = mons.reduce((a, b) => a + b, 0), top = Math.max(...mons);
       const pMass = 1 - Math.pow(0.82, sets), pOne = 1 - Math.pow(0.7, sets);
-      s -= TRAPRISK * (pMass * (tot - top) * 0.6 + pOne * top * 0.25);
+      s -= TRAPRISK * (trapLock(g, me) ? 0.2 : 1) * (pMass * (tot - top) * 0.6 + pOne * top * 0.25); // under Jinzo only a Set Spell can still hit
     }
   }
   return s;
@@ -211,9 +232,11 @@ function hide(h, me) {
   for (const c of o.deck) c.id = 'unk-mon';
   const d = h.p[me].deck; let a = HIDE_SEED >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
   for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  if (E().hideCore) E().hideCore(h, me); // the YGOPro engine: make the copy's own rules use the same stand-ins (engine-ygo.js)
 }
 /* Rebuild the real position, hide what `me` can't see (the same way every time within one decision), then play
  the given answers. Lines are always rebuilt from the real game, never from a copy that has stand-ins in it. */
+const drop = h => { const e = E(); if (e.drop) e.drop(h); };
 function play(g, me, seq) { const h = E().clone(g); hide(h, me); for (const k of seq) E().act(h, k); return h; }
 let DREW = false; // set when a line drew or searched from my Deck (only then do more guesses at my Deck order matter)
 let DEADLINE = Infinity; // past it, lines are no longer looked at deeper (a time limit per decision)
@@ -230,6 +253,10 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   const line = mine ? h.history.slice(g.history.length) : null, opts = mine && depth > 0 ? candidates(h, h.prompt).filter(k => k[0] !== 'end').slice(0, width) : [];
   let v;
   if (QUIESCE && mine) v = finishTurn(h, me); // h is used up here
+  // every level plays out the attacks a Battle Phase leads to, the plain way (greedyBattle), before scoring it: entering battle does
+  // nothing on its own, so without this the levels that don't look ahead scored it the same as ending the turn and often never
+  // attacked (a player's report R-1034, 2026-11-30: an Intermediate CPU kept Junk Synchron and Swap Frog home against an empty field)
+  else if (mine && keys[0] === 'bp') { const b = greedyBattle(h, me); v = b === -Infinity ? evaluate(h, me) : b; }
   else {
     v = evaluate(h, me);
     // a line that ends my turn is scored after their draw, the others before it; give that draw back so ending the
@@ -239,6 +266,7 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   }
   if (h.p[me].deck.length !== g.p[me].deck.length) DREW = true;
   if (TRAPPLAN && !TRAPPLAN.sprung) v -= trapLive(h, me);
+  drop(h); // finished with this copy: its memory isn't saved (YGOPro engine; phones ran out of memory, 2026-12-01)
   if (depth > 0 && Date.now() < DEADLINE && mine) {
     // follow-ups: every action except ending the turn (stopping here is already the value v)
     let best = -Infinity;
@@ -306,7 +334,7 @@ const TRAP_GUESS = { goat: { q: 0.3, cards: [['Mirror Force', 0.35], ['Sakuretsu
 let TRAPPLAN = null; const TRAP_IDS = {};
 /* A guessed Trap that a line didn't spring is still there for my next attack: it costs about half of the monster it would
  take (my best face-up one). At 300 flat the computer stopped attacking directly with Chaos Sorcerer into two Set cards. */
-function trapLive(h, me) { let top = 0; for (const c of h.p[me].m) if (c && c.pos !== 'set') top = Math.max(top, cardValue(h, c, true)); return 150 + top * 0.5; }
+function trapLive(h, me) { if (trapLock(h, me)) return 60; /* under my Trap lock a guessed Trap can't be sprung while it lasts */ let top = 0; for (const c of h.p[me].m) if (c && c.pos !== 'set') top = Math.max(top, cardValue(h, c, true)); return 150 + top * 0.5; }
 function trapId(n) { const k = (E().format ? E().format() : 'edison') + ':' + n; if (!(k in TRAP_IDS)) { const c = (E().cards ? E().cards() : []).find(x => x.n === n); TRAP_IDS[k] = c ? c.id : null; } return TRAP_IDS[k]; }
 function trapAnswer(h, pr, me) {
   for (const o of pr.opts) {
@@ -333,22 +361,41 @@ function defaultAnswer(g, pr) {
     const mine = c => c && (E().onField(c) ? c.ctrl : c.owner) === pr.p;
     let order;
     // a cost (Tribute, discard, material) is paid with fodder, floaters and Graveyard-effect cards first (roles)
-    const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0); };
+    const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0) + (isLive(c) ? 1e5 : 0); }; // a card I could play now goes last (LIVE)
     if (pr.hint === 'cost') order = cards.slice().sort((a, b) => (mine(b) - mine(a)) || costRank(a) - costRank(b));
-    else if (pr.hint === 'bad') order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || val(b) - val(a));
+    // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
+    // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
+    // of my face-up attackers can destroy in battle counts extra as a target
+    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0);
+      order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || tv(b) - tv(a)); }
     else order = cards.slice().sort((a, b) => val(b) - val(a));
     const n = pr.hint === 'cost' ? pr.min : pr.max;
     return order.slice(0, Math.max(pr.min, n)).map(c => 'u' + c.u);
   }
   return [pr.opts[0].key];
 }
+// a face-up monster of mine that stops Trap Cards from being activated (Jinzo)
+const TRAPLOCK = /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i;
+// a card's text: its Edison wording when the site has one, else the card's own text (many cards hold the placeholder "No Edison-Accurate
+// PSCT available" in ps; reading that hid Debris Dragon's summon effect, 2026-12-01)
+const cardText = d => { d = d || {}; return String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || ''); };
+function trapLock(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && TRAPLOCK.test(cardText(E().data(c)))); }
+// whether one of my face-up Attack Position monsters could destroy this monster of theirs in battle
+function battleAnswer(g, t, me) {
+  const d = E().data(t) || {}; if (/cannot be destroyed by battle/i.test(cardText(d))) return false;
+  const T = t.pos === 'atk' ? E().atk(g, t) : t.pos === 'set' ? 1500 : E().def(g, t);
+  return g.p[me].m.some(c => c && c.pos === 'atk' && c !== t && (E().atk(g, c) || 0) > T);
+}
 function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return null; }
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
   if (pr.declare) return pr.opts.slice(0, Math.max(1, Math.min(pr.suggested || 1, 6))).map(o => [o.key]);
+  if (pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) { const d = pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
   if (pr.type === 'pick') {
-    if (pr.max === 1) return pr.opts.map(o => [o.key]);
-    const out = []; const keys = pr.opts.map(o => o.key);
+    let popts = pr.opts;
+    if (pr.hint === 'cost') { const keep = popts.filter(o => !isLive(findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
+    if (pr.max === 1) return popts.map(o => [o.key]);
+    const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
     rec(0, []); return out.length ? out : [defaultAnswer(g, pr)];
   }
@@ -356,7 +403,30 @@ function candidates(g, pr) {
   if (pr.type === 'idle') { // a low-ATK Flip monster that can be Set is never Normal Summoned face-up (FLIP_SET_ATK)
     const setU = new Set(opts.filter(o => o.kind === 'set').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'ns' && setU.has(o.u) && o.label === 'Normal Summon' && weakFlip(g, o.u)));
+    // and the other way round (Zack, 2026-11-30, Goat Beginner: the computer Set Breaker the Magical Warrior into his Set monster
+    // and backrow): a monster players Set LEARN_FACEUP of the time or less is summoned face-up at every level, slips included,
+    // unless their field could deal lethal next turn (stay alive: then the lookahead weighs both)
+    const nsU = new Set(opts.filter(o => o.kind === 'ns' && o.label === 'Normal Summon').map(o => o.u));
+    if (!setSaves(g, pr.p)) opts = opts.filter(o => !(o.kind === 'set' && nsU.has(o.u) && strongFace(g, o.u)));
+    // a monster worth its face-up effect (Jinzo, Spell Canceller, Thunder King Rai-Oh: floodgates, and negaters players use as
+    // beaters) is never Set when it can be Summoned face-up, Tribute Summons included, at every level (Zack, 2026-12-01: "jinzo
+    // should never be set"; guard AI12). Set, its effect does nothing.
+    // draw first (2026-12-01, players 86%): with a draw Spell playable (Pot of Greed, Graceful Charity) and the Normal Summon still open,
+    // summoning waits until the new cards are seen, at every level. A rule, not a nudge: a line with draws is scored on imagined cards
+    // and swings by up to 2000 points run to run, more than any nudge.
+    if (g.tp === pr.p && g.phase === 'main1' && opts.some(o => /^a:/.test(o.key) && drawSpell(g, o.u))) opts = opts.filter(o => o.kind !== 'ns' && o.kind !== 'set');
+    const faceU = new Set(opts.filter(o => o.kind === 'ns').map(o => o.u));
+    opts = opts.filter(o => !(o.kind === 'set' && faceU.has(o.u) && faceUpOnly(g, o.u)));
   }
+  if (pr.type === 'idle' && g.tp === pr.p) {
+    /* a Spell that isn't a Quick-Play is Set only to save it from the hand-size discard (more than 6 cards), and never when it can be
+     played right now (2026-12-01, a player's Dragon Turbo report: it Set Trade-In and Upstart Goblin for Heavy Storm to take) */
+    const canAct = new Set(opts.filter(o => /^a:/.test(o.key)).map(o => o.u)), big = g.p[pr.p].hand.length > 6;
+    opts = opts.filter(o => { if (o.kind !== 'setst') return true; const c = findCard(g, o.u), d = c && E().data(c) || {};
+      return d.k !== 'spell' || d.sub === 'Quick-Play' || (big && !canAct.has(o.u)); });
+  }
+  // Super Rejuvenation with no Dragon discarded or Tributed this turn draws nothing (dragonDraws)
+  if (dragonDraws(g, pr.p) === 0) opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u); return !(c && E().name(c) === 'Super Rejuvenation'); });
   return opts.map(o => [o.key]);
 }
 /* Set, never face-up (2026-11-28, roles): a low-ATK Flip monster (FLIP_SET_ATK) and a wall whose DEF is its point
@@ -368,6 +438,36 @@ function weakFlip(g, u) {
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
+// plain draw Spells only: they just draw (a discard or banish cost at most), so seeing the cards first is always free
+const DRAW_FIRST = new Set(['Pot of Greed', 'Graceful Charity', 'Upstart Goblin', 'Allure of Darkness', 'Destiny Draw', 'Cards of Consonance', 'Trade-In', 'Pot of Avarice']);
+function drawSpell(g, u) { const c = findCard(g, u), d = c && E().data(c); return !!d && d.k === 'spell' && c.zone === 'hand' && DRAW_FIRST.has(d.n); }
+function faceUpOnly(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const R = rolesOf(d.n);
+  return !R.has('wall') && (R.has('floodgate') || (R.has('negation') && (R.has('boss') || R.has('beatstick')))); }
+function strongFace(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const s = learnedSet(d.n); return s >= 0 && s <= LEARN_FACEUP; }
+// stay alive: the Set stays open (for the lookahead to weigh) only when the monsters they have out could reach my LP next turn,
+// the one spot where a face-down blocker can be what stops lethal (a line stops at my next free action, so it can't see their attacks)
+function setSaves(g, me) { return g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) >= g.p[me].lp; }
+/* Low-ATK monsters go to Defense (2026-11-30, a player's report R-1020: the computer Special Summoned Treeborn Frog, 100 ATK, in
+ Attack Position when it could choose). A position choice (askPos) for a monster under LOW_ATK goes to Defense at every level, the
+ way Set and Flip monsters already work: the lookahead stops before the opponent's turn, so it never saw the attack that a
+ 100-ATK monster in Attack Position invites, and both positions scored the same. */
+const LOW_ATK = 1000;
+function lowAtkDefense(g, pr) {
+  const n = pr.text.replace(/: which position\?$/, '');
+  // on the field already (our engine asks after the summon) or still where it comes from (YGOPro asks before): its ATK either way
+  const P = g.p[pr.p], c = [...P.m, ...P.gy, ...P.hand, ...P.ban, ...P.deck, ...P.extra].find(x => x && E().data(x) && E().data(x).n === n);
+  return !!(c && (E().atk(g, c) || 0) < LOW_ATK);
+}
+/* Live cards are never paid as a cost (2026-11-30, a player's report from Instagram, Goat: the computer discarded Pot of Greed for
+ Tribute to the Doomed). A card I could activate at my last free action this turn (LIVE: a Spell like Pot of Greed, or a hand
+ effect) is kept while anything else in the hand can pay the discard. Hand values rate a card by itself, so a 1900-ATK Gemini Elf
+ looked worth more than Pot of Greed, which is really two cards. */
+const LIVE = new WeakMap(); let CUR_LIVE = null;
+function noteLive(g, me) {
+  const pr = g.prompt; if (pr && pr.type === 'idle' && pr.p === me) LIVE.set(g, { turn: g.turnNo, me, us: new Set(pr.opts.filter(o => /^a:/.test(o.key) && o.u != null).map(o => o.u)) });
+  const L = LIVE.get(g); CUR_LIVE = L && L.turn === g.turnNo && L.me === me ? L : null;
+}
+function isLive(c) { return !!(CUR_LIVE && c && c.zone === 'hand' && CUR_LIVE.us.has(c.u)); }
 /* Learned from players (2026-11-30, Zack: "log this into the cpu decision making to improve its skill, so structurally the
  cpu will learn the game"). play/tools/learn.mjs replays every saved duel, finds the choices most players make the same
  way in the same kind of spot (at least 30 spots from at least 10 players, one answer 80% of the time or more; the bar in
@@ -379,19 +479,70 @@ function weakFlip(g, u) {
  wins when a line is clearly better; a Set share of LEARN_HARD or more takes the face-up summon away (weakFlip), at every level.
  The learned choices ship with the next game release (Zack, 2026-11-30). */
 // LEARNED:BEGIN
-const LEARNED = {"updated":"2026-11-30","duels":756,"players":191,"summon":{"Asura Priest":{"set":0.04,"n":98,"players":23},"Blackwing - Shura the Blue Flame":{"set":0,"n":39,"players":11},"Blade Knight":{"set":0.03,"n":39,"players":22},"Breaker the Magical Warrior":{"set":0.01,"n":94,"players":53},"Cyber Jar":{"set":1,"n":32,"players":17},"Dekoichi the Battlechanted Locomotive":{"set":0.81,"n":89,"players":34},"Des Koala":{"set":0.87,"n":46,"players":15},"Gravekeeper's Spy":{"set":0.91,"n":98,"players":35},"Kycoo the Ghost Destroyer":{"set":0.06,"n":62,"players":38},"Magician of Faith":{"set":0.97,"n":87,"players":42},"Morphing Jar":{"set":0.94,"n":36,"players":24},"Night Assailant":{"set":0.95,"n":40,"players":19},"Ryko, Lightsworn Hunter":{"set":1,"n":46,"players":23},"Spirit Reaper":{"set":0.83,"n":30,"players":21}},"respond":{"Bottomless Trap Hole@after-summon":{"use":0.81,"n":53,"players":28},"Thousand-Eyes Restrict@after-summon":{"use":0.93,"n":46,"players":23}}};
+const LEARNED = {"updated":"2026-12-01","duels":2355,"players":413,"summon":{"Airknight Parshath":{"set":0.05,"n":37,"players":25},"Armageddon Knight":{"set":0,"n":45,"players":13},"Asura Priest":{"set":0.07,"n":234,"players":53},"Berserk Gorilla":{"set":0,"n":40,"players":20},"Big Shield Gardna":{"set":1,"n":52,"players":26},"Blackwing - Blizzard the Far North":{"set":0.01,"n":71,"players":28},"Blackwing - Kalut the Moon Shadow":{"set":0,"n":32,"players":18},"Blackwing - Shura the Blue Flame":{"set":0.01,"n":79,"players":27},"Blackwing - Sirocco the Dawn":{"set":0,"n":76,"players":33},"Blade Knight":{"set":0.02,"n":164,"players":56},"Breaker the Magical Warrior":{"set":0.01,"n":270,"players":122},"Caius the Shadow Monarch":{"set":0,"n":157,"players":56},"Card Trooper":{"set":0.06,"n":77,"players":38},"Celestia, Lightsworn Angel":{"set":0,"n":35,"players":17},"Cyber Jar":{"set":1,"n":80,"players":42},"D.D. Assailant":{"set":0.11,"n":35,"players":20},"Dark Grepher":{"set":0,"n":30,"players":11},"Dark Mimic LV1":{"set":0.98,"n":50,"players":29},"Debris Dragon":{"set":0.18,"n":105,"players":27},"Dekoichi the Battlechanted Locomotive":{"set":0.83,"n":240,"players":77},"Des Koala":{"set":0.93,"n":88,"players":31},"Elemental HERO Neos Alius":{"set":0.01,"n":91,"players":19},"Elemental HERO Stratos":{"set":0,"n":85,"players":30},"Exiled Force":{"set":0.05,"n":97,"players":53},"Gearfried the Iron Knight":{"set":0,"n":30,"players":11},"Gravekeeper's Descendant":{"set":0.02,"n":51,"players":14},"Gravekeeper's Spy":{"set":0.92,"n":264,"players":77},"Injection Fairy Lily":{"set":0.13,"n":38,"players":23},"Jain, Lightsworn Paladin":{"set":0,"n":46,"players":23},"Jinzo":{"set":0,"n":66,"players":32},"Junk Synchron":{"set":0.04,"n":81,"players":28},"Koa'ki Meiru Drago":{"set":0.18,"n":38,"players":15},"Kycoo the Ghost Destroyer":{"set":0.03,"n":217,"players":82},"Lumina, Lightsworn Summoner":{"set":0,"n":39,"players":17},"Lyla, Lightsworn Sorceress":{"set":0,"n":55,"players":23},"Machina Gearframe":{"set":0.02,"n":41,"players":13},"Magical Merchant":{"set":0.97,"n":59,"players":25},"Magician of Faith":{"set":0.97,"n":255,"players":89},"Man-Eater Bug":{"set":0.98,"n":40,"players":10},"Mobius the Frost Monarch":{"set":0,"n":50,"players":20},"Morphing Jar":{"set":0.98,"n":113,"players":56},"Mystic Swordsman LV2":{"set":0.1,"n":71,"players":27},"Night Assailant":{"set":0.97,"n":109,"players":45},"Ninja Grandmaster Sasuke":{"set":0.02,"n":44,"players":28},"Raiza the Storm Monarch":{"set":0,"n":55,"players":22},"Ryko, Lightsworn Hunter":{"set":1,"n":173,"players":55},"Skilled Dark Magician":{"set":0.03,"n":68,"players":33},"Stealth Bird":{"set":0.94,"n":50,"players":21},"Super-Nimble Mega Hamster":{"set":0.98,"n":51,"players":33},"Swap Frog":{"set":0.14,"n":83,"players":23},"Thunder Dragon":{"set":0.02,"n":48,"players":30},"Treeborn Frog":{"set":0.8,"n":46,"players":21},"Tribe-Infecting Virus":{"set":0.03,"n":92,"players":48},"X-Saber Airbellum":{"set":0.02,"n":47,"players":10},"Zaborg the Thunder Monarch":{"set":0,"n":41,"players":19}},"respond":{"Bottomless Trap Hole@after-summon":{"use":0.8,"n":137,"players":65},"Card Trooper@after-summon":{"use":0.91,"n":92,"players":37},"Cyber-Stein@after-summon":{"use":0.84,"n":32,"players":19},"Injection Fairy Lily@phase":{"use":0.8,"n":60,"players":23},"Lonefire Blossom@after-summon":{"use":0.86,"n":72,"players":15},"Lumina, Lightsworn Summoner@after-summon":{"use":0.86,"n":37,"players":14},"Red-Eyes Darkness Metal Dragon@after-summon":{"use":0.8,"n":106,"players":22},"Rescue Cat@after-summon":{"use":0.98,"n":42,"players":13},"Thousand-Eyes Restrict@after-summon":{"use":0.88,"n":101,"players":50}}};
 // LEARNED:END
-const LEARN_W = 400, LEARN_HARD = 0.9;
+const LEARN_W = 400, LEARN_HARD = 0.9, LEARN_FACEUP = 0.1;
 function windowKind(t) { t = t || ''; return /attacking/.test(t) ? 'attack' : /Negate it\?/.test(t) ? 'negate-summon' : /summon/i.test(t) ? 'after-summon' : /was activated/.test(t) ? 'activation' : 'phase'; }
 AI.windowKind = windowKind; AI.learned = () => LEARNED;
 function learnedSet(n) { const x = LEARNED.summon[n]; return x ? x.set : -1; }
+/* Timing principles (2026-12-01, from the player sweep's biggest gaps between players and the computer; Zack: "fix all of these at
+ the root"). The lookahead stops at my next free action, so it can't see what waiting buys; these say it directly. Each is small
+ next to a real gain, so it decides close calls and order, never a clearly better play.
+ - Options first: with the Normal Summon still open, draws, searches, revivals and steals go before it (players use Graceful Charity,
+   Premature Burial and Snatch Steal before summoning; the computer summoned first 64 to 74% of the time). What you draw or take
+   can change which monster you summon, or give you a Tribute.
+ - Revive late: on their turn, a revival Trap (Call of the Haunted) waits for their End Phase or an attack, so the monster dodges
+   their Main Phase removal and can still block (players flip it at a phase start 7% of the time, the computer 58%).
+ - Disrupt early: a hand-disruption Trap (Trap Dustshoot) goes off at the first chance on their turn, while their hand is biggest
+   (players 66%, the computer 8%; the hidden hand made it look like a blank). */
+const OPTION_ROLES = ['draw', 'searcher', 'revival', 'steal', 'recruiter'];
+/* A Set revival Trap of mine is worth what it can bring back, whenever I choose (Call of the Haunted with Jinzo in the Graveyard is
+ a Jinzo on call), not just a card: otherwise holding it looked like losing that monster, and it fired at the first chance. */
+function setWorth(g, c, P) {
+  const v = cardValue(g, c), d = E().data(c) || {}; if (d.k !== 'trap' || !rolesOf(d.n).has('revival')) return v;
+  let best = 0; for (const m of P.gy) { const md = E().data(m) || {}; if (md.k !== 'spell' && md.k !== 'trap') best = Math.max(best, cardValue(g, m)); }
+  return Math.max(v, best * 0.8);
+}
+/* A summon effect with nothing to do (2026-12-01, a player's report: the computer Normal Summoned Debris Dragon with no monster in its
+ Graveyard to bring back, and ended its turn): a monster that is mostly its "When this card is Normal Summoned" effect is worth that
+ effect in the hand, so summoning it when the effect can't be used costs most of its worth. Seen by playing the summon on a copy. */
+const SUMMON_FX = /(^|[①-⑳]\s*)When this card is Normal Summoned/i, SUMMON_FX_COST = 700;
+function wastedSummon(g, me, u) {
+  const c = findCard(g, u); if (!c) return false; const d = E().data(c) || {}; if (!SUMMON_FX.test(cardText(d))) return false;
+  let h; try { h = play(g, me, [['ns:' + u]]); } catch (e) { return false; }
+  const nm = E().name(c), used = h.prompt && h.prompt.opts && h.prompt.opts.some(o => o.u === u && o.kind === 'act') || h.prompt && h.prompt.type === 'yesno' && h.prompt.text.includes(nm) || h.log.slice(g.log.length).some(l => l.includes(`activated ${nm}'s effect`));
+  drop(h); return !used;
+}
+/* Super Rejuvenation draws in the End Phase one card per Dragon discarded or Tributed this turn (2026-12-01, a player's report: the
+ computer activated it with no Dragon discarded). The engine counts them (E.dragonsOut); with none, it isn't activated, and with some,
+ each coming draw is worth a card, since the lookahead stops before the End Phase. */
+const dragonDraws = (g, me) => E().dragonsOut ? E().dragonsOut(g, me) : null;
+function principleBias(g, me, k) {
+  const pr = g.prompt, [a, b] = k[0].split(':');
+  // with a Set open it costs more: a face-up 1000 ATK monster with nothing to do is only a target, a Set one is a wall
+  if (a === 'ns' && pr.type === 'idle' && wastedSummon(g, me, +b)) return -SUMMON_FX_COST * (pr.opts.some(o => o.kind === 'set' && o.u === +b) ? 2 : 1);
+  if (a !== 'a') return 0;
+  { const c = findCard(g, +b); if (c && E().name(c) === 'Super Rejuvenation') { const n = dragonDraws(g, me); if (n) return 700 * n; } }
+  const c = findCard(g, +b); if (!c) return 0; const d = E().data(c) || {}, R = rolesOf(d.n);
+  if (pr.type === 'idle' && g.tp === me && d.k === 'spell' && pr.opts.some(o => o.kind === 'ns' || o.kind === 'set') && OPTION_ROLES.some(r => R.has(r))) return R.has('draw') ? 600 : 200; // a draw shows new cards before the summon is chosen
+  // a draw Spell on my own turn is played, summon or not (2026-12-01: with only Trade-In and a Blue-Eyes it can't summon, Intermediate ended
+  // its turn): the drawn cards are imagined in the lookahead and score low and unsteady, so the draw gets its card's worth here
+  if (pr.type === 'idle' && g.tp === me && (g.phase === 'main1' || g.phase === 'main2') && d.k === 'spell' && R.has('draw')) return 600;
+  if (pr.type === 'respond' && g.tp !== me && d.k === 'trap') {
+    const w = windowKind(pr.text);
+    if (R.has('hand_disruption')) return 400;
+  }
+  return 0;
+}
 function learnedBias(g, me, k) {
   const pr = g.prompt, [a, b] = k[0].split(':');
   const tilt = s => LEARN_W * (2 * s - 1); // +W at 100%, 0 at 50%, -W at 0%
   if (pr.type === 'idle' && (a === 'set' || a === 'ns')) {
     const c = findCard(g, +b), s = c ? learnedSet(E().data(c).n) : -1; if (s < 0) return 0;
     if (!pr.opts.some(o => o.u === +b && o.kind === (a === 'set' ? 'ns' : 'set'))) return 0; // only when both were open
-    return a === 'set' ? tilt(s) : -tilt(s);
+    // only the less popular of the two loses ground (2026-12-01): a bonus on the popular one also lifted it over every other play
+    // (a face-up Breaker went ahead of Graceful Charity, against the draw-first principle)
+    return Math.min(0, a === 'set' ? tilt(s) : -tilt(s));
   }
   if (pr.type === 'respond' && a === 'a') {
     const c = findCard(g, +b), x = c && LEARNED.respond[E().data(c).n + '@' + windowKind(pr.text)];
@@ -443,7 +594,7 @@ function attackBias(g, me, keys, careful, trapModel) {
   const [, au, tu] = k.split(':'); const a = findCard(g, +au); if (!a) return 0;
   const sets = g.p[1 - me].st.filter(c => c && c.pos === 'set').length;
   let b = 0;
-  if (sets && !trapModel) b -= E().atk(g, a) * 0.04 * sets * careful; // not when the guesses at their Set cards already price it in (2026-11-27)
+  if (sets && !trapModel && !trapLock(g, me)) b -= E().atk(g, a) * 0.04 * sets * careful; // not when the guesses at their Set cards already price it in (2026-11-27)
   if (tu !== 'd') { const t = findCard(g, +tu); if (t && t.pos === 'set' && !known(t)) b -= 60 + 90 * careful; }
   return b;
 }
@@ -495,7 +646,14 @@ function scoreAll(g, me, L, cands) {
     }
   }
   DEADLINE = Infinity;
-  for (const s of scored) s.v += learnedBias(g, me, s.k); // what players do in this kind of spot (LEARNED)
+  for (const s of scored) s.v += learnedBias(g, me, s.k) + principleBias(g, me, s.k); // what players do in this kind of spot (LEARNED), and timing principles
+  // revive late (principleBias): on their turn before the End Phase and outside an attack, the same revive is still on offer later, so
+  // reviving now never scores above waiting (the lookahead can't see that later window, so passing looked like giving the monster up)
+  if (pr.type === 'respond' && g.tp !== me && g.phase !== 'end' && windowKind(pr.text) !== 'attack') {
+    const ps = scored.find(s => s.k[0] === 'pass');
+    if (ps) for (const s of scored) { const [a, b] = s.k[0].split(':'); if (a !== 'a') continue; const c = findCard(g, +b), d = c && E().data(c);
+      if (d && d.k === 'trap' && rolesOf(d.n).has('revival') && c.zone === 'st') s.v = Math.min(s.v, ps.v - 300); }
+  }
   return scored;
 }
 /* Must-do plays (2026-11-30, Zack: "make sure the cpu is using anything that can stop a lethal attack... that is also a
@@ -506,45 +664,90 @@ function scoreAll(g, me, L, cands) {
      doesn't lose (the best-scored one when there are several). Passing is played forward with my later windows passed.
      Checked only when their monsters plus a burn margin (MUST_BURN) could reach my LP, to keep it fast.
   2. Take the win: in my Battle Phase with lethal in direct attacks, attack, biggest first (sanity; was Advanced and up only).
+  3. Chain it or lose it (2026-11-30, a player's report R-1015: Gladiator Beast Gyzarus's effect targeted the computer's Set
+     Bottomless Trap Hole, which could answer Gyzarus right then, and Intermediate passed and lost it): when passing a
+     response window would take one of my Set Spells or Traps off the field unused, and it can be activated now, activate it,
+     unless that scores worse than losing it.
  A new rule joins this list only when it's something every player does every time, with a guard in build/test_root.js. */
 const MUST_BURN = 2500;
 function losesAfter(g, me, k) {
-  try { const h = play(g, me, [k]); rollout(h, me, true); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
+  try { const h = play(g, me, [k]); rollout(h, me, true); drop(h); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
 }
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
   if (pr.type === 'respond' || pr.type === 'yesno') {
     const no = pr.type === 'respond' ? 'pass' : 'n'; if (!cands.some(k => k[0] !== no)) return null;
     const threat = g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) + MUST_BURN;
-    if (g.p[me].lp > threat || !losesAfter(g, me, [no])) return null;
-    const outs = cands.filter(k => k[0] !== no && !losesAfter(g, me, k));
-    if (outs.length <= 1) return outs[0] || null;
-    const sc = scoreAll(g, me, { ...L, budget: 300 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
+    if (g.p[me].lp <= threat && losesAfter(g, me, [no])) {
+      const outs = cands.filter(k => k[0] !== no && !losesAfter(g, me, k));
+      if (outs.length <= 1) return outs[0] || null;
+      const sc = scoreAll(g, me, { ...L, budget: 300 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
+    }
+    if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) return c; }
   }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) return s; }
   return null;
 }
+function chainOrLose(g, me, cands, L) {
+  const mineSet = cands.filter(k => k[0].startsWith('a:')).map(k => ({ k, c: findCard(g, +k[0].split(':')[1]) }))
+    .filter(x => x.c && x.c.zone === 'st' && x.c.pos === 'set' && x.c.ctrl === me);
+  if (!mineSet.length) return null;
+  let h; try { h = play(g, me, [['pass']]); rollout(h, me, true); } catch (e) { return null; }
+  const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set'); });
+  if (!doomed.length) return null;
+  const sc = scoreAll(g, me, { ...L, budget: 300 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
+  return sc[0].k[0] === 'pass' ? null : sc[0].k;
+}
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
+/* One decision path (2026-11-30, Zack: the Hint has to keep up as the computer gets smarter). prepare() and finish() are shared by
+ AI.decide (the computer's own move, with its level's slips and noise in between) and AI.best (the strongest move with none: the
+ Hint, the review). Every must-do play, candidate rule and last check lives in them, so a new rule reaches the computer and the
+ Hint at once. Keep new rules out of decide's middle part, which holds only the deliberate mistakes. */
+function prepare(g, me, L) {
+  setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me); noteLive(g, me);
+  const pr = g.prompt, cands = candidates(g, pr);
+  if (cands.length === 1) return { cands, fixed: cands[0] };
+  const must = mustDo(g, me, cands, L); if (must) return { cands, fixed: must, must: true }; // every level, before any slip (Must-do plays)
+  if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
+  return { cands, fixed: null };
+}
+function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); return best || defaultAnswer(g, g.prompt); }
+/* A throw-away attack (a player's report, 2026-11-30: Kycoo, 1800 ATK, attacked a face-up 1900 ATK Airknight Parshath at Advanced): attacking
+ a face-up monster that wins the battle, with an attacker that gains nothing by being destroyed (not a floater or battle recruiter), is
+ never a slip or a judgment wobble: no player makes it. It stays possible when the lookahead itself picks it. */
+function throwAway(g, me, k) {
+  if (!k || !/^atk:/.test(k[0])) return false; const o = (g.prompt.opts || []).find(x => x.key === k[0]); if (!o || o.t == null) return false;
+  const a = findCard(g, o.u), t = findCard(g, o.t); if (!a || !t || t.pos === 'set') return false;
+  const r = rolesOf(E().data(a).n); if (r.has('floater') || r.has('battle_recruiter')) return false;
+  return t.pos === 'atk' ? E().atk(g, t) > E().atk(g, a) : E().def(g, t) > E().atk(g, a);
+}
 AI.decide = function (g, me, level = 'intermediate') {
-  const L = levelOf(level);
-  setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me);
-  const pr = g.prompt;
-  const cands = candidates(g, pr);
-  if (cands.length === 1) return cands[0];
-  const must = mustDo(g, me, cands, L); if (must) return must; // every level, before any slip (Must-do plays)
-  // a plain mistake
+  const L = levelOf(level), pr = g.prompt;
+  const prep = prepare(g, me, L); if (prep.fixed) return prep.fixed;
+  const cands = prep.cands.filter(k => !throwAway(g, me, k)); if (!cands.length) cands.push(...prep.cands);
+  // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
     if (pr.type === 'respond' && Math.random() < 0.6) return ['pass'];
     if (pr.type === 'idle') { const act = cands.filter(k => !['end', 'endbp'].includes(k[0])); if (act.length && Math.random() < 0.7) return act[Math.floor(Math.random() * act.length)]; }
     return cands[Math.floor(Math.random() * cands.length)];
   }
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) return ['pass']; // didn't see the response
-  if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return defaultAnswer(g, pr);
   const scored = scoreAll(g, me, L, cands);
   let best = null, bestV = -Infinity;
   for (const s of scored) { const v = s.v + (s.v > 5e6 ? 0 : (Math.random() - 0.5) * L.noise); if (v > bestV) { bestV = v; best = s.k; } } // no wobble between won lines (it chained Solemn to its own Brain Control on the way to a win)
-  if (L.sanity) best = sanity(g, me, best);
-  return best || defaultAnswer(g, pr);
+  return finish(g, me, L, best);
+};
+/* The strongest move at a level with no slips or noise, for the Hint and the post-match review (play/js/worker.js):
+ { keys, scores: [{k, v}] best first, must }. keys is what decide would play without its mistakes (must-do plays, candidate
+ rules and the last check included); scores rank every candidate for explaining it (null when there was only one). */
+AI.best = function (g, me, level = 'tournament') {
+  const L = levelOf(level);
+  const { cands, fixed, must } = prepare(g, me, L);
+  if (cands.length === 1) return { keys: cands[0], scores: null, must: false };
+  const sc = scoreAll(g, me, L, cands).map(s => ({ k: s.k, v: s.v })).sort((a, b) => b.v - a.v);
+  const keys = fixed || finish(g, me, L, sc[0] ? sc[0].k : null);
+  const i = sc.findIndex(s => s.k.join() === keys.join()); if (i > 0) sc.unshift(sc.splice(i, 1)[0]); // the chosen move first
+  return { keys, scores: sc, must: !!must };
 };
 /* A last check on the pick (2026-11-27, Advanced and Tournament): with lethal on board in the Battle Phase (direct
  attacks whose ATK adds up to their LP), it swings, biggest first, whatever the lookahead made of it. */
@@ -558,9 +761,15 @@ function sanity(g, me, pick) {
 /* For the game's post-match review (Learn Retro Play): every legal answer to the current prompt scored the way the
  given level scores them (no slips, no noise), and the position a line leads to, for explaining the difference.
  Keep these two signatures: play/js/worker.js uses them. */
+// score just these answers again (the post-match review re-checks a mistake before calling it one, 2026-12-01)
+AI.rescore = function (g, me, level, list) { const L = levelOf(level); prepare(g, me, L); return scoreAll(g, me, L, list).map(s => ({ k: s.k, v: s.v })); };
 AI.scoreMoves = function (g, me, level = 'tournament') {
-  const L = levelOf(level); setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me);
-  const cands = candidates(g, g.prompt); const sc = scoreAll(g, me, L, cands);
+  // the same path as AI.best (2026-11-30): the move AI.best would hint always scores at least as high as every other, so the
+  // post-match review never calls a must-do play (stay alive, chain it or lose it, take the win) a mistake
+  const L = levelOf(level); const { cands, fixed } = prepare(g, me, L);
+  const sc = scoreAll(g, me, L, cands);
+  const top = sc.reduce((a, b) => (b.v > a.v ? b : a), sc[0]), pick = fixed || finish(g, me, L, top ? top.k : null);
+  for (const s of sc) if (pick && s.k.join() === pick.join() && s.v < top.v) s.v = top.v + 1;
   return cands.map(k => sc.find(s => s.k === k)).map(s => ({ k: s.k, v: s.v }));
 };
 AI.lineState = function (g, me, keys) { setupUnknown(); KNOWN = SEEN.get(g) || null; try { const h = play(g, me, [keys]); rollout(h, me); return h; } catch (e) { return null; } };

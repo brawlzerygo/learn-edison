@@ -4,7 +4,7 @@
  from before the 2026-11-27 fixes), so new Tournament can be measured against old Tournament. Seats and decks swap
  every game. Blunders are counted for every seat that plays at Tournament or Advanced, split by which AI made them.
  --log writes one text file per game with every decision of the audited seats (the options and the pick).
- Runs games in parallel worker processes (--jobs, default 4; keep it at 4 or less, the Mac runs hot).
+ Runs on the YGOPro engine (OLD_ENGINE=1 for the old one). Runs games in parallel worker processes (--jobs, default 4; keep it at 4 or less, the Mac runs hot).
  Detectors are hints, not verdicts: end_unused_ns and attack_into_bigger flag many good plays (holding Battle Fader or
  Treeborn Frog, declining a Tribute, Honest in hand), so read the logged positions; build/ai_replay.js rescores one. */
 const path = require('path'), fs = require('fs'), vm = require('vm');
@@ -115,8 +115,17 @@ function describe(E, g, me, keys) {
   return `T${g.turnNo} ${g.phase} p${me} ${pr.type} "${pr.text}" LP ${P.lp}/${O.lp}\n  me: ${b(P)} | ${st(P)} | hand ${P.hand.map(nm).join(', ')}\n  op: ${b(O)} | ${st(O)} | hand ${O.hand.length}\n  opts: ${pr.opts.map(o => o.key + '=' + lab(o)).join('; ')}\n  PICK ${keys.join(',')}`;
 }
 
-function runGames(idxs) {
-  const { E, AI, OLDAI, decks } = loadAll();
+// YGOPro, the engine players run since 1.84 (duel-simulator, 2026-12-01); OLD_ENGINE=1 keeps the old one for comparison
+async function loadYgo() {
+  const ctx = await (await import(path.join(root, 'play/engine-ygo/test.mjs'))).load(), E = ctx.EdisonEngine; let AI = ctx.EdisonAI, OLDAI = null;
+  if (OLD !== 'none') { const cur = ctx.EdisonAI; vm.runInContext(fs.readFileSync(process.env.AI_OLD || path.join(root, 'build/ai_old.js'), 'utf8'), ctx, { filename: 'ai_old.js' }); OLDAI = ctx.EdisonAI; ctx.EdisonAI = cur; AI = cur; }
+  const F = ctx.FORMATS[FMT]; E.init(F.cards, { format: FMT });
+  const tiers = FMT === 'goat' ? ['A', 'B'] : ['Best', 'Competitive'];
+  const decks = F.decks.filter(d => tiers.includes(d.tier)).map(d => ({ name: d.name, main: d.main.map(Number), extra: (d.extra || []).map(Number) }));
+  return { E, AI, OLDAI, decks };
+}
+async function runGames(idxs) {
+  const { E, AI, OLDAI, decks } = process.env.OLD_ENGINE ? loadAll() : await loadYgo();
   const res = [];
   for (const i of idxs) {
     const seatA = i % 2; // seat of player A this game
@@ -148,7 +157,7 @@ function runGames(idxs) {
 
 if (process.argv.includes('--worker')) {
   const idxs = JSON.parse(flag('--idx', '[]'));
-  process.send(runGames(idxs));
+  runGames(idxs).then(r => process.send(r));
 } else {
   if (LOGDIR) fs.mkdirSync(LOGDIR, { recursive: true });
   const all = [...Array(N).keys()]; const parts = [...Array(Math.min(JOBS, N))].map(() => []);

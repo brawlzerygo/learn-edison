@@ -801,3 +801,150 @@ html.mnav-open{overflow:hidden}
 @media(max-width:640px){.brand .fmtsw{margin-left:8px;padding-left:8px}.brand .bfmt{min-height:44px;padding:0 12px}.fmtmenu a{min-height:44px}}
 .cwatch{display:inline-block;margin-left:4px;font-weight:700;white-space:nowrap}
 .cvids .vgrid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));margin-top:4px}
+/* Buy a deck (2026-12-01): the list with a count per card, three build tiles, a summary that opens TCGplayer. Phones get a
+   bar along the bottom with the button. */
+.buy{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start;margin-top:14px}
+.buymain{display:grid;gap:16px;min-width:0}
+.buysum{position:sticky;top:84px;gap:12px;max-height:calc(100vh - 96px);overflow-y:auto}
+.buysum h2,.bhead h2{margin:0;font-size:20px}
+.bline{display:flex;justify-content:space-between;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.bgo{width:100%;min-height:52px;font-size:14px}
+.bstart{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.bstart>p{grid-column:1/-1}
+.bfield{display:grid;gap:6px;min-width:0}
+.bfield label{font:700 11.5px var(--label,Verdana);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bfield select,.bfield input{width:100%}
+.bsearch{position:relative}
+.bres2{position:absolute;left:0;right:0;top:100%;z-index:20;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 30px -18px rgba(0,0,0,.45);max-height:380px;overflow:auto}
+.bres2:empty{display:none}
+.bres2 button{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 10px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.bres2 button:first-child{border-top:0}
+.bres2 button:hover,.bres2 button:focus-visible{background:var(--accent-soft)}
+.bres2 img{width:30px;height:44px;object-fit:cover;border-radius:3px}
+.bres2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bres2 b{color:var(--accent);font-size:13px;white-space:nowrap}
+.bh{margin:4px 0 -6px;font-size:20px}
+.btiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.btier{position:relative;display:grid;gap:8px;align-content:start;text-align:left;padding:20px 14px 14px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;overflow:hidden}
+.btier::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(var(--c,#ff5b1f) 0 3px,transparent 3px 5px,var(--c2,#f59e0b) 5px 8px);opacity:.35}
+.btier.on{border-color:var(--c,#e8561c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c,#e8561c) 22%,transparent)}
+.btier.on::before{opacity:1}
+.btier .bn{font:700 12.5px var(--label,Verdana);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.btier.on .bn{color:var(--accent)}
+.btier ul{margin:0;padding-left:18px;font-size:14px;color:var(--muted);display:grid;gap:2px}
+.bfan{display:flex;height:84px}.bfan img:last-child{margin-right:0}
+.bfan img{width:58px;height:84px;object-fit:cover;border-radius:4px;margin-right:-16px;border:2px solid var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bhead h2 span{font-weight:400;color:var(--muted);font-size:16px;margin-left:6px}
+.bpanel h3{margin:8px 0 0;font:700 11.5px var(--label,Verdana);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.brow{display:grid;grid-template-columns:40px minmax(0,1fr) auto 36px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.bpanel h3+.brow{border-top:0}
+.bart{padding:0;border:0;background:none;cursor:pointer}
+.bart img{width:40px;height:58px;object-fit:cover;border-radius:4px;display:block}
+.bnm{min-width:0;display:grid;gap:2px}
+.bnm .linkish{text-align:left;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.bnm small{color:var(--muted);font-size:12.5px}
+.bstep{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;height:40px}
+.bstep button{width:38px;height:100%;border:0;background:var(--sec,#efe6d4);font:700 18px/1 sans-serif;color:var(--ink);cursor:pointer}
+.bstep span{min-width:30px;text-align:center;font-weight:700}
+.bx{width:36px;height:40px;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;border-radius:8px}
+.bx:hover{background:var(--sec,#efe6d4);color:var(--ink)}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline}
+.bnm .linkish{color:var(--ink);text-decoration:none}
+.buybar{display:none}
+@media(max-width:860px){
+  .buy{grid-template-columns:minmax(0,1fr)}
+  .buysum{position:static;max-height:none;overflow:visible}.buysum .bgo{display:none}
+  .bstart{grid-template-columns:minmax(0,1fr)}
+  .btiers{grid-template-columns:minmax(0,1fr)}
+  .btier{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;padding:18px 12px 12px}
+  .btier .bn{grid-column:2}.btier .bfan{grid-row:1/3;grid-column:1;height:72px;width:106px}.btier .bfan img{width:50px;height:72px;margin-right:-22px}.btier ul{grid-column:2}
+  .brow{grid-template-columns:40px minmax(0,1fr) 40px;grid-template-areas:'art nm x' 'art st x';row-gap:6px}
+  .brow .bart{grid-area:art;align-self:start}.brow .bnm{grid-area:nm}.brow .bstep{grid-area:st;justify-self:start}.brow .bx{grid-area:x;align-self:start}
+  .bstep{height:44px}.bstep button{width:44px}.bx{height:44px;width:40px}
+  .buybar{display:flex;position:sticky;bottom:0;z-index:30;align-items:center;gap:12px;margin:16px -12px -40px;padding:12px;background:#17120f;color:#f3ead9;border-radius:0 0 12px 12px}
+  .buybar>div{display:grid;line-height:1.2}.buybar small{color:#a89c8d}
+  .buybar .btn{margin-left:auto;min-height:50px}
+}
+.blead{margin:6px 0 0;max-width:720px;font-size:18px;line-height:1.5;color:var(--ink)}
+.btier .bp{display:grid;gap:0}
+.btier .bp b{font:700 26px/1.1 var(--display,inherit);color:var(--ink)}.btier .bp b+small{font-size:12px;color:var(--muted);margin-top:-2px}
+.btier .bp em{font-style:normal;font-weight:700;font-size:14px;color:var(--accent)}
+.btot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:8px}
+.btot span{font-weight:700}.btot b{font-size:26px}
+.bpr{font:700 14px var(--label,monospace);white-space:nowrap;text-align:right;min-width:64px}
+.brow{grid-template-columns:40px minmax(0,1fr) auto auto 36px}
+@media(max-width:860px){
+  .brow{grid-template-columns:40px minmax(0,1fr) auto 40px;grid-template-areas:'art nm nm x' 'art st pr x'}
+  .brow .bpr{grid-area:pr;align-self:center}
+  .btier .bp{grid-column:2}
+  .blead{font-size:16px}
+}
+@media(max-width:860px){.buybar .btn{white-space:nowrap;padding:0 14px;font-size:12.5px}.buybar>div{min-width:0}}
+.bpe{font-style:normal;font-size:14px;color:var(--muted);display:block;margin:2px 0}
+/* Build & buy deck picker (mock-up A, 2026-12-01): our own list, price in its own column, phones and desktops */
+.dpick{position:relative}
+.dpbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.dpbtn span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dpbtn span.ph{font-weight:400;color:var(--muted)}
+.dpbtn i{font-style:normal;color:var(--muted)}
+.dpbtn[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.dpop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 22px 44px -18px rgba(0,0,0,.45);max-height:min(460px,62vh);overflow-y:auto;overscroll-behavior:contain}
+.dgrp{position:sticky;top:0;z-index:1;padding:10px 14px 6px;font:700 11px var(--label,Verdana);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:var(--sec,#efe6d4)}
+.dopt{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:54px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.dgrp+.dopt{border-top:0}
+.dopt:hover,.dopt:focus-visible{background:var(--accent-soft)}
+.dopt.on{background:var(--accent-soft)}.dopt.on b{color:var(--accent)}
+.dopt img{width:36px;height:36px;border-radius:8px;object-fit:cover;object-position:50% 25%}
+.dopt b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpr{font:700 14px var(--label,monospace);text-align:right;white-space:nowrap}.dpr small{display:block;font-size:10px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+/* per-card print chip and menu */
+.bprint{justify-self:start;display:inline-flex;align-items:center;gap:4px;max-width:100%;margin-top:2px;padding:4px 9px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--muted);font:12.5px/1.3 var(--body,inherit);cursor:pointer;text-align:left}
+.bprint.set{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.bprint i{font-style:normal;font-size:10px}
+.pmenu{display:grid;max-height:60vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+.popt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 12px;min-height:52px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.popt:first-child{border-top:0}.popt:hover{background:var(--accent-soft)}.popt.on{background:var(--accent-soft)}
+.popt b{font-weight:600}.popt span{grid-column:1;font-size:13px;color:var(--muted)}.popt em{grid-row:1/3;grid-column:2;align-self:center;font:700 14px var(--label,monospace);font-style:normal}
+.bres2 span small{display:block;font:700 12px var(--label,monospace);color:var(--accent)}
+/* Art-only thumbnails (Zack, 2026-12-01): the card image scaled so its art box fills a square (art box 321x321 at 50,111 of 421x614) */
+.artcrop{position:relative;overflow:hidden;display:block;border-radius:8px;background:#2b221c;flex:none}
+.artcrop img{position:absolute;width:131.2%!important;height:auto!important;max-width:none;left:-15.6%;top:-34.6%;object-fit:fill;border-radius:0}
+.dopt .dart{width:36px;height:36px}
+/* Your deck rows, layout B */
+.buy .brow{grid-template-columns:44px minmax(0,1fr) 32px;grid-template-areas:'art nm x' 'art ctl ctl';gap:6px 12px;align-items:center}
+.buy .brow .bart{grid-area:art;width:44px;height:44px;padding:0;align-self:start;margin-top:2px}
+.buy .brow .bnm{grid-area:nm;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.buy .brow .bnm .linkish{flex:1;min-width:0}
+.buy .brow .bctl{grid-area:ctl;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.buy .brow .bx{grid-area:x;align-self:start}
+.buy .brow .bprd{display:none}
+.bprint{display:flex;align-items:center;gap:8px;width:100%;height:44px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:14px var(--body,inherit);text-align:left;cursor:pointer}
+.bprint span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bprint i{font-style:normal;font-size:11px;color:var(--muted)}
+.bprint.set{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.buy .bstep{height:44px}
+@media(min-width:861px){
+  .buy .brow{grid-template-columns:44px minmax(0,1fr) 380px 84px 32px;grid-template-areas:'art nm ctl pr x';gap:12px}
+  .buy .brow .bart{align-self:center;margin:0}
+  .buy .brow .bprm{display:none}.buy .brow .bprd{display:block;grid-area:pr}
+  .buy .brow .bx{align-self:center}
+  .buy .bstep{height:40px}.bprint{height:40px}
+}
+.buy .brow .bctl .bstep{grid-area:auto;justify-self:auto}.buy .brow .bctl .bprint{grid-area:auto}
+@media(max-width:860px){.buy .brow{grid-template-areas:'art nm x' 'ctl ctl ctl'}.buy .brow .bart{align-self:center;margin:0}.buy .brow .bnm{align-items:center}.buy .brow .bx{align-self:center}}
+
+/* Build & buy: the Side Deck as its own part of Your deck (2026-12-01) */
+.bsidehd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;padding-top:12px;border-top:2px solid var(--line)}
+.bsidehd h3{margin:0}
+.bsidehd+.brow{border-top:0}
+.bsda{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.bsdfan{display:flex}.bsdfan .artcrop{width:36px;height:36px;border-radius:8px;border:2px solid var(--surface);margin-left:-14px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bsdfan .artcrop:first-child{margin-left:0}
+.bsda b{display:block;font-size:15px}.bsda small{color:var(--muted);font-size:13px}
+.bsdadd{border:0;border-radius:999px;background:var(--accent,#c2410c);color:#fff;font:inherit;font-weight:700;padding:9px 16px;min-height:44px;white-space:nowrap;cursor:pointer}
+.bsdadd:hover{filter:brightness(1.08)}.bsdadd:focus-visible{outline:3px solid var(--accent,#c2410c);outline-offset:2px}
+.buysum .bopt{display:flex;justify-content:center;align-items:center;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;text-decoration:none}
+.bsteps{margin:0;padding-left:20px;font-size:13.5px;display:grid;gap:4px}
+.buysum .bgo,.buysum .bopt{justify-content:center;text-align:center}
+.bcap{margin:-4px 0 0;font-size:12.5px;color:var(--muted);text-align:center}
+.bcapo{margin:0;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-align:left;font-size:13px;color:var(--ink)}
+@media (max-width:860px){.buysum .bcapgo{display:none}}

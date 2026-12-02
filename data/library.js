@@ -10,8 +10,8 @@ window.EDISON_LIBRARY={
   },
   sections:[
     {title:'The Edison course on video',blurb:'The course lessons as videos. Watch along, then do the lessons and quizzes here.',videos:[
-      {id:'cZvV0nYQ3Ak',t:'How to Play Edison Format: The Best Way Back Into Yu-Gi-Oh!',ch:'lr',len:'13:41',step:'Step 0',lesson:'0.1',about:'The basics of Yu-Gi-Oh!, then what Edison format is.'},
-      {id:'b8W50hHzJVk',t:'Edison Format Explained: How Yu-Gi-Oh! Played in 2010',ch:'lr',len:'34:12',step:'101',lesson:'1',about:'Edison 101: how a match works, Synchros, the Extra Deck, the staples and the banlist.'}
+      // Taken down 2026-12-01 (Zack: the course videos are off YouTube for now). The two episodes were:
+      // cZvV0nYQ3Ak Step 0 (13:41) and b8W50hHzJVk 101 (34:12); see git history for their lines.
     ]}
   ],
   series:[]

@@ -49,20 +49,24 @@ if [ "$1" = "--site" ]; then
       cd hub; REPO=learn-retro; ONLY=index.html; DESC="Learn Retro Yu-Gi-Oh!: free courses for retro formats" ;;
     hub-staged) # Only what is already staged in hub/ (git add / update-index): a surgical change on top of what is live.
       cd hub; REPO=learn-retro; STAGED=1; DESC="Learn Retro Yu-Gi-Oh!: free courses for retro formats" ;;
-    site-preview) node build/prerender.mjs && python3 build/check_js.py && (cd goat && python3 build/check_js.py && node build/prerender.mjs) && node build/assemble.mjs --preview || { echo "The preview build failed. Not publishing."; exit 1; }
+    site-preview) [ -n "$PUSHONLY" ] || { node build/prerender.mjs && python3 build/check_js.py && (cd goat && python3 build/check_js.py && node build/prerender.mjs) && node build/assemble.mjs --preview; } || { echo "The preview build failed. Not publishing."; exit 1; }
       cd site-preview; REPO=learn-retro-preview; DESC="Preview of learnretro.com: the hub, /edison/ and /goat/ (not indexed)" ;;
     preview) node build/make-redirects.mjs || exit 1
       cd preview; REPO=learn-edison-preview; DESC="edison-preview.learnretro.com now redirects to preview.learnretro.com/edison/" ;;
     redirect) node build/make-redirects.mjs || exit 1
       cd redirect; REPO=learnedison-redirect; DESC="learnedison.com now redirects to learnretro.com/edison/" ;;
-    play-preview) node play/tools/build_site.mjs --preview || { echo "The game build failed. Not publishing."; exit 1; }
+    play-preview) [ -n "$PUSHONLY" ] || node play/tools/build_site.mjs --preview || { echo "The game build failed. Not publishing."; exit 1; }
       cd play-preview; REPO=learn-retro-play-preview; DESC="Preview of play.learnretro.com, the Learn Retro duel simulator (not indexed)" ;;
-    play) node play/tools/build_site.mjs --live || { echo "The game build failed. Not publishing."; exit 1; }
+    play) [ -n "$PUSHONLY" ] || node play/tools/build_site.mjs --live || { echo "The game build failed. Not publishing."; exit 1; }
       cd play-site; REPO=learn-retro-play; DESC="Learn Retro Play: duel the computer in Edison and Goat format Yu-Gi-Oh!" ;;
+    play-public) # The game's public source (AGPL-3.0, required once the YGOPro engine is live; Zack, 2026-11-30: "yes prep the repo").
+      # play/tools/export_public.mjs copies play/ minus mock-ups and checks it for player names and keys; the repo is created PUBLIC.
+      node play/tools/export_public.mjs || { echo "The public copy is not clean. Not publishing."; exit 1; }
+      cd play-public; REPO=learn-retro-play-code; DESC="Source code of Learn Retro Play (play.learnretro.com), AGPL-3.0. Card rules by YGOPro (edo9300, Project Ignis)"; NOPAGES=1 ;;
     play-source) cd play; REPO=learn-retro-play-source; DESC="Source of Learn Retro Play (play.learnretro.com): the duel game client, tools and mock-ups"; NOPAGES=1; PRIVATE=1 ;;
     goat) cd goat; python3 build/check_js.py || { echo "Fix the JavaScript errors above. Not publishing."; exit 1; }
       REPO=learn-goat; DESC="Source of the Goat format course at learnretro.com/goat/"; NOPAGES=1 ;;
-    *) echo "Unknown site: $2 (use hub, hub-home, hub-staged, site-preview, preview, redirect, goat, play-preview, play or play-source)"; exit 1 ;;
+    *) echo "Unknown site: $2 (use hub, hub-home, hub-staged, site-preview, preview, redirect, goat, play-preview, play, play-source or play-public)"; exit 1 ;;
   esac
   shift 2
   [ -d .git ] || git init -q -b main
@@ -110,9 +114,9 @@ esac
 # pages always match the app.
 # The hub: build the blog pages and sitemap from blog/posts/ (drafts stay unpublished).
 if [ "$REPO" = "learn-retro" ] && [ -z "$ONLY$STAGED" ]; then node tools/blog.mjs || { echo "The blog build failed. Not publishing."; exit 1; }; fi
-if [ "$REPO" = "learn-edison" ]; then node build/prerender.mjs && node build/make-redirects.mjs || { echo "The pre-render failed. Not publishing."; exit 1; }; fi
-if [ "$REPO" = "learn-edison" ]; then python3 build/check_js.py || { echo "Fix the JavaScript errors above. Not publishing."; exit 1; }; fi
-if [ -n "$STAGED" ]; then
+if [ "$REPO" = "learn-edison" ] && [ -z "$PUSHONLY" ]; then node build/prerender.mjs && node build/make-redirects.mjs || { echo "The pre-render failed. Not publishing."; exit 1; }; fi
+if [ "$REPO" = "learn-edison" ] && [ -z "$PUSHONLY" ]; then python3 build/check_js.py || { echo "Fix the JavaScript errors above. Not publishing."; exit 1; }; fi
+if [ -n "$STAGED$PUSHONLY" ]; then
   :
 elif [ -n "$ONLY" ]; then
   git diff --cached --quiet || { echo "Other changes are already staged here. Not publishing."; exit 1; }
@@ -120,7 +124,8 @@ elif [ -n "$ONLY" ]; then
 else
   git add -A
 fi
-git diff --cached --quiet || git commit -q -m "${1:-Update the site}"
+[ -n "$PUSHONLY" ] || git diff --cached --quiet || git commit -q -m "${1:-Update the site}"
+# PUSHONLY=1: no build, no new commit, only push what this repo already has (with REWRITE=1 after a history scrub, 2026-11-30).
 # REWRITE=1: a one-time force push after rewriting this repo's own history (Zack, 2026-11-24: scrubbing the Mac's
 # name from early commits). --force-with-lease refuses if GitHub has commits this copy hasn't seen. The brawlzerygo
 # checks above still apply.
@@ -144,6 +149,9 @@ if [ "$REPO" = "learn-edison" ]; then gh api -X PUT "repos/$OWNER/$REPO/pages" -
 # GitHub has issued the certificate (that can take up to a day after the DNS change; until then this step just waits).
 if [ -f CNAME ]; then
   domain=$(head -n 1 CNAME | tr -d '[:space:]')
+  # RECERT=1: GitHub never issued this domain's certificate (2026-12-01: preview-play.learnretro.com served the github.io one for a day).
+  # Removing the custom domain and setting it again makes GitHub start the certificate over.
+  if [ "$RECERT" = "1" ]; then gh api -X PUT "repos/$OWNER/$REPO/pages" -F cname=null >/dev/null 2>&1 && echo "Custom domain cleared, setting it again to restart the certificate."; sleep 5; RECERTED=1; fi
   current=$(gh api "repos/$OWNER/$REPO/pages" --jq '.cname // ""' 2>/dev/null || true)
   if [ "$current" != "$domain" ]; then
     gh api -X PUT "repos/$OWNER/$REPO/pages" -f "cname=$domain" >/dev/null && echo "Custom domain set: $domain"
@@ -153,6 +161,8 @@ if [ -f CNAME ]; then
   else
     echo "HTTPS for $domain isn't ready yet (GitHub is still issuing the certificate). Publish again later to turn it on."
   fi
+  # GitHub records the domain change as commits on the repo (Delete CNAME, Create CNAME): take them, so the next push isn't refused
+  if [ -n "$RECERTED" ]; then sleep 5; git fetch -q "$REMOTE" main && git merge -q --ff-only FETCH_HEAD && echo "Took GitHub's CNAME commits."; fi
   echo "Published. The live site updates in a minute or two: https://$domain/"
 else
   echo "Published. The live site updates in a minute or two: https://$OWNER.github.io/$REPO/"

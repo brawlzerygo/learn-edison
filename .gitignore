@@ -28,6 +28,7 @@ site-preview/
 play/
 play-preview/
 play-site/
+play-public/
 
 # Planning notes stay local (Zack, 2026-11-24: privacy pass)
 ideas.md
@@ -36,6 +37,7 @@ marketing/
 # Session hand-off notes (local)
 NOTE-*.md
 build/blog-release.log
+build/price-refresh.log
 
 # design language reference (internal)
 DESIGN_LANGUAGE.md

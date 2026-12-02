@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deck picker mock-ups</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="/data/cards.js"></script><script src="/data/decks.js"></script><script src="/data/prices.js"></script>
+<style>
+:root{--deck:#17120f;--panel:#221b16;--line:#4a3c31;--cream:#f3ead9;--or:#ff5b1f;--key:#e8561c;--amb:#f59e0b;--sheet:#fdf9f1;--ink:#221a14;--sm:#655a4c;--sl:#d9cdb8;--sec:#efe6d4}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--deck);font:16px/1.45 "Space Grotesk",Verdana,sans-serif;color:var(--ink)}
+.top{background:var(--deck);color:var(--cream);padding:14px 14px 12px;position:relative}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+.logo{padding-top:10px;font-weight:700;font-size:20px}.logo span{color:var(--or)}
+.sheet{margin:8px 6px 0;background:var(--sheet);border:1px solid var(--sl);border-radius:12px;padding:16px 14px 30px;min-height:1200px;position:relative}
+h1{font-size:30px;margin:0 0 4px}.lead{color:var(--sm);margin:0 0 14px;font-size:15px}
+.lab{font:700 11.5px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--sm);margin:0 0 6px}
+.field{display:flex;align-items:center;gap:10px;height:52px;border:2px solid var(--key);border-radius:10px;background:#fff;padding:0 12px;font-size:16px;box-shadow:0 0 0 3px rgba(232,86,28,.18)}
+.field .ph{color:var(--sm);flex:1}.field .chev{color:var(--sm)}
+.mono{font-family:"Space Mono",monospace}
+/* A: clean list */
+.pop{margin-top:6px;border:1px solid var(--sl);border-radius:12px;background:#fff;box-shadow:0 20px 40px -18px rgba(0,0,0,.45);overflow:hidden;max-height:700px;overflow-y:auto}
+.grp{font:700 11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--sm);padding:12px 14px 6px;background:var(--sec);position:sticky;top:0}
+.ar{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 14px;border-top:1px solid #f2ebdd;min-height:52px}
+.ar img{width:36px;height:36px;border-radius:8px;object-fit:cover;object-position:50% 25%}
+.ar b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar .pr{font:700 14px "Space Mono",monospace;color:var(--ink);text-align:right}.ar .pr small{display:block;font:400 10.5px "Space Mono",monospace;color:var(--sm);letter-spacing:.06em;text-transform:uppercase}
+.ar.sel{background:#fff3ea}.ar.sel b{color:#c2410c}
+/* B: sheet with tiles */
+.shade{position:absolute;inset:0;background:rgba(23,18,15,.55);border-radius:12px}
+.bs{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--sheet);border-radius:18px 18px 12px 12px;padding:10px 14px 16px;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+.grab{width:44px;height:5px;border-radius:9px;background:#cbbfa9;margin:0 auto 10px}
+.bs h2{margin:0 0 10px;font-size:20px;display:flex;justify-content:space-between;align-items:center}.bs h2 span{font:400 13px "Space Mono",monospace;color:var(--sm)}
+.tabs{display:flex;gap:6px;overflow:hidden;margin-bottom:12px}
+.tab{flex:none;padding:9px 12px;border-radius:7px;border:1px solid var(--sl);background:#fff;font:700 11.5px "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 3px 0 #cbbfa9}
+.tab.on{background:var(--ink);color:var(--cream);border-color:var(--ink);box-shadow:none;transform:translateY(2px)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tl{border:1px solid var(--sl);border-radius:10px;background:#fff;overflow:hidden;position:relative}
+.tl img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 22%}
+.tl div{padding:7px 9px 9px}.tl b{display:block;font-size:14.5px;line-height:1.2}.tl small{font:700 12px "Space Mono",monospace;color:#c2410c}
+.tl.sel{border:2px solid var(--key);box-shadow:0 0 0 3px rgba(232,86,28,.2)}
+.tl.sel::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:99px;background:var(--key);color:#fff;font-weight:700;display:grid;place-items:center;font-size:13px}
+/* C: search combobox */
+.cb{margin-top:6px;border:1px solid var(--sl);border-radius:12px;background:#fff;box-shadow:0 20px 40px -18px rgba(0,0,0,.45);overflow:hidden}
+.cs{display:flex;align-items:center;gap:8px;margin:10px;height:44px;border:1px solid var(--sl);border-radius:8px;padding:0 10px;color:var(--sm)}
+.chips{display:flex;gap:6px;padding:0 10px 10px;overflow:hidden}
+.chip{flex:none;padding:6px 10px;border-radius:99px;border:1px solid var(--sl);font-size:13px;font-weight:600}.chip.on{background:var(--ink);border-color:var(--ink);color:var(--cream)}
+.cr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 14px;border-top:1px solid #f2ebdd}
+.cr b{font-size:16px}.cr small{grid-column:1;color:var(--sm);font-size:13px}.cr .p{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font:700 15px "Space Mono",monospace}
+.cr .p small{display:block;font:400 10.5px "Space Mono",monospace;color:var(--sm);text-transform:uppercase;letter-spacing:.06em}
+.tier{display:inline-block;font:700 10px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:#fff1e6;color:#c2410c;margin-right:6px}
+.mine{background:#e7f4ec;color:#1f8a55}
+</style></head><body>
+<header class="top"><div class="logo">LEARN<span>RETRO</span></div></header>
+<main class="sheet" id="m"></main>
+<script>
+const DECK_FACE={"Blackwing":"Blackwing - Gale the Whirlwind","Vayu Turbo":"Blackwing - Vayu the Emblem of Honor","Hybrid":"Blackwing Armed Wing","Hero Frog":"Elemental HERO Absolute Zero","Junk Frog":"Junk Synchron","Diva Zombie":"Zombie Master","Diva Hero":"Elemental HERO Stratos","Diva Hero Beat":"Deep Sea Diva","Dragon Turbo":"Red-Eyes Darkness Metal Dragon","Lightsworn":"Judgment Dragon","Machina":"Machina Fortress","Amaryllis":"Phoenixian Cluster Amaryllis","Cat":"Rescue Cat","Dragon Aggro":"Red-Eyes Wyvern","Fairy":"Archlord Kristya","Fish OTK":"Superancient Deepsea King Coelacanth","Flamvell":"Flamvell Firedog","Gladiator Beast":"Gladiator Beast Gyzarus","Hero Beat":"Elemental HERO Neos Alius","Norleras":"Sky Scourge Norleras","Quickdraw Plant":"Quickdraw Synchron","Ancient Gear":"Ancient Gear Gadjiltron Dragon","Diva FLIP":"Deep Sea Diva","Gemini":"Gigaplant","Gravekeeper":"Gravekeeper's Spy","Hopeless Dragon":"Dark Horus","Kuraz":"Kuraz the Light Monarch","Machina Gadget":"Green Gadget","Machina Roid":"Armoroid","Quickdraw Volcanic":"Volcanic Shell","TeleDAD":"Dark Armed Dragon","Alien":"Cosmic Fortress Gol'gar","Anti-Meta":"Doomcaliber Knight","Assault Mode":"Stardust Dragon Assault Mode","Batteryman":"Batteryman AA","Black Salvo":"Black Salvo","Bushi":"The Immortal Bushi","Cloudian":"Cloudian - Altus","Codarus":"Codarus","Crystal Beast":"Crystal Beast Sapphire Pegasus","Dark Gaia":"Evil HERO Dark Gaia","Earthbound Immortal":"Earthbound Immortal Aslla piscu","Fortune Lady":"Fortune Lady Light","Insect":"Underground Arachnid","Koa'ki Meiru":"Koa'ki Meiru Maximus","Neo-Spacian":"Neo-Spacian Aqua Dolphin","Monster Mash":"The Dark Creator","Morphtronic":"Morphtronic Boarden","Ojama":"Ojama Yellow","Psychic":"Overdrive Teleporter","Relinquished":"Relinquished","Six Samurai":"Grandmaster of the Six Samurai","Spaceship":"Lord British Space Fighter","Uria":"Uria, Lord of Searing Flames","X-Saber":"XX-Saber Faultroll"};
+const TN={Best:'Top tier',Competitive:'Competitive',Rogue:'Rogue',Contender:'Contenders',Casual:'Casual'};
+const C=window.EDISON_CARDS, BY=new Map(C.map(c=>[c.id,c])), D=window.EDISON_DECKS, P=window.EDISON_PRICES.p;
+const price=d=>[...d.main,...d.extra].reduce((s,id)=>s+((P[id]||[])[0]||0),0);
+const money=n=>'$'+n.toFixed(2);
+const face=d=>{const f=DECK_FACE[d.name]&&[...d.main,...d.extra].find(i=>BY.get(i)&&BY.get(i).n===DECK_FACE[d.name]);return '/img/'+(f||d.main[0])+'.webp'};
+const v=new URLSearchParams(location.search).get('v')||'a';
+const mine={name:'My Black Rose build',main:D[0].main.slice(0,40),extra:D[0].extra,tier:'my'};
+const head=`<h1>Build &amp; buy</h1><p class="lead">Your deck, in your hands.</p><div class="lab">Start from a deck</div>`;
+let h='';
+if(v==='a'){
+  const row=(d,sel)=>`<div class="ar${sel?' sel':''}"><img src="${face(d)}" alt=""><b>${d.name}</b><span class="pr">${money(price(d))}<small>as low as</small></span></div>`;
+  h=head+`<div class="field"><span class="ph">Pick a deck…</span><span class="chev">▴</span></div><div class="pop">
+   <div class="grp">My decks</div>${row(mine)}
+   ${['Best','Competitive'].map(t=>`<div class="grp">${TN[t]}</div>${D.filter(d=>d.tier===t).map((d,i)=>row(d,t==='Best'&&i===0)).join('')}`).join('')}</div>`;
+}
+if(v==='b'){
+  h=head+`<div class="field"><span class="ph">Pick a deck…</span><span class="chev">▾</span></div><div class="shade"></div><div class="bs"><div class="grab"></div>
+   <h2>Pick a deck <span>55 decks</span></h2>
+   <div class="tabs"><span class="tab on">Top tier</span><span class="tab">Competitive</span><span class="tab">Rogue</span><span class="tab">My decks</span></div>
+   <div class="tiles">${D.filter(d=>d.tier==='Best').concat(D.filter(d=>d.tier==='Competitive')).slice(0,8).map((d,i)=>`<div class="tl${i===0?' sel':''}"><img src="${face(d)}" alt=""><div><b>${d.name}</b><small>from ${money(price(d))}</small></div></div>`).join('')}</div></div>`;
+}
+if(v==='c'){
+  const row=d=>`<div class="cr"><b>${d.name}</b><small><span class="tier${d.tier==='my'?' mine':''}">${d.tier==='my'?'My deck':TN[d.tier]}</span>${d.main.length} + ${d.extra.length} cards</small><span class="p">${money(price(d))}<small>as low as</small></span></div>`;
+  h=head+`<div class="field"><span class="ph">Pick a deck…</span><span class="chev">▴</span></div><div class="cb">
+   <div class="cs">⌕ <span>Search 55 decks</span></div>
+   <div class="chips"><span class="chip on">All</span><span class="chip">My decks</span><span class="chip">Top tier</span><span class="chip">Competitive</span><span class="chip">Rogue</span></div>
+   ${[mine].concat(D.slice(0,8)).map(row).join('')}</div>`;
+}
+document.getElementById('m').innerHTML=h;
+</script></body></html>

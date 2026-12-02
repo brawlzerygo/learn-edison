@@ -1,6 +1,7 @@
 [
  "banlist",
  "builder",
+ "buy",
  "cards",
  "course",
  "decks",
@@ -9,7 +10,6 @@
  "flashcards",
  "glossary",
  "lessons",
- "library",
  "opponents",
  "rules",
  "rulings",

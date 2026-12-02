@@ -1,0 +1,156 @@
+# TCGplayer Mass Entry set codes for Yu-Gi-Oh! (its "Show Set/Series Codes" list, read 2026-12-01). Name<TAB>code.
+# build/build_sets.py only asks for a set TCGplayer lists here, so a Collector list never has a line TCGplayer can't find
+# (one unknown line stops the whole Add to Cart).
+2-Player Starter Set	TPSS
+2002 Collectors Tin	BPT
+2003 Collectors Tin	BPT
+2004 Collectors Tin	CT1
+2005 Collectors Tin	CT2
+2006 Collectors Tin	CT03
+2007 Collectors Tin	CT04
+2008 Collectors Tin	CT05
+2009 Collectors Tin	CT06
+2009 Duelist Pack Collection Tin	DPCT
+2010 Collectors Tins	CT07
+Absolute Powerforce	ABPF
+Ancient Prophecy	ANPR
+Ancient Sanctuary	AST
+Crimson Crisis	CRMS
+Crossroads of Chaos	CSOC
+Cyberdark Impact	CDIP
+Cybernetic Revolution	CRV
+Dark Beginning 1	DB1
+Dark Beginning 2	DB2
+Dark Crisis	DCR
+Dark Legends	DLG1
+Dark Revelation Volume 1	DR1
+Dark Revelation Volume 2	DR2
+Dark Revelation Volume 3	DR3
+Dark Revelation Volume 4	DR04
+Duel Master's Guide	DMG
+Duel Terminal - Preview	DTP1
+Duel Terminal 1	DT01
+Duel Terminal 2	DT02
+Duel Terminal 3	DT03
+Duelist League Demo 2010	DLDI
+Duelist Pack 1: Jaden Yuki	DP1
+Duelist Pack 2: Chazz Princeton	DP2
+Duelist Pack 3: Jaden Yuki 2	DP03
+Duelist Pack 4: Zane Truesdale	DP04
+Duelist Pack 5: Aster Phoenix	DP05
+Duelist Pack 6: Jaden Yuki 3	DP06
+Duelist Pack 7: Jesse Anderson	DP07
+Duelist Pack 8: Yusei Fudo	DP08
+Duelist Pack 9: Yusei 2	DP09
+Duelist Pack Collection Tin	DPCT
+Elemental Energy	EEN
+Elemental Hero Collection 1	EHC1
+Elemental Hero Collection 2	EHC2
+Enemy of Justice	EOJ
+Eternal Duelist Soul	EDS
+Flaming Eternity	FET
+Force of the Breaker	FOTB
+Gladiator's Assault	GLAS
+Gold Series 2008	GLD1
+Gold Series 2009	GLD2
+GX Duel Academy GBA Promo	GX1
+GX Next Generation Blister Pack Promo	GXNG
+GX Spirit Caller Promo	GX03
+GX Tag Force 2 Promo	GX04
+GX Tag Force Promo	GX02
+GX Ultimate Beginner's Pack 1	UBP1
+Hobby League 1	HL1
+Hobby League 2	HL2
+Hobby League 3	HL03
+Hobby League 4	HL04
+Hobby League 5	HL05
+Invasion of Chaos	IOC
+Labyrinth of Nightmare	LON
+Legacy of Darkness	LOD
+Light of Destruction	LODT
+Magician's Force	MFC
+Master Collection Volume 1	MC1
+Master Collection Volume 2	MC2
+Metal Raiders	MRD
+Nintendo DS Nightmare of Troubadour	NTR
+Phantom Darkness	PTDN
+Pharaoh's Servant	PSV
+Pharaonic Guardian	PGD
+Power of Chaos: Joey the Passion	PCJ
+Power of Chaos: Yugi the Destiny	PCY
+Power of the Duelist	POTD
+Premium Pack 1	PP01
+Premium Pack 2	PP02
+PS2 Yugioh GX The Beginning of Destiny	GX05
+Raging Battle	RGBT
+Rise of Destiny	RDS
+Shadow of Infinity	SOI
+Shonen Jump Magazine Promos	SJMP
+Sneak Preview Series 1	SP1
+Soul of the Duelist	SOD
+Spell Ruler	SRL
+Stardust Accelerator Promos	WC09
+Stardust Overdrive	SOVR
+Starter Deck: Jaden Yuki	YSDJ
+Starter Deck: Joey	SDJ
+Starter Deck: Kaiba	SDK
+Starter Deck: Kaiba Evolution	SKE
+Starter Deck: Pegasus	SDP
+Starter Deck: Syrus Truesdale	YSDS
+Starter Deck: Yugi	SDY
+Starter Deck: Yugi Evolution	SYE
+Starter Deck: Duelist Toolbox	5DS3
+5D's 2008 Starter Deck	5DS1
+5D's Starter Deck 2009	5DS2
+Strike of Neos	STON
+Structure Deck: Blaze of Destruction	SD3
+Structure Deck: Dinosaur's Rage	SD09
+Structure Deck: Dragon's Roar	SD1
+Structure Deck: Fury from the Deep	SD4
+Structure Deck: Invincible Fortress	SD7
+Structure Deck: Lord of the Storm	SD8
+Structure Deck: Machina Mayhem	SDMM
+Structure Deck: Machine Re-Volt	SD10
+Structure Deck: Rise of the Dragon Lords	SDRL
+Structure Deck: Spellcaster's Judgment	SD6
+Structure Deck: Warrior's Triumph	SD5
+Structure Deck: Zombie Madness	SD2
+Structure Deck: Zombie World	SDZW
+Tactical Evolution	TAEV
+The Duelist Genesis	TDGS
+The Legend of Blue Eyes White Dragon	LOB
+The Lost Millennium	TLM
+The Shining Darkness	TSHD
+Tournament Pack 1	TP1
+Tournament Pack 2	TP2
+Tournament Pack 3	TP3
+Tournament Pack 4	TP4
+Tournament Pack 5	TP5
+Tournament Pack 6	TP6
+Tournament Pack 7	TP7
+Tournament Pack 8	TP8
+World Championship 2004: GBA Promo	WC4
+World Championship 2005: 7 Trials to Glory	WC5
+World Championship 2006: Ultimate Masters	WC6
+World Championship 2007	WC07
+World Championship 2008	WC08
+World Championship 2010 Card Pack	WCPP
+Yu-Gi-Oh! 5D's Tag Force Promotional Cards	TF05
+Yu-Gi-Oh! 5D's Wheelie Breakers Promotional Cards	WB01
+Yu-Gi-Oh! Movie Exclusive Pack	EP1
+Yu-Gi-Oh! The Movie Ani-Manga Promo	YMA
+Yu-Gi-Oh! Video Game Promotional Cards	VDP
+Yu-Gi-Oh! Value Boxes	VBX
+Collector's Boxes	SEALED
+Retro Pack	RP01
+Retro Pack 2	RP02
+Hidden Arsenal	HA01
+Hidden Arsenal 2	HA02
+Duelist Pack: Kaiba	DPKB
+Duelist Pack: Yugi	DPYG
+Structure Deck: Spellcaster's Command	SDSC
+Structure Deck: Warriors' Strike	SDWS
+Structure Deck: The Dark Emperor	SDDE
+Dark Legends Promo Card	DLG1
+McDonald's Promo	MP1
+McDonald's Promo Series 2	MDP2

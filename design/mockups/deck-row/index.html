@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deck row mock-ups</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="/data/cards.js"></script><script src="/data/decks.js"></script><script src="/data/prices.js"></script>
+<style>
+:root{--deck:#17120f;--cream:#f3ead9;--or:#ff5b1f;--key:#e8561c;--sheet:#fdf9f1;--ink:#221a14;--sm:#655a4c;--sl:#d9cdb8;--sec:#efe6d4;--acc:#c2410c;--soft:#fff1e6}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--deck);font:16px/1.45 "Space Grotesk",Verdana,sans-serif;color:var(--ink)}
+.top{background:var(--deck);color:var(--cream);padding:24px 16px 12px;position:relative;font-weight:700;font-size:20px}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}.top span{color:var(--or)}
+.sheet{max-width:820px;margin:8px auto 0;background:var(--sheet);border:1px solid var(--sl);border-radius:12px;padding:16px 14px 30px}
+h2{margin:0 0 4px;font-size:22px}h2 span{font-weight:400;color:var(--sm);font-size:16px;margin-left:6px}
+h3{margin:14px 0 4px;font:700 11.5px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--sm)}
+.picker{display:flex;align-items:center;gap:10px;height:48px;border:1px solid var(--sl);border-radius:10px;background:#fff;padding:0 12px;margin-bottom:16px}
+/* art-only thumbnail: the card image scaled so its art box fills the frame */
+.art{position:relative;overflow:hidden;border-radius:8px;flex:none;background:#2b221c}
+.art img{position:absolute;width:131.2%;left:-15.6%;top:-34.6%}
+.money{font:700 15px "Space Mono",monospace;white-space:nowrap}
+.step{display:inline-flex;align-items:center;border:1px solid var(--sl);border-radius:8px;overflow:hidden;height:40px;flex:none;background:#fff}
+.step b{width:38px;height:100%;display:grid;place-items:center;background:var(--sec);font-size:18px}.step span{min-width:28px;text-align:center;font-weight:700}
+.x{color:var(--sm);font-size:22px;width:28px;text-align:center;flex:none}
+/* A: name line, then one control bar: print | qty | price */
+.ra{display:grid;grid-template-columns:52px minmax(0,1fr) 28px;gap:6px 12px;padding:12px 0;border-top:1px solid var(--sec)}
+.ra .art{width:52px;height:52px;grid-row:1/3}
+.ra .nm{font-weight:700;line-height:1.25;align-self:center}
+.ra .bar{grid-column:2/4;display:flex;align-items:center;gap:8px}
+.chipA{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1px solid var(--sl);border-radius:8px;background:#fff;font-size:13.5px;overflow:hidden}
+.chipA span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.chipA i{font-style:normal;color:var(--sm);font-size:11px}
+.chipA.set{border-color:var(--acc);background:var(--soft);color:var(--acc)}
+.ra .money{min-width:64px;text-align:right}
+/* B: compact rows, two-line print button (set / rarity) */
+.rb{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--sec);align-items:center}
+.rb .art{width:44px;height:44px;grid-row:1/3}
+.rb .nm{font-weight:700;line-height:1.2;grid-column:2/4;display:flex;justify-content:space-between;gap:10px}.rb .nm .money{font-size:14px}
+.rb .ctl{grid-column:2/4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.chipB{display:grid;gap:0;padding:5px 30px 5px 10px;min-height:44px;border:1px solid var(--sl);border-radius:8px;background:#fff;position:relative;overflow:hidden}
+.chipB::after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--sm);font-size:12px}
+.chipB b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chipB small{font-size:12px;color:var(--sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chipB.set{border-color:var(--acc);background:var(--soft)}.chipB.set b{color:var(--acc)}
+/* C: card tiles, larger art, price badge */
+.rc{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:12px;margin:10px 0;border:1px solid var(--sl);border-radius:12px;background:#fff}
+.rc .art{width:72px;height:72px;border-radius:10px}
+.rc .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rc .hd b{line-height:1.25}.rc .hd .x{margin-top:-4px}
+.rc .ctl{display:flex;gap:8px;align-items:center;margin-top:8px}
+.chipC{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;height:40px;padding:0 10px;border-radius:8px;background:var(--sec);font-size:13px;font-weight:600}
+.chipC span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chipC.set{background:var(--soft);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.rc .money{display:block;margin-top:2px;color:var(--acc);font-size:14px}
+@media(min-width:700px){
+  .ra{grid-template-columns:52px minmax(0,1fr) 380px 28px;align-items:center}.ra .art{grid-row:auto}.ra .bar{grid-column:auto}.ra .x{grid-column:4;grid-row:1}
+  .rb{grid-template-columns:44px minmax(0,1fr) 400px;gap:12px}.rb .ctl{grid-template-columns:200px 120px 80px!important}.rb .art{grid-row:auto}.rb .nm{grid-column:2}.rb .nm .money{display:none}.rb .ctl{grid-column:3}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+}
+</style></head><body>
+<header class="top">LEARN<span>RETRO</span></header>
+<main class="sheet" id="m"></main>
+<script>
+const C=window.EDISON_CARDS,BY=new Map(C.map(c=>[c.id,c])),P=window.EDISON_PRICES.p;
+const d=window.EDISON_DECKS.find(x=>x.name==='Blackwing');
+const cnt=new Map;[...d.main,...d.extra].forEach(i=>cnt.set(i,(cnt.get(i)||0)+1));
+const rows=[...cnt].slice(0,6).concat([[73580471,1]]).map(([id,n])=>({r:BY.get(id),n,p:(P[id]||[0,0])[1]*n}));
+const money=v=>'$'+v.toFixed(2);
+const art=(r,cls='')=>`<span class="art ${cls}"><img src="/img/${r.id}.webp" alt=""></span>`;
+const step=n=>`<span class="step"><b>−</b><span>${n}</span><b>+</b></span>`;
+const pick=(r,i)=>r.id===73580471?{set:true,a:'Crossroads of Chaos',b:'Ghost Rare · CSOC'}:{set:false,a:'Best price',b:'Any print'};
+const v=new URLSearchParams(location.search).get('v')||'a';
+let h=`<div class="picker"><span class="art" style="width:32px;height:32px;border-radius:7px"><img src="/img/2009101.webp" alt=""></span><b style="flex:1">Blackwing</b><span class="money" style="font-size:13px">$75.45</span></div><h2>Your deck <span>55 cards</span></h2><h3>Monsters (19)</h3>`;
+if(v==='a')h+=rows.map(({r,n,p},i)=>{const k=pick(r,i);return `<div class="ra">${art(r)}<span class="nm">${r.n}</span><span class="x">×</span><div class="bar"><span class="chipA${k.set?' set':''}"><span>${k.set?'Ghost Rare · CSOC':'Any print'}</span><i>▾</i></span>${step(n)}<span class="money">${money(k.set?847:p)}</span></div></div>`}).join('');
+if(v==='b')h+=rows.map(({r,n,p},i)=>{const k=pick(r,i);return `<div class="rb">${art(r)}<div class="nm"><span>${r.n}</span><span class="money">${money(k.set?847:p)}</span></div><div class="ctl"><span class="chipB${k.set?' set':''}"><b>${k.a}</b><small>${k.b}</small></span>${step(n)}<span class="money pr" style="text-align:right">${money(k.set?847:p)}</span></div></div>`}).join('');
+if(v==='c')h+=`<div class="grid">`+rows.map(({r,n,p},i)=>{const k=pick(r,i);return `<div class="rc">${art(r)}<div><div class="hd"><div><b>${r.n}</b><span class="money">${money(k.set?847:p)}</span></div><span class="x">×</span></div><div class="ctl"><span class="chipC${k.set?' set':''}"><span>${k.set?'Ghost Rare · CSOC':'Any print'}</span>▾</span>${step(n)}</div></div></div>`}).join('')+`</div>`;
+document.getElementById('m').innerHTML=h;
+</script></body></html>
+<style>@media(max-width:699px){.rb .ctl{grid-template-columns:minmax(0,1fr) auto}.rb .ctl .pr{display:none}}</style>

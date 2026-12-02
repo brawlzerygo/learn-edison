@@ -35,6 +35,7 @@
     });
     var app = document.getElementById('app');
     if (app) { lessonKeys(); new MutationObserver(lessonKeys).observe(app, { childList: true, subtree: true }); }
+    hubHeader(); // the shared header's menus (hub, blog, privacy, roadmap)
     if (fmt !== 'hub') return;
     var head = document.querySelector('header .wrap'), hero = document.querySelector('.hero h1');
     if (head && hero) { // the older hub header (before 2026-11-30)
@@ -50,13 +51,13 @@
       eye.textContent = '◀◀ Rewind to classic Yu-Gi-Oh!';
       hero.parentNode.insertBefore(eye, hero);
     }
-    hubHeader();
   }
   // The hub header's menus (Formats, Community, and the phone menu): one open at a time; a second tap, a tap
   // elsewhere or Esc closes it. Also fills "New on the blog" from the blog's feed.
   function hubHeader() {
     var h = document.querySelector('header.lrhead');
-    if (!h) return;
+    if (!h || h.dataset.lrReady) return;
+    h.dataset.lrReady = '1';
     var btns = [].slice.call(h.querySelectorAll('.lrdd > button[aria-controls]'));
     function shut(except) {
       btns.forEach(function (b) {

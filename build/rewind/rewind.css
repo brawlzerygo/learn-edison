@@ -16,6 +16,9 @@ html[data-rw=edison][data-rw-home][data-theme], html[data-rw=goat][data-rw-home]
   --bg:#17120f; --surface:#221b16; --ink:#f3ead9; --muted:#bcb0a0; --line:#45372d; --sec:#2b221c; --accent:#ff7a3d; --accent-soft:#3a261a; color-scheme:dark;
 }
 html[data-rw=goat][data-rw-home][data-theme]{--accent:#5fc98a; --accent-soft:#16321f}
+/* Boxes the old theme paints near-white (the card text in the card pop-up) follow the dark home colors, so their
+   cream text stays readable (Zack, 2026-12-01: the card text was cream on white). */
+html:is([data-rw=edison],[data-rw=goat])[data-rw-home][data-theme] .ctext{background:var(--sec);border-color:var(--line);color:var(--ink)}
 
 /* Header: always the dark deck, with the stripes on top. Its own colors, so it looks the same on cream pages. */
 html:is([data-rw=edison],[data-rw=goat]) .top{--ink:#f3ead9; --muted:#bcb0a0; --line:#45372d; --surface:#221b16; --bg:#17120f;
@@ -27,7 +30,7 @@ html:is([data-rw=edison],[data-rw=goat]) .top .top-in{min-height:68px}
 html:is([data-rw=edison],[data-rw=goat]) .top .brand{color:#f3ead9}
 html[data-rw] .brand .bhub{font-family:"Space Grotesk",Verdana,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.008em}
 html[data-rw] .brand .bhub em{color:#ff5b1f}
-html:is([data-rw=edison],[data-rw=goat]) .brand .blogo{content:url(/img/icon-t3-512.png)}
+html:is([data-rw=edison],[data-rw=goat]) .brand .blogo{content:url(/img/icon-t4-512.png)}
 html:is([data-rw=edison],[data-rw=goat]) .brand .bfmt{font-family:var(--label);text-transform:uppercase;letter-spacing:.08em;font-size:12px;border-radius:4px;border:1px solid var(--accent);background:transparent;gap:8px}
 html[data-rw] .brand .bfmt svg{width:13px;height:13px}
 html[data-rw] .brand .bfmt svg path{stroke-width:2.2}
@@ -265,16 +268,16 @@ html[data-rw] .brand :is(.bhub,a):hover,html[data-rw] .brand :is(.bhub,a):hover 
    length, so reading is as easy as before. */
 html[data-rw=blog] body{--bg:#17120f;--ink:#221a14;--muted:#655a4c;--line:#d9cdb8;--accent:#c2410c;--body:"Space Grotesk",Verdana,sans-serif;
   background:radial-gradient(900px 520px at 80% 0%,rgba(226,96,42,.16),transparent 70%),#17120f;color:#221a14;font-family:"Space Grotesk",Verdana,sans-serif}
-html[data-rw=blog] header{position:relative;border:0;background:#17120f;padding-top:14px}
-html[data-rw=blog] header::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
-html[data-rw=blog] header .brand{color:#f3ead9;font-family:"Space Grotesk",Verdana,sans-serif;text-transform:uppercase;letter-spacing:.008em}
-html[data-rw=blog] header .brand em{color:#ff5b1f}
-html[data-rw=blog] header nav{gap:8px}
-html[data-rw=blog] header nav a:not(.soc){display:inline-flex;align-items:center;min-height:40px;padding:0 13px;font:400 12.5px/1 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:#f3ead9;background:#221b16;border:1px solid #4a3c31;border-radius:4px;box-shadow:0 3px 0 #0b0807}
-html[data-rw=blog] header nav a:not(.soc):hover{border-color:#8a7560}
-html[data-rw=blog][data-rw-sec=blog] header nav a[href="/blog/"]{background:#f3ead9;border-color:#f3ead9;color:#17120f;transform:translateY(2px);box-shadow:0 1px 0 #0b0807}
-html[data-rw=blog] header nav .soc{color:#bcb0a0;--soc-bg:#17120f}
-html[data-rw=blog] header nav .soc:hover{color:#ff7a3d}
+html[data-rw=blog] header:not(.lrhead){position:relative;border:0;background:#17120f;padding-top:14px}
+html[data-rw=blog] header:not(.lrhead)::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+html[data-rw=blog] header:not(.lrhead) .brand{color:#f3ead9;font-family:"Space Grotesk",Verdana,sans-serif;text-transform:uppercase;letter-spacing:.008em}
+html[data-rw=blog] header:not(.lrhead) .brand em{color:#ff5b1f}
+html[data-rw=blog] header:not(.lrhead) nav{gap:8px}
+html[data-rw=blog] header:not(.lrhead) nav a:not(.soc){display:inline-flex;align-items:center;min-height:40px;padding:0 13px;font:400 12.5px/1 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:#f3ead9;background:#221b16;border:1px solid #4a3c31;border-radius:4px;box-shadow:0 3px 0 #0b0807}
+html[data-rw=blog] header:not(.lrhead) nav a:not(.soc):hover{border-color:#8a7560}
+html[data-rw=blog][data-rw-sec=blog] header:not(.lrhead) nav a[href="/blog/"]{background:#f3ead9;border-color:#f3ead9;color:#17120f;transform:translateY(2px);box-shadow:0 1px 0 #0b0807}
+html[data-rw=blog] header:not(.lrhead) nav .soc{color:#bcb0a0;--soc-bg:#17120f}
+html[data-rw=blog] header:not(.lrhead) nav .soc:hover{color:#ff7a3d}
 html[data-rw=blog] main{padding:28px 16px 56px}
 html[data-rw=blog] main>:is(.post,.bloghead){background:#fdf9f1;border:1px solid #d9cdb8;border-radius:12px;padding:28px 36px 36px;box-shadow:0 24px 48px -36px rgba(0,0,0,.6)}
 html[data-rw=blog] main>.bloghead{padding-bottom:22px;margin-bottom:18px}
@@ -306,13 +309,13 @@ html[data-rw=blog] footer{border-top:0;color:#a2968a;background:#120e0c}
 html[data-rw=blog] footer .socfoot .soc{color:#f3ead9;--soc-bg:#120e0c}
 html[data-rw=blog] footer a{color:#ff9a6a}
 @media (max-width:600px){
-  html[data-rw=blog] header .wrap{padding-top:6px;padding-bottom:8px}
-  html[data-rw=blog] header nav a:not(.soc){min-height:44px;padding:0 10px;font-size:11.5px}
+  html[data-rw=blog] header:not(.lrhead) .wrap{padding-top:6px;padding-bottom:8px}
+  html[data-rw=blog] header:not(.lrhead) nav a:not(.soc){min-height:44px;padding:0 10px;font-size:11.5px}
   html[data-rw=blog] main{padding:16px 8px 40px}
   html[data-rw=blog] main>:is(.post,.bloghead){padding:20px 16px 26px;border-radius:10px}
   html[data-rw=blog] .post{font-size:17px}
 }
-@media (max-width:420px){html[data-rw=blog] header .brand{font-size:17px}html[data-rw=blog] header .brand .blogo{width:28px;height:28px;margin-right:7px}}
+@media (max-width:420px){html[data-rw=blog] header:not(.lrhead) .brand{font-size:17px}html[data-rw=blog] header:not(.lrhead) .brand .blogo{width:28px;height:28px;margin-right:7px}}
 
 /* Logo mark sized and spaced to the wordmark like the banner (Zack, 2026-11-29, his latest Canva banner): the mark's ink is
    1.33x the height of the capitals, the gap before the L is half the capital height, and the mark is centred on the capitals.
@@ -322,10 +325,10 @@ html[data-rw] .brand .blogo{width:1.02em!important;height:1.02em!important;margi
 /* Blog and privacy on phones: the four header keys get their own full-width row under the logo, so none runs off the
    screen (2026-11-29 phone check: "Edison" was cut off). */
 @media (max-width:600px){
-  html[data-rw=blog] header .wrap{flex-wrap:wrap;row-gap:10px;padding-bottom:12px}
-  html[data-rw=blog] header nav{width:100%;gap:6px}
-  html[data-rw=blog] header nav a:not(.soc){flex:1 1 0;justify-content:center;padding:0 4px;font-size:12px;letter-spacing:.05em}
-  html[data-rw=blog] header nav a[href="/"]{display:inline-flex}
+  html[data-rw=blog] header:not(.lrhead) .wrap{flex-wrap:wrap;row-gap:10px;padding-bottom:12px}
+  html[data-rw=blog] header:not(.lrhead) nav{width:100%;gap:6px}
+  html[data-rw=blog] header:not(.lrhead) nav a:not(.soc){flex:1 1 0;justify-content:center;padding:0 4px;font-size:12px;letter-spacing:.05em}
+  html[data-rw=blog] header:not(.lrhead) nav a[href="/"]{display:inline-flex}
 }
 
 /* Announcement bar and cookie banner in the Rewind look (2026-11-29 audit: both still used the old Board index font,
@@ -390,55 +393,56 @@ html[data-rw] .lrfoot a:focus-visible,html[data-rw] .lrhead :is(a,button):focus-
   html[data-rw] .lrfoot p.lrf-links a{min-height:44px}
 }
 
-/* ============ Hub header (Zack, 2026-11-30: option A "Follow bar" plus a Community dropdown) ============
+/* ============ Shared header (Zack, 2026-11-30: option A "Follow bar" plus a Community dropdown; the same header on the
+   hub, the blog and privacy pages and the roadmap: "the main header needs to stay the same as hub though, same with the blog page") ============
    A slim Follow strip (every channel by name; icons on phones), the stripes, then the logo and the keys:
    Formats and Community open menus, Blog, and Play as the main orange key. On phones a menu key holds all of it. */
-html[data-rw=hub] header.lrhead{--lri-bg:#17120f;position:relative;z-index:50;padding:0;margin:0;text-align:left;background:#17120f;font-family:"Space Grotesk",Verdana,sans-serif}
-html[data-rw=hub] header.lrhead::before{display:none}
-html[data-rw=hub] .lrhead *{box-sizing:border-box}
-html[data-rw=hub] .lrhead .lrh-bar{background:#0e0a08;border-bottom:1px solid #2a211b;--lri-bg:#0e0a08}
-html[data-rw=hub] .lrhead .lrh-barin{display:flex;align-items:center;gap:2px;min-height:40px}
-html[data-rw=hub] .lrhead .lrh-t{font:700 10.5px/1 "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#f59e0b;margin-right:10px}
-html[data-rw=hub] .lrhead .lrh-barin > :is(a,.lrdc){display:inline-flex;align-items:center;gap:6px;padding:0 10px;min-height:40px;color:#a89c8d;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap}
-html[data-rw=hub] .lrhead .lrh-barin > a:hover{color:#f3ead9}
-html[data-rw=hub] .lrhead .lrh-sp{flex:1}
-html[data-rw=hub] .lrhead .lrh-barin > a.lrh-new{display:inline-block;min-height:0;max-width:420px;overflow:hidden;text-overflow:ellipsis;padding:0;font-size:12.5px;font-weight:400}
-html[data-rw=hub] .lrhead .lrh-new[hidden]{display:none}
-html[data-rw=hub] .lrhead .lrh-new b{color:#f3ead9;font-weight:500}
-html[data-rw=hub] .lrhead .lrh-mainin{display:flex;align-items:center;gap:12px;padding-top:16px;padding-bottom:18px}
-html[data-rw=hub] .lrhead .lrh-keys{display:flex;align-items:center;gap:10px;margin-left:auto}
-html[data-rw=hub] .lrhead .lrdd{position:relative}
-html[data-rw=hub] .lrhead .lrkey{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 15px;border-radius:7px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;font:700 12px/1 "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 4px 0 #0b0807;white-space:nowrap;cursor:pointer;text-decoration:none;transition:transform .08s,box-shadow .08s}
-html[data-rw=hub] .lrhead .lrkey:hover{border-color:#8a7560}
-html[data-rw=hub] .lrhead .lrkey:active,html[data-rw=hub] .lrhead .lrkey[aria-expanded=true]{transform:translateY(3px);box-shadow:0 1px 0 #0b0807}
-html[data-rw=hub] .lrhead .lrkey[aria-expanded=true]{border-color:#ff5b1f}
-html[data-rw=hub] .lrhead .lrkey-pri{background:#e8561c;border-color:#e8561c;color:#fff;box-shadow:0 4px 0 #7c2a08}
-html[data-rw=hub] .lrhead .lrkey-pri:hover{border-color:#ff7a3d}
-html[data-rw=hub] .lrhead .lrkey-pri:active{box-shadow:0 1px 0 #7c2a08}
-html[data-rw=hub] .lrhead .lrkey-icon{width:46px;padding:0;justify-content:center}
-html[data-rw=hub] .lrhead .lrchev{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .15s}
-html[data-rw=hub] .lrhead [aria-expanded=true] .lrchev{transform:rotate(225deg) translate(-2px,-1px)}
-html[data-rw=hub] .lrhead .lrmenu{position:absolute;right:0;top:calc(100% + 12px);width:340px;background:#221b16;border:1px solid #4a3c31;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.6);z-index:60;--lri-bg:#17120f}
-html[data-rw=hub] .lrhead .lrmenu[hidden]{display:none}
-html[data-rw=hub] .lrhead .lrm-hd{padding:13px 16px 9px;font:700 10.5px/1 "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#f59e0b}
-html[data-rw=hub] .lrhead .lrmenu > :is(a,.lrdc){display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;border-top:1px solid #30261f;color:#f3ead9;text-decoration:none}
-html[data-rw=hub] .lrhead .lrmenu > a:hover{background:#2b221c}
-html[data-rw=hub] .lrhead .lrmenu b{display:block;font-size:15px;font-weight:700}
-html[data-rw=hub] .lrhead .lrmenu small{display:block;color:#a89c8d;font:12px/1.4 "Space Mono",monospace}
-html[data-rw=hub] .lrhead .lrm-ic{width:36px;height:36px;border-radius:8px;background:#17120f;border:1px solid #4a3c31;display:grid;place-items:center;flex:none}
-html[data-rw=hub] .lrhead .lrm-ar{margin-left:auto;color:#a89c8d}
-html[data-rw=hub] .lrhead .lrdd-phone{display:none}
+html[data-rw] header.lrhead{--lri-bg:#17120f;position:relative;z-index:50;padding:0;margin:0;text-align:left;background:#17120f;font-family:"Space Grotesk",Verdana,sans-serif}
+html[data-rw] header.lrhead::before{display:none}
+html[data-rw] .lrhead *{box-sizing:border-box}
+html[data-rw] .lrhead .lrh-bar{background:#0e0a08;border-bottom:1px solid #2a211b;--lri-bg:#0e0a08}
+html[data-rw] .lrhead .lrh-barin{display:flex;align-items:center;gap:2px;min-height:40px}
+html[data-rw] .lrhead .lrh-t{font:700 10.5px/1 "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#f59e0b;margin-right:10px}
+html[data-rw] .lrhead .lrh-barin > :is(a,.lrdc){display:inline-flex;align-items:center;gap:6px;padding:0 10px;min-height:40px;color:#a89c8d;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap}
+html[data-rw] .lrhead .lrh-barin > a:hover{color:#f3ead9}
+html[data-rw] .lrhead .lrh-sp{flex:1}
+html[data-rw] .lrhead .lrh-barin > a.lrh-new{display:inline-block;min-height:0;max-width:420px;overflow:hidden;text-overflow:ellipsis;padding:0;font-size:12.5px;font-weight:400}
+html[data-rw] .lrhead .lrh-new[hidden]{display:none}
+html[data-rw] .lrhead .lrh-new b{color:#f3ead9;font-weight:500}
+html[data-rw] .lrhead .lrh-mainin{display:flex;align-items:center;gap:12px;padding-top:16px;padding-bottom:18px}
+html[data-rw] .lrhead .lrh-keys{display:flex;align-items:center;gap:10px;margin-left:auto;width:auto;flex-wrap:nowrap}
+html[data-rw] .lrhead .lrdd{position:relative}
+html[data-rw] .lrhead .lrkey{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 15px;border-radius:7px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;font:700 12px/1 "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 4px 0 #0b0807;white-space:nowrap;cursor:pointer;text-decoration:none;transition:transform .08s,box-shadow .08s}
+html[data-rw] .lrhead .lrkey:hover{border-color:#8a7560}
+html[data-rw] .lrhead .lrkey:active,html[data-rw] .lrhead .lrkey[aria-expanded=true]{transform:translateY(3px);box-shadow:0 1px 0 #0b0807}
+html[data-rw] .lrhead .lrkey[aria-expanded=true]{border-color:#ff5b1f}
+html[data-rw] .lrhead .lrkey-pri{background:#e8561c;border-color:#e8561c;color:#fff;box-shadow:0 4px 0 #7c2a08}
+html[data-rw] .lrhead .lrkey-pri:hover{border-color:#ff7a3d}
+html[data-rw] .lrhead .lrkey-pri:active{box-shadow:0 1px 0 #7c2a08}
+html[data-rw] .lrhead .lrkey-icon{width:46px;padding:0;justify-content:center}
+html[data-rw] .lrhead .lrchev{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+html[data-rw] .lrhead [aria-expanded=true] .lrchev{transform:rotate(225deg) translate(-2px,-1px)}
+html[data-rw] .lrhead .lrmenu{position:absolute;right:0;top:calc(100% + 12px);width:340px;background:#221b16;border:1px solid #4a3c31;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.6);z-index:60;--lri-bg:#17120f}
+html[data-rw] .lrhead .lrmenu[hidden]{display:none}
+html[data-rw] .lrhead .lrm-hd{padding:13px 16px 9px;font:700 10.5px/1 "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#f59e0b}
+html[data-rw] .lrhead .lrmenu > :is(a,.lrdc){display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px;border-top:1px solid #30261f;color:#f3ead9;text-decoration:none}
+html[data-rw] .lrhead .lrmenu > a:hover{background:#2b221c}
+html[data-rw] .lrhead .lrmenu b{display:block;font-size:15px;font-weight:700}
+html[data-rw] .lrhead .lrmenu small{display:block;color:#a89c8d;font:12px/1.4 "Space Mono",monospace}
+html[data-rw] .lrhead .lrm-ic{width:36px;height:36px;border-radius:8px;background:#17120f;border:1px solid #4a3c31;display:grid;place-items:center;flex:none}
+html[data-rw] .lrhead .lrm-ar{margin-left:auto;color:#a89c8d}
+html[data-rw] .lrhead .lrdd-phone{display:none}
 @media (max-width:760px){
-  html[data-rw=hub] .lrhead .lrh-barin{justify-content:space-between;gap:0}
-  html[data-rw=hub] .lrhead .lrh-t,html[data-rw=hub] .lrhead .lrh-barin > a span,html[data-rw=hub] .lrhead .lrh-barin > .lrdc .lrdc-name,html[data-rw=hub] .lrhead .lrh-sp,html[data-rw=hub] .lrhead .lrh-new{display:none!important}
-  html[data-rw=hub] .lrhead .lrh-barin > :is(a,.lrdc){width:44px;min-height:44px;padding:0;justify-content:center;color:#d8ccbb}
-  html[data-rw=hub] .lrhead .lrh-barin > .lrdc{width:auto;padding:0 2px;gap:0}
-  html[data-rw=hub] .lrhead .lrh-barin .lrsoon{margin-left:5px;font-size:8.5px;padding:2px 4px}
-  html[data-rw=hub] .lrhead .lrh-mainin{padding-top:12px;padding-bottom:14px}
-  html[data-rw=hub] .lrhead .lrh-keys > :not(.lrkey-pri):not(.lrdd-phone){display:none}
-  html[data-rw=hub] .lrhead .lrdd-phone{display:block;position:static}
-  html[data-rw=hub] .lrhead .lrkey{min-height:46px}
-  html[data-rw=hub] .lrhead .lrmenu-phone{left:0;right:0;top:100%;width:auto;border-radius:0;border-left:0;border-right:0;max-height:calc(100vh - 140px);overflow-y:auto}
-  html[data-rw=hub] .lrhead .lrh-main{position:relative}
+  html[data-rw] .lrhead .lrh-barin{justify-content:space-between;gap:0}
+  html[data-rw] .lrhead .lrh-t,html[data-rw] .lrhead .lrh-barin > a span,html[data-rw] .lrhead .lrh-barin > .lrdc .lrdc-name,html[data-rw] .lrhead .lrh-sp,html[data-rw] .lrhead .lrh-new{display:none!important}
+  html[data-rw] .lrhead .lrh-barin > :is(a,.lrdc){width:44px;min-height:44px;padding:0;justify-content:center;color:#d8ccbb}
+  html[data-rw] .lrhead .lrh-barin > .lrdc{width:auto;padding:0 2px;gap:0}
+  html[data-rw] .lrhead .lrh-barin .lrsoon{margin-left:5px;font-size:8.5px;padding:2px 4px}
+  html[data-rw] .lrhead .lrh-mainin{padding-top:12px;padding-bottom:14px}
+  html[data-rw] .lrhead .lrh-keys > :not(.lrkey-pri):not(.lrdd-phone){display:none}
+  html[data-rw] .lrhead .lrdd-phone{display:block;position:static}
+  html[data-rw] .lrhead .lrkey{min-height:46px}
+  html[data-rw] .lrhead .lrmenu-phone{left:0;right:0;top:100%;width:auto;border-radius:0;border-left:0;border-right:0;max-height:calc(100vh - 140px);overflow-y:auto}
+  html[data-rw] .lrhead .lrh-main{position:relative}
 }
-@media (prefers-reduced-motion:reduce){html[data-rw=hub] .lrhead :is(.lrkey,.lrchev){transition:none}}
+@media (prefers-reduced-motion:reduce){html[data-rw] .lrhead :is(.lrkey,.lrchev){transition:none}}

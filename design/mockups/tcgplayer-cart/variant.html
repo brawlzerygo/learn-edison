@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buy a deck mock-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--deck:#17120f;--panel:#221b16;--line:#4a3c31;--shadow:#0b0807;--cream:#f3ead9;--or:#ff5b1f;--key:#e8561c;--keyd:#7c2a08;--amb:#f59e0b;--muted:#a89c8d;
+  --sheet:#fdf9f1;--ink:#221a14;--sm:#655a4c;--sl:#d9cdb8;--sec:#efe6d4;--good:#1f8a55;--blue:#6aa8e8}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--deck);color:var(--ink);font:16px/1.45 "Space Grotesk",Verdana,sans-serif;-webkit-text-size-adjust:100%}
+.mono{font-family:"Space Mono",monospace;text-transform:uppercase;letter-spacing:.1em}
+/* header */
+.top{background:var(--deck);color:var(--cream);padding:14px 20px 12px;position:relative}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+.tin{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:16px;padding-top:8px}
+.logo{display:flex;align-items:center;gap:.26em;font-weight:700;font-size:21px}.logo img{width:1.02em;height:1.02em}.logo span{color:var(--or)}
+.pill{font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;background:#c2410c;color:#fff;border-radius:99px;padding:5px 10px}
+.nav{display:flex;gap:8px;margin-left:auto}
+.nav a{font:400 12px/1 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--cream);background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 3px 0 var(--shadow);padding:11px 13px;text-decoration:none}
+.nav a.on{background:var(--cream);color:var(--deck);transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+.burger{display:none;margin-left:auto;width:44px;height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);box-shadow:0 3px 0 var(--shadow);color:var(--cream);font-size:20px}
+/* sheet */
+.sheet{max-width:1220px;margin:18px auto 30px;background:var(--sheet);border:1px solid var(--sl);border-radius:12px;padding:24px 28px 40px}
+.crumbs{font-size:14px;color:var(--sm);margin:0 0 6px}.crumbs a{color:#c2410c}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px}
+.lead{color:var(--sm);margin:0 0 18px;max-width:720px}
+.sample{display:inline-block;font:700 10.5px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:#92400e;background:#fef3c7;border-radius:4px;padding:3px 7px;margin-left:6px;vertical-align:middle}
+h2{font-size:20px;margin:0 0 10px}
+h3{font:700 11.5px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--sm);margin:18px 0 8px}
+.panel{border:1px solid var(--sl);border-radius:10px;background:#fff;padding:18px;position:relative;overflow:hidden}
+.panel.striped{padding-top:24px}
+.panel.striped::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:linear-gradient(#ff5b1f 0 3px,transparent 3px 6px,#f59e0b 6px 9px)}
+/* keys */
+.key{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:7px;border:1px solid var(--sl);background:#fff;color:var(--ink);
+  font:700 13px "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 4px 0 #cbbfa9;cursor:pointer;text-decoration:none;white-space:nowrap}
+.key.on{background:var(--ink);border-color:var(--ink);color:var(--cream);box-shadow:0 1px 0 #000;transform:translateY(3px)}
+.key.primary{background:var(--key);border-color:var(--key);color:#fff;box-shadow:0 5px 0 var(--keyd)}
+.key.big{min-height:56px;font-size:15px;padding:0 22px;width:100%}
+.keys{display:flex;flex-wrap:wrap;gap:10px 8px}
+.opt{display:grid;gap:2px;text-align:left;white-space:normal;padding:10px 14px;min-height:56px;justify-content:start;align-content:center}
+.opt small{font:400 13px "Space Grotesk",sans-serif;letter-spacing:0;text-transform:none;color:var(--sm)}
+.opt.on small{color:#cfc3b2}
+/* deck tiles */
+.decks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.dk{border:2px solid var(--sl);border-radius:10px;background:#fff;overflow:hidden;cursor:pointer;position:relative;text-align:left;padding:0}
+.dk img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 22%}
+.dk b{display:block;padding:8px 10px 2px;font-size:15px}.dk small{display:block;padding:0 10px 10px;color:var(--sm);font-size:13px}
+.dk.on{border-color:var(--key);box-shadow:0 0 0 3px rgba(232,86,28,.22)}
+.dk .tag{position:absolute;top:8px;right:8px;font:700 10px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--cream);border-radius:4px;padding:3px 6px}
+.dk .tag.play{background:#fff3ea;color:#c2410c;border:1px solid #f5c9a8}
+/* rows */
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--sec)}
+.row:first-child{border-top:0}
+.row img{width:44px;height:64px;object-fit:cover;border-radius:4px}
+.row .nm{font-weight:700;line-height:1.25}.row .nm i{font-style:normal;color:#c2410c;margin-right:6px}
+.row .meta{font-size:13px;color:var(--sm)}
+.row .pr{font:700 15px "Space Mono",monospace;text-align:right}
+.sel{height:38px;border:1px solid var(--sl);border-radius:7px;background:#fff;font:14px "Space Grotesk",sans-serif;padding:0 28px 0 10px;color:var(--ink);
+  appearance:none;background-image:linear-gradient(45deg,transparent 50%,#655a4c 50%),linear-gradient(135deg,#655a4c 50%,transparent 50%);background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;background-size:5px 5px;background-repeat:no-repeat}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.own{display:inline-flex;align-items:center;border:1px solid var(--sl);border-radius:7px;height:38px;overflow:hidden;font-size:13px}
+.own button{width:34px;height:100%;border:0;background:var(--sec);font:700 16px sans-serif;color:var(--ink)}.own span{padding:0 8px;white-space:nowrap}
+/* totals */
+.tot{display:grid;gap:6px;font-size:15px}.tot div{display:flex;justify-content:space-between}.tot .grand{font-size:20px;font-weight:700;border-top:2px solid var(--ink);padding-top:8px;margin-top:4px}
+.fine{font-size:13px;color:var(--sm);margin:10px 0 0}
+.bar{position:sticky;bottom:0;margin:22px -28px -40px;background:var(--deck);color:var(--cream);padding:14px 28px;display:flex;align-items:center;gap:18px;border-radius:0 0 12px 12px}
+.bar::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(#ff5b1f 0 2px,transparent 2px 4px,#f59e0b 4px 6px)}
+.bar .sum{line-height:1.25}.bar .sum b{font-size:22px}.bar .sum small{display:block;color:var(--muted);font-size:13px}
+.bar .key{margin-left:auto;width:auto}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
+.stick{position:sticky;top:12px}
+.steps{display:flex;gap:8px;margin:0 0 16px}
+.st{flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;background:var(--sec);font-weight:700;font-size:14px;color:var(--sm)}
+.st i{font:700 12px "Space Mono",monospace;font-style:normal;width:24px;height:24px;display:grid;place-items:center;border-radius:99px;background:#fff;border:1px solid var(--sl)}
+.st.done{color:var(--ink)}.st.done i{background:var(--good);color:#fff;border-color:var(--good)}
+.st.cur{background:var(--ink);color:var(--cream)}.st.cur i{background:var(--key);color:#fff;border-color:var(--key)}
+.chosen{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--sl);border-radius:10px;background:#fff;margin-bottom:6px}
+.chosen img{width:42px;height:42px;border-radius:6px;object-fit:cover;object-position:50% 22%}.chosen a{margin-left:auto;color:#c2410c;font-weight:700;font-size:14px}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tier{border:2px solid var(--sl);border-radius:12px;background:#fff;padding:16px;text-align:left;cursor:pointer;position:relative}
+.tier .p{font:700 26px "Space Grotesk",sans-serif;margin:6px 0 4px}.tier .n{font:700 12px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--sm)}
+.tier ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--sm)}
+.tier.on{border-color:var(--key);box-shadow:0 0 0 3px rgba(232,86,28,.22)}.tier.on .n{color:#c2410c}
+.tier .badge{position:absolute;top:12px;right:12px;font:700 10px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;background:#fef3c7;color:#92400e;border-radius:4px;padding:3px 6px}
+.fan{display:flex;margin:4px 0 0}.fan img{width:58px;height:84px;object-fit:cover;border-radius:4px;margin-right:-16px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--sl);border-radius:10px;background:#fff}
+.sw{width:46px;height:28px;border-radius:99px;background:var(--key);position:relative;flex:none}.sw::after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:99px;background:#fff}
+.sw.off{background:#cbbfa9}.sw.off::after{right:auto;left:3px}
+.toggle div small{display:block;color:var(--sm);font-size:13px}
+/* builder + confirmation */
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.blist img{width:100%;aspect-ratio:421/614;object-fit:cover;border-radius:5px;display:block}
+.toast{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:20;background:var(--panel);color:var(--cream);border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 18px 40px -10px rgba(0,0,0,.6);padding:14px 18px;display:flex;gap:12px;align-items:flex-start;width:min(420px,calc(100% - 24px))}
+.toast .ck{width:30px;height:30px;border-radius:99px;background:var(--good);display:grid;place-items:center;font-weight:700;flex:none}
+.toast b{display:block}.toast small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}.toast small em{font-style:normal;color:var(--or)}
+.saved{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.where{display:flex;gap:8px;flex-wrap:wrap}.where span{font:700 11px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;border-radius:5px;padding:6px 9px;background:#e7f4ec;color:var(--good)}
+.hidden-phone{}
+/* phones */
+@media (max-width:760px){
+  .nav{display:none}.burger{display:block}.top{padding:12px 12px 10px}.tin{gap:10px}.logo{font-size:18px}
+  .sheet{margin:8px 6px 0;padding:16px 14px 30px;border-radius:12px}
+  h1{font-size:27px}.lead{font-size:15px}
+  .grid2{grid-template-columns:1fr}.stick{position:static}
+  .decks{grid-template-columns:repeat(2,1fr)}
+  .tiers{grid-template-columns:1fr}
+  .steps .st span{display:none}.steps .st{justify-content:center}.steps .st.cur span{display:inline}
+  .bar{margin:22px -14px -30px;padding:12px 14px;gap:12px;position:sticky;bottom:0}
+  .bar .key{min-height:52px;font-size:13px;padding:0 14px}
+  .bar .sum b{font-size:19px}
+  .hidden-phone{display:none}
+  .opt{width:100%}
+  .key.half{flex:1 1 calc(50% - 8px);white-space:normal;text-align:center;line-height:1.15;padding:6px 10px;min-height:48px}
+}
+</style></head>
+<body>
+<header class="top"><div class="tin"><div class="logo"><img src="img/icon-t4-512.png" alt=""><b>LEARN<span>RETRO</span></b></div><span class="pill">Edison ▾</span>
+<nav class="nav"><a href="#">Learn ▾</a><a href="#">Cards ▾</a><a class="on" href="#">Decks ▾</a><a href="#">Play ▾</a></nav><button class="burger">☰</button></div></header>
+<main class="sheet" id="m"></main>
+<div id="toast"></div>
+<script>
+const P=new URLSearchParams(location.search),V=P.get('v')||'a';
+if(P.get('shot'))document.head.insertAdjacentHTML('beforeend','<style>.bar{position:relative!important}.toast{position:absolute!important;top:300px!important}</style>');
+const MAIN=[[22835145,3,'Blackwing - Blizzard the Far North',.35],[49003716,3,'Blackwing - Bora the Spear',.5],[2009101,1,'Blackwing - Gale the Whirlwind',1.2],[85215458,3,'Blackwing - Kalut the Moon Shadow',.4],
+ [58820853,3,'Blackwing - Shura the Blue Flame',.3],[75498415,3,'Blackwing - Sirocco the Dawn',.45],[72714392,2,'Blackwing - Vayu the Emblem of Honor',.6],[65192027,1,'Dark Armed Dragon',2.5],
+ [1475311,1,'Allure of Darkness',.8],[91351370,2,'Black Whirlwind',.4],[14087893,2,'Book of Moon',.9],[87910978,1,'Brain Control',.7],[19613556,1,'Heavy Storm',1.5],[5318639,1,'Mystical Space Typhoon',.5],
+ [29401950,2,'Bottomless Trap Hole',.6],[70342110,3,'Dimensional Prison',.4],[53567095,3,'Icarus Attack',.5],[30461781,2,'Legacy of Yata-Garasu',.3],[44095762,1,'Mirror Force',1.1],[41420027,1,'Solemn Judgment',2],[64697231,1,'Trap Dustshoot',.8]];
+const EXTRA=[[73580471,1,'Black Rose Dragon',1.5],[33236860,1,'Blackwing - Silverwind the Ascendant',.8],[69031175,2,'Blackwing Armor Master',.6],[44508094,1,'Stardust Dragon',1.8],[76913983,2,'Blackwing Armed Wing',.5]];
+const HAVE=new Set([22835145,49003716,2009101,85215458,75498415,72714392,65192027,1475311,14087893,70342110,53567095,73580471,33236860,69031175,44508094,41420027]);
+const img=id=>`img/${id}.webp`;
+const money=n=>'$'+n.toFixed(2);
+const RAR=['Common','Rare','Super Rare','Ultra Rare','Secret Rare'];
+const total=(m,list=[...MAIN,...EXTRA])=>list.reduce((s,c)=>s+c[1]*c[3]*m,0);
+const count=(list=[...MAIN,...EXTRA])=>list.reduce((s,c)=>s+c[1],0);
+const head=`<p class="crumbs"><a href="#">Decks</a> › Buy a deck</p><h1>Buy a deck</h1>
+<p class="lead">Pick a deck, choose the prints and condition you want, and we fill your TCGplayer cart in one click. <span class="sample">Sample prices</span></p>`;
+const deckTiles=sel=>`<div class="decks">
+ <button class="dk ${sel==='bw'?'on':''}"><img src="img/22835145.webp" alt=""><b>Blackwing</b><small>Best · 55 cards</small></button>
+ <button class="dk"><img src="img/2009101.webp" alt=""><b>Quickdraw Plants</b><small>Best · 55 cards</small></button>
+ <button class="dk"><img src="img/65192027.webp" alt=""><b>Dragon Turbo</b><small>Competitive · 55 cards</small></button>
+ <button class="dk ${sel==='mine'?'on':''}"><span class="tag play">My deck</span><img src="img/73580471.webp" alt=""><b>My Black Rose build</b><small>Saved Dec 1 · 52 cards</small></button></div>`;
+const bar=(n,t,label='Add to cart on TCGplayer ↗')=>`<div class="bar"><div class="sum"><b>${money(t)}</b><small>${n} cards · prices from TCGplayer</small></div><a class="key primary" href="#">${label}</a></div>`;
+const rows=(list,opts)=>list.map(([id,n,name,p],i)=>`<div class="row"><img src="${img(id)}" alt=""><div><div class="nm"><i>${n}×</i>${name}</div>
+ ${opts?`<div class="ctl"><select class="sel"><option>${RAR[i%3]}</option></select><select class="sel"><option>Near Mint</option></select>${HAVE.has(id)&&i%4===1?`<span class="own"><button>−</button><span>Own 1</span><button>+</button></span>`:`<span class="own"><button>−</button><span>Own 0</span><button>+</button></span>`}</div>`
+ :`<div class="meta">${RAR[i%3]} · Near Mint</div>`}</div><div class="pr">${money(n*p)}</div></div>`).join('');
+
+let html='';
+if(V==='a'){ // Three steps
+ const t=total(1);
+ html=head+`<div class="steps"><div class="st done"><i>✓</i><span>Deck</span></div><div class="st cur"><i>2</i><span>Prints and condition</span></div><div class="st"><i>3</i><span>Cart</span></div></div>
+ <div class="grid2"><div>
+  <div class="chosen"><img src="img/22835145.webp" alt=""><div><b>Blackwing</b><div class="meta" style="font-size:13px;color:var(--sm)">40 Main · 15 Extra</div></div><a href="#">Change</a></div>
+  <h3>Which prints</h3><div class="keys">
+   <button class="key opt on">Cheapest<small>The lowest price for each card</small></button>
+   <button class="key opt">Original 2010 prints<small>The sets Edison players used</small></button>
+   <button class="key opt">Shiniest<small>Ultra and Secret Rares where they exist</small></button></div>
+  <h3>Condition</h3><div class="keys"><button class="key half on">Near Mint</button><button class="key half">Lightly Played</button><button class="key half">Moderately Played</button><button class="key half">Any</button></div>
+  <h3>Edition</h3><div class="keys"><button class="key half on">Any</button><button class="key half">1st Edition</button><button class="key half">Unlimited</button></div>
+  <h3>Cards you already have</h3>
+  <div class="toggle"><span class="sw"></span><div><b>Leave out cards I own</b><small>12 cards marked as owned · <a href="#" style="color:#c2410c">Edit</a></small></div></div>
+ </div>
+ <div class="stick"><div class="panel striped"><h2>Your cart</h2><div class="tot">
+  <div><span>Main Deck (40)</span><span>${money(total(1,MAIN))}</span></div><div><span>Extra Deck (15)</span><span>${money(total(1,EXTRA))}</span></div>
+  <div><span>Cards you own (12)</span><span>−${money(6.8)}</span></div>
+  <div class="grand"><span>43 cards</span><span>${money(t-6.8)}</span></div></div>
+  <p class="fine">Prices come from TCGplayer sellers and can change. Shipping is added at checkout.</p>
+  <div class="hidden-phone" style="margin-top:14px"><a class="key primary big" href="#">Add to cart on TCGplayer ↗</a></div></div></div>
+ </div><div style="display:none"></div>`+`<div class="phone-only">${bar(43,t-6.8)}</div>`;
+}
+if(V==='b'){ // Deck list with prices
+ const t=total(1);
+ html=head+`<div class="chosen"><img src="img/22835145.webp" alt=""><div><b>Blackwing</b><div style="font-size:13px;color:var(--sm)">40 Main · 15 Extra</div></div><a href="#">Change deck</a></div>
+ <h3>Set every card at once</h3><div class="keys"><button class="key on">Cheapest</button><button class="key">2010 prints</button><button class="key">Shiniest</button><select class="sel" style="height:44px"><option>Near Mint</option><option>Lightly Played</option></select></div>
+ <div class="grid2" style="margin-top:16px"><div class="panel"><h2>Main Deck <span style="color:var(--sm);font-weight:400">40</span></h2>${rows(MAIN.slice(0,9),true)}
+  <p class="fine" style="text-align:center">+ 12 more cards</p><h2 style="margin-top:16px">Extra Deck <span style="color:var(--sm);font-weight:400">15</span></h2>${rows(EXTRA.slice(0,3),true)}</div>
+  <div class="stick hidden-phone"><div class="panel striped"><h2>Summary</h2><div class="tot"><div><span>Main Deck</span><span>${money(total(1,MAIN))}</span></div><div><span>Extra Deck</span><span>${money(total(1,EXTRA))}</span></div><div><span>Owned (2)</span><span>−$1.10</span></div>
+  <div class="grand"><span>53 cards</span><span>${money(t-1.1)}</span></div></div><p class="fine">Change a card's print or condition in its row. Mark the copies you own and they stay out of the cart.</p>
+  <div style="margin-top:14px"><a class="key primary big" href="#">Add to cart on TCGplayer ↗</a></div></div></div></div>
+ <div class="phone-only">${bar(53,t-1.1)}</div>`;
+}
+if(V==='c'){ // Budget tiers
+ html=head+`<h3>1. Deck</h3>${deckTiles('bw')}
+ <h3>2. Pick a build</h3><div class="tiers">
+  <button class="tier"><div class="n">Budget</div><div class="p">${money(total(.8))}</div><div class="fan"><img src="img/85215458.webp"><img src="img/49003716.webp"><img src="img/70342110.webp"></div><ul><li>Cheapest print of every card</li><li>Lightly Played is fine</li></ul></button>
+  <button class="tier on"><span class="badge">Most picked</span><div class="n">Tournament</div><div class="p">${money(total(1))}</div><div class="fan"><img src="img/65192027.webp"><img src="img/73580471.webp"><img src="img/44508094.webp"></div><ul><li>Cheapest print of every card</li><li>Near Mint, ready to sleeve</li></ul></button>
+  <button class="tier"><div class="n">Collector</div><div class="p">${money(total(4.6))}</div><div class="fan"><img src="img/33236860.webp"><img src="img/41420027.webp"><img src="img/72714392.webp"></div><ul><li>Original 2010 prints, shiniest rarity</li><li>Near Mint, 1st Edition where it exists</li></ul></button></div>
+ <h3>3. Anything you already have?</h3>
+ <div class="toggle"><span class="sw off"></span><div><b>I own some of these cards</b><small>Mark them and they stay out of the cart</small></div></div>
+ <p class="fine">Want to choose card by card? <a href="#" style="color:#c2410c;font-weight:700">Customize each card</a></p>
+ ${bar(55,total(1))}`;
+}
+if(V==='d'){ // Builder save + Play sync
+ html=`<p class="crumbs"><a href="#">Decks</a> › Deck builder</p><h1>My Black Rose build</h1>
+ <p class="lead">40 Main · 12 Extra · Legal in Edison</p>
+ <div class="saved"><a class="key primary" href="#">Save deck</a><a class="key" href="#">▶ Play it</a><a class="key" href="#">Buy this deck</a></div>
+ <div class="where" style="margin-top:14px"><span>✓ Saved on this site</span><span>✓ In your decks on Play</span></div>
+ <h3>Main Deck</h3><div class="blist">${MAIN.slice(0,14).map(c=>`<img src="${img(c[0])}" alt="">`).join('')}</div>`;
+ document.getElementById('toast').innerHTML=`<div class="toast"><span class="ck">✓</span><div><b>Deck saved</b><small>"My Black Rose build" is in your decks here <em>and on Play</em>, ready to duel.</small></div></div>`;
+}
+if(V==='e'){ // The real TCGplayer flow: our page sends the list, TCGplayer fills the cart
+ html=`<p class="crumbs"><a href="#">Decks</a> › Buy a deck</p><h1>Buy a deck</h1>
+ <p class="lead">Pick a deck and we send the whole list to TCGplayer, where every card goes into your cart in one step.</p>
+ <h3>1. Deck</h3>${deckTiles('bw')}
+ <h3>2. Anything you already have?</h3>
+ <div class="toggle"><span class="sw off"></span><div><b>I own some of these cards</b><small>Mark them and they stay off the list</small></div></div>
+ <h3>3. On TCGplayer</h3>
+ <div class="panel striped"><ol style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px">
+  <li>The full list opens in TCGplayer's Mass Entry: <b>55 cards</b>.</li>
+  <li>Pick the printing and condition you want.</li>
+  <li>Tap Add to Cart: every card goes in at once, at the lowest prices TCGplayer finds.</li></ol>
+  <p class="fine">Prices and sellers are set on TCGplayer. Its Optimize button can cut the number of sellers.</p></div>
+ <div class="bar"><div class="sum"><b>55 cards</b><small>Blackwing · 40 Main, 15 Extra</small></div><a class="key primary" id="open" href="https://www.tcgplayer.com/massentry?productline=YuGiOh&c=3%20Blackwing%20-%20Blizzard%20the%20Far%20North||3%20Blackwing%20-%20Bora%20the%20Spear||1%20Blackwing%20-%20Gale%20the%20Whirlwind||3%20Blackwing%20-%20Kalut%20the%20Moon%20Shadow||3%20Blackwing%20-%20Shura%20the%20Blue%20Flame||3%20Blackwing%20-%20Sirocco%20the%20Dawn||2%20Blackwing%20-%20Vayu%20the%20Emblem%20of%20Honor||1%20Dark%20Armed%20Dragon||1%20Allure%20of%20Darkness||2%20Black%20Whirlwind||2%20Book%20of%20Moon||1%20Brain%20Control||1%20Heavy%20Storm||1%20Mystical%20Space%20Typhoon||2%20Bottomless%20Trap%20Hole||3%20Dimensional%20Prison||3%20Icarus%20Attack||2%20Legacy%20of%20Yata-Garasu||1%20Mirror%20Force||1%20Solemn%20Judgment||1%20Trap%20Dustshoot||1%20Chimeratech%20Fortress%20Dragon||1%20Ally%20of%20Justice%20Catastor||1%20Black%20Rose%20Dragon||1%20Blackwing%20-%20Silverwind%20the%20Ascendant||2%20Blackwing%20Armed%20Wing||2%20Blackwing%20Armor%20Master||1%20Brionac%2C%20Dragon%20of%20the%20Ice%20Barrier||1%20Colossal%20Fighter||1%20Dark%20End%20Dragon||1%20Goyo%20Guardian||1%20Magical%20Android||1%20Stardust%20Dragon||1%20Thought%20Ruler%20Archfiend">Open on TCGplayer ↗</a></div>`;
+}
+document.getElementById('m').innerHTML=html;
+// the sticky bar is the phone's call to action; on wide screens the summary panel has the button
+const wide=matchMedia('(min-width:761px)').matches;
+document.querySelectorAll('.phone-only').forEach(e=>{if(wide)e.remove()});
+</script>
+</body></html>
