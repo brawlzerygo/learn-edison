@@ -22,4 +22,15 @@
    well between Intermediate and Tournament here; Tournament re-checks its best 3 plays one move deeper, not 6 (2026-11-27) */
   levels: { advanced: { slip: 0.09, missResponse: 0.18, noise: 220, depth: 1, width: 10, beam: 0 }, tournament: { beam: 3 } },
   chaos: [],
+  /* New levels on trial (brain split step 6, part 2; edison-engine 2026-12-01). Played as 'new-<level>'; players never see them.
+   Beginner plays like the weakest Edison players (the weaker half of the Intermediate band, 5+ duels): they beat the old Beginner
+   73% and the old Intermediate 34%, respond in 35% of their windows, attack 94% of the time they can, summon or Set 54% of the
+   time they can, and Set a quarter of their monsters (play/.audit/new-levels/profile.py). So its mistakes are human-shaped
+   (slipStyle 'human' with those Edison rates) instead of random buttons, and it misjudges card values (know 0.35) and ignores Set
+   cards (careful 0). Chosen from 10 candidates (play/.audit/new-levels/r1 to r3): 77% over the old Beginner and 38% against the
+   old Intermediate in 100 duels each, rubric 61 (Zack's band 55 to 65). */
+  newLevels: {
+    beginner: { slip: 0.3, slipStyle: 'human', slipPass: 0.65, slipAttack: 0.94, slipSummon: 0.54, missResponse: 0.1, noise: 900,
+      depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.35, trapRisk: 0 },
+  },
 })

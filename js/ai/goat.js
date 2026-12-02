@@ -26,6 +26,14 @@
   trapGuess: { q: 0.3, cards: [['Mirror Force', 0.35], ['Sakuretsu Armor', 0.35], ['Torrential Tribute', 0.3]] },
   // Goat uses the shared level settings as they are
   levels: {},
+  /* New levels on trial (brain split step 6; play as 'new-<level>'; players don't see them yet). new-beginner (goat-engine,
+   2026-12-02): built from 100,775 Goat player decisions, not from the old Beginner. Its mistakes follow weak players' habits
+   (slipStyle 'human': pass 90% of response windows, attack 95% in battle, summon or Set 72% in a Main Phase) instead of
+   random buttons, it knows little of what cards are worth (know 0.2) and ignores Set cards. Prototype v3 scored 58 on the
+   rubric (target 55 to 65, Zack, Dec 2); details in notes/sessions/goat-engine/levels/. */
+  newLevels: {
+    beginner: { slip: 0.5, slipStyle: 'human', missResponse: 0.7, noise: 900, depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.2, trapRisk: 0 },
+  },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
 })
