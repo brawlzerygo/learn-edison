@@ -51,8 +51,10 @@ for i, g in enumerate(groups):
         base = re.sub(r'\s*\((?:[^)]*Rare|[^)]*Parallel|Alternate Art|Duel Terminal|Starfoil|Shatterfoil|Mosaic|UTR|PCR|PUR|UR|[A-Z0-9]{2,5}-EN[A-Z0-9]+)\)(?:\s*\([^)]*\))?\s*$', '', n)
         ab = (g.get('abbreviation') or '').upper()
         num = rar[r['productId']].get('Number', '')
-        if '-EN' not in num and not num.startswith('EN'):
-            continue   # English prints only (a cheap foreign print made Budget too low; checked against a real cart 2026-12-01)
+        if '-EN' not in num and not num.startswith('EN') and not re.match(r'^[A-Z0-9]+-\d+$', num):
+            continue   # English prints only (early English sets have no EN in the number: LOB-001, MRD-000) (a cheap foreign print made Budget too low; checked against a real cart 2026-12-01)
+        if not re.fullmatch(r'[A-Z0-9]+', ab):
+            continue   # a set with no plain TCGplayer code (none, or "MRD-EN", "DPCT/DPC5") can't be trusted in Mass Entry as "[CODE]" ("Torrential Tribute []" failed, 2026-12-02)
         byname.setdefault(base, []).append((ab, r.get('subTypeName'), r.get('lowPrice'), r.get('marketPrice')))
         k = (n, ab)
         e = prints.setdefault(base, {}).setdefault(k, [g['name'], rar[r['productId']].get('Rarity', ''), None, None, None])
@@ -69,20 +71,54 @@ cards = json.loads(re.search(r'=\s*(\[.*\])\s*;?\s*$', cards_js.read_text(), re.
 sets = json.loads(re.search(r'=\s*(\{.*\})\s*;?\s*$', sets_js.read_text(), re.S).group(1)) if sets_js.exists() else {}
 # TCGplayer spells a few names differently (the same list as TCGNAME in js/app.js)
 TCGNAME = {'Stardust Dragon Assault Mode': 'Stardust Dragon/Assault Mode', 'B. Skull Dragon (Archfiend)': 'B. Skull Dragon', 'Flying Kamakiri 1': 'Flying Kamakiri #1'}
+# Match names loosely too (2026-12-02: 122 cards had no price because TCGplayer writes the name differently: quotes in
+# "A" Cell, "Summoned Skull" without "(Archfiend)", "Flying Kamakiri #1", accents, Greek letters, Assault Mode with a slash).
+import unicodedata
+def norm(n):
+    n = n.replace('α', 'Alpha').replace('β', 'Beta').replace('γ', 'Gamma').replace('&', 'and')
+    n = unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode()
+    return re.sub(r'[^a-z0-9]', '', n.lower())
+bynorm = {}
+for k in byname:
+    bynorm.setdefault(norm(k), k)
+def tcg_name(n):
+    if n in TCGNAME: return TCGNAME[n]
+    if n in byname: return n
+    tries = [n, re.sub(r'\s*\([^)]*\)\s*$', '', n)]
+    m = re.search(r'\(([^)]*)\)\s*$', n)
+    if m: tries.append(m.group(1))
+    for t in tries:
+        k = bynorm.get(norm(t))
+        if k: return k
+    return n
+# TCGplayer spells one card differently between sets ("Elemental HERO Bubbleman", "Elemental Hero Bubbleman"), so rows
+# and prints are merged by the loose name: otherwise a card's original set could be missing from its prints (2026-12-02)
+mrows, mprints = {}, {}
+for k, v in byname.items(): mrows.setdefault(norm(k), []).extend(v)
+for k, v in prints.items(): mprints.setdefault(norm(k), {}).update(v)
+names = {}
 out, missing = {}, 0
 for c in cards:
     if c.get('k') == 'token':
         continue
-    rows = byname.get(TCGNAME.get(c['n'], c['n']), [])
+    tn = tcg_name(c['n'])
+    if tn != c['n']: names[c['id']] = tn
+    rows = mrows.get(norm(tn), [])
     lows = [r[2] for r in rows if r[2]]
     mkts = [r[3] for r in rows if r[3]]
     if not mkts and not lows:
         missing += 1
         continue
     tour = min(mkts) if mkts else min(lows)
-    # Budget is the cheapest copy for sale right now (lowPrice), not a market price: a print with no copies left can
+    # Not the bare market price either: a print with no copies left can
     # keep an old market price of $0.10 (Heavy Storm), which no cart can match.
-    bud = min(lows) if lows else tour
+    # Budget leaves out Heavily Played and Damaged (Zack, 2026-12-02): halfway between the cheapest copy and the market
+    # price, per print (the same rule as prPrice in js/app.js; checked against a real optimized cart)
+    halves = []
+    for v in mprints.get(norm(tn), {}).values():
+        mk = [x for x in v[2:4] if x is not None]
+        if mk and v[4] is not None: halves.append((min(mk) + v[4]) / 2)   # per print, exactly like prPrice in js/app.js
+    bud = min(halves) if halves else (min(lows) if lows else tour)
     col = None
     s = sets.get(str(c['id']))
     if s:
@@ -98,7 +134,7 @@ buckets = {}
 for c in cards:
     if c.get('k') == 'token':
         continue
-    ps = prints.get(TCGNAME.get(c['n'], c['n']), {})
+    ps = mprints.get(norm(tcg_name(c['n'])), {})
     rows = [[k[0], k[1], v[0], v[1]] + [round(x, 2) if x is not None else None for x in v[2:]] for k, v in ps.items() if any(x is not None for x in v[2:])]
     rows.sort(key=lambda r: min([x for x in r[4:6] if x is not None] or [9e9]))
     if rows:
@@ -108,5 +144,5 @@ for b in range(64):
 var = 'GOAT_PRICES' if fmt == 'goat' else 'EDISON_PRICES'
 dest = root / ('goat/data/prices.js' if fmt == 'goat' else 'data/prices.js')
 dest.write_text(f'/* Built by build/build_prices.py from tcgcsv.com (TCGplayer price data of {updated}). Per card: [budget, tournament, collector?] in USD. */\n'
-                f'window.{var}={{date:{json.dumps(updated)},p:' + json.dumps(out, separators=(',', ':')) + '};\n')
+                f'window.{var}={{date:{json.dumps(updated)},p:' + json.dumps(out, separators=(',', ':')) + ',n:' + json.dumps(names, separators=(',', ':')) + '};\n')
 print(f'{dest.relative_to(root)}: prices for {len(out)} cards ({missing} with none), data of {updated}.')

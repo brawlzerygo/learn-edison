@@ -55,8 +55,9 @@ export function footer(site) {
   <nav class="lrf-col lrf-follow" aria-label="Follow Learn Retro"><h2>Follow</h2><div class="lrf-soc">${SOCIALS.map(s => `<a ${ext(s)}>${ICON[s.key]}<span>${s.name}</span></a>`).join('')}${discordItem(`${ICON.dc}<span class="lrdc-name">Discord</span>${soon}`)}</div></nav>
 </div>
 <div class="lrf-base"><div class="lrw">
-  <p class="lrf-links"><a href="/privacy/">Privacy</a><a class="lr-cookie-link" href="/privacy/#cookie-settings">Cookie settings</a><span>Free, fan-made.</span></p>
+  <p class="lrf-about">Learn Retro is a free, fan-made resource for learning and playing retro Yu-Gi-Oh! formats like Goat and Edison.</p>
   ${LEGAL}
+  <p class="lrf-links"><a href="/privacy/">Privacy</a><a class="lr-cookie-link" href="/privacy/#cookie-settings">Cookie settings</a></p>
 </div></div>
 </footer>`;
 }

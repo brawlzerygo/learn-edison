@@ -37,8 +37,16 @@
     /* new-intermediate (goat-engine, Dec 2, on trial): plays like Goat's Intermediate-band players (rating 900 to 1100). Human-shaped
      slips at their rates (respond in 16% of windows, attack 96%, summon or Set 68%), most card values, fairly careful of Set cards.
      Version i7: rubric 79 on all 19 positions (91 on the 8 checked), beats the new Beginner 68%, old Beginner 86%, old Intermediate 52%,
-     old Advanced 22%, old Tournament 24% (100 duels each; those players win 79, 46, 18, 20%). Guards pass. Waiting on the lock call. */
+     old Advanced 22%, old Tournament 24% (100 duels each; those players win 79, 46, 18, 20%). Guards pass.
+     LOCKED Dec 2 (Zack: "yes lock it"): he approved the misses vs old Beginner (86% vs 79%) and old Intermediate (52% vs 46%). */
     intermediate: { slip: 0.18, slipStyle: 'human', slipPass: 0.84, slipAttack: 0.96, slipSummon: 0.68, missResponse: 0.18, noise: 400, depth: 0, width: 12, careful: 0.55, samples: 1, beam: 0, know: 0.72, trapRisk: 0.55 },
+    /* new-advanced (goat-engine, Dec 2, on trial): plays like Goat's Advanced-band players (rating 1100 to 1300, 49 players). The old
+     Advanced's thinking (re-checks its best 3 plays, full card values, careful of Set cards) with rare slips, shaped like those
+     players' (respond in 14% of windows, attack 97%, summon or Set 64%). Version a4 (100 duels each): 77% vs new Intermediate,
+     81% vs old Intermediate, 53% vs old Tournament (players 83, 52); rubric 86 on all 19 positions on 3 runs (93 on the 8 checked);
+     59% vs old Advanced (players 62). Guards pass; slowest move 0.9 s vs the old Advanced's 1.3 s in the same run. Passes every lock rule.
+     LOCKED Dec 2 (game-engine: passes every lock rule Zack approved, no extra OK needed). */
+    advanced: { slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 },
   },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],

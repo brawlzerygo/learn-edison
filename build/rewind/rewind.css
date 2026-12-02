@@ -92,7 +92,11 @@ html:is([data-rw=edison],[data-rw=goat])[data-theme] .level-tag{font-family:var(
 html:is([data-rw=edison],[data-rw=goat])[data-theme] .lessons{background:transparent;border-color:var(--line)}
 html:is([data-rw=edison],[data-rw=goat])[data-theme] .pill{font-family:var(--label);background:var(--sec);color:var(--muted)}
 html:is([data-rw=edison],[data-rw=goat])[data-theme] table{border-radius:9px;background:var(--surface)}
-html:is([data-rw=edison],[data-rw=goat])[data-theme] th{background:#221a14;color:#f3ead9;font:700 11px var(--label);letter-spacing:.1em}
+/* Rewind's --label is Space Mono, but the old theme also used --label for sentences (notes, counts, flashcard hints):
+   those go back to the body font. Only true labels stay monospace (2026-12-02, matchup chart report). Component tables
+   with their own class (the matchup chart) keep their own header style; the dark headers are for plain reading tables. */
+html:is([data-rw=edison],[data-rw=goat])[data-theme] :is(.note,.rcount,.sitestats,.fc-face small){font-family:var(--body)}
+html:is([data-rw=edison],[data-rw=goat])[data-theme] th:not(:where(table[class] th)){background:#221a14;color:#f3ead9;font:700 11px var(--label);letter-spacing:.1em}
 html:is([data-rw=edison],[data-rw=goat])[data-theme] td{border-bottom-color:var(--line)}
 html:is([data-rw=edison],[data-rw=goat])[data-theme] .call.analogy{--surface:#fff1e0}
 html:is([data-rw=edison],[data-rw=goat])[data-theme] .skipbar{background:var(--surface);border-color:var(--line);color:var(--ink)}
@@ -375,9 +379,10 @@ html[data-rw] .lrfoot .lrf-col a:hover{color:#f3ead9}
 html[data-rw] .lrfoot .lrf-base{border-top:1px solid #2a211b}
 html[data-rw] .lrfoot .lrf-base .lrw{padding-top:16px;padding-bottom:26px}
 html[data-rw] .lrfoot .lrf-base p{margin:0 0 6px;max-width:920px;font-size:12px;line-height:1.55;color:#8c8072}
-html[data-rw] .lrfoot p.lrf-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 10px;font:12px/1.4 "Space Mono",monospace;color:#a89c8d}
+html[data-rw] .lrfoot p.lrf-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:10px 0 0;font:12px/1.4 "Space Mono",monospace;color:#a89c8d}
 html[data-rw] .lrfoot p.lrf-links a{color:#a89c8d;text-decoration:underline;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}
 html[data-rw] .lrfoot p.lrf-links a:hover{color:#f3ead9}
+html[data-rw] .lrfoot p.lrf-about{margin:0 0 10px;color:#f3ead9;font-weight:600}
 html[data-rw] .lrfoot a:focus-visible,html[data-rw] .lrhead :is(a,button):focus-visible{outline:2px solid #f59e0b;outline-offset:2px;border-radius:4px}
 @media (max-width:700px){
   html[data-rw] .lrfoot .lrw,html[data-rw] .lrhead .lrw{padding-left:16px;padding-right:16px}
