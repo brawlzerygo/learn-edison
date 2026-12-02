@@ -614,7 +614,11 @@ AI._levels = LEVELS; // the level settings, for the strength tests in build/
  well between Intermediate and Tournament there; Goat's Advanced looks deeper only on its best few plays. */
 /* Edison's Tournament re-checks its best 3 plays one move deeper, not 6 (2026-11-27): scoring every line at the end of
  the turn made each line dearer, and 3 kept the thinking time within about 1.5x of before while it still won more. */
+/* New levels on trial (brain split step 6, 2026-12-01): 'new-<level>' plays the format brain's newLevels[<level>] (keys it leaves out
+ come from the old level of that name). Tests and the ladder tool use these names; players only ever see the four in AI.LEVELS. */
 const levelOf = name => {
+  if (typeof name === 'string' && name.startsWith('new-')) { const base = name.slice(4), n = (brainOf(E().format ? E().format() : 'edison').newLevels || {})[base];
+    if (n && LEVELS[base]) return { ...LEVELS[base], ...n }; name = base; } // no new version yet: the old level
   const key = LEVELS[ALIAS[name] || name] ? ALIAS[name] || name : 'intermediate';
   const f = brainOf(E().format ? E().format() : 'edison').levels, o = f && f[key];
   return o ? { ...LEVELS[key], ...o } : LEVELS[key];
