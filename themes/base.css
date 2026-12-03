@@ -1487,3 +1487,5 @@ html #app.dkwide{padding-bottom:10px!important;margin-bottom:10px!important}
 .wk.wk3.wklock{grid-template-columns:var(--lw,210px) minmax(0,1fr) 280px;justify-content:stretch}
 .wklock .wk-main{display:flex;justify-content:center;align-items:flex-start}
 .dk15.dkempty1{min-height:calc(var(--w2,56px) * 1.458)}
+.tdgrp{grid-column:1/-1;margin:10px 0 0;font:700 12px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:6px}
+.tdgrp:first-child{margin-top:0}

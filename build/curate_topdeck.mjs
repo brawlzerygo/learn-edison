@@ -29,7 +29,7 @@ const POSTER = { 'Blackwing': 'Blackwing - Gale the Whirlwind', 'Vayu Turbo': 'B
   'Zombie Tele-DAD': 'Dark Armed Dragon', 'Quickdraw Machina Hero': 'Quickdraw Synchron', 'Hero': 'Elemental HERO Ocean', 'Plants': 'Lonefire Blossom',
   'Disaster Dragon': 'Red-Eyes Darkness Metal Dragon', 'Quickdraw Machina': 'Machina Fortress', 'GK': "Gravekeeper's Commandant",
   // the 90-day additions (game-engine, 2026-12-03): each deck's own signature monster, no two decks the same picture
-  'Frog OTK': 'Substitoad', 'GigaVise': 'Gigaplant', 'Valhalla Fairy': 'Hecatrice', 'Instant Zombie': 'Goblin Zombie', 'Zombies': 'Pyramid Turtle',
+  'Frog OTK': 'Des Frog', 'GigaVise': 'Gigaplant', 'Valhalla Fairy': 'Hecatrice', 'Instant Zombie': 'Goblin Zombie', 'Zombies': 'Pyramid Turtle',
   'Zombie Monarch': 'Caius the Shadow Monarch', 'Quickdraw Dandy': 'Dandylion', 'Machina Hero': 'Machina Gearframe', 'Machina Cat': 'Rescue Cat',
   'Machina': 'Machina Force', 'Jinzo OTK': 'Jinzo - Returner', 'Six Samurai': 'Grandmaster of the Six Samurai', 'X-Saber': 'X-Saber Airbellum',
   'Chaosworn': 'Wulf, Lightsworn Beast', 'Ojama': 'Ojama Blue', 'Chaos Fairies': 'Herald of Orange Light', 'Monster Mash': 'Magical Merchant',
@@ -43,8 +43,11 @@ const posterId = (arch, keep) => { const n = POSTER[arch], id = n && IDOF.get(n)
   const c = new Map(); for (const l of keep || []) for (const x of l.main) { const r = globalThis.EDISON_CARDS.find(k => k.id === x); if (r && /monster|effect|normal|flip|tuner|ritual/i.test(r.k || '') && isArch(arch, { main: [x] })) c.set(x, (c.get(x) || 0) + 1); }
   const best = [...c].sort((a, b) => b[1] - a[1])[0]; if (!best) throw new Error(`no poster card for ${arch}`); AUTO.push(`${arch}: ${NAME.get(best[0])}`); return best[0]; };
 // tiers: Zack's OK'd shape (2026-12-03), from meta share and top-cut rate; Casual comes from our existing lists
-const TIER = { 'Blackwing': 'Top 5', 'Vayu Turbo': 'Top 5', 'Gladiator Beasts': 'Top 5', 'Hero Frog': 'Top 5', 'Diva Hero': 'Top 5',
+// Top 5 set by Zack (2026-12-03: "Top 5 should be Vayu Turbo, Black Wings, Froggo TK, Hero Frog, Gladiator Beast"; Diva Hero to Competitive)
+const TIER = { 'Blackwing': 'Top 5', 'Vayu Turbo': 'Top 5', 'Gladiator Beasts': 'Top 5', 'Hero Frog': 'Top 5', 'Frog OTK': 'Top 5', 'Diva Hero': 'Competitive',
   'Lightsworn': 'Competitive', 'Machina Jinzo': 'Competitive', 'Twilightsworn': 'Competitive', 'Machina Gadget': 'Competitive', 'KristyaSworn': 'Competitive', 'Twilight': 'Competitive' };
+const PICKED = new Set(['Frog OTK']);
+const FIRST = { 'Twilightsworn': 1 };   // first in its tier (a competitive tester, 2026-12-03: Twilightsworn is the 6th best deck)   // tiers Zack set himself: their lists use the open rule (won games), not the placing bar
 const count = L => { const m = new Map(); for (const x of L) m.set(x, (m.get(x) || 0) + 1); return m; };
 const overlap = (a, b) => { const A = count(a), B = count(b); let s = 0; for (const [k, v] of A) s += Math.min(v, B.get(k) || 0); return s / Math.max(a.length, b.length); };
 const wl = l => (l.record || '0-0').split('-').map(Number), wonAny = l => wl(l)[0] > 0, evenOrBetter = l => { const [w, lo] = wl(l); return w > 0 && w >= lo; };
@@ -68,7 +71,7 @@ const isArch = (arch, l) => { const re = SIG[arch]; return !re || l.main.some(id
 const RENAME = { 'Quickdraw Vayu': 'Vayu Turbo', 'Six samurai': 'Six Samurai', 'Wuwings': 'Wu Wings', 'Counter Trap dragon': 'Counter Trap Dragon',
   'QuickDraw Plasma': 'Quickdraw Plasma', 'Anti-meta': 'Anti-Meta' };
 // the same deck filed under two names on TopDeck: joined (their lists and counts added together) before anything else
-const MERGE = { 'Twilight': 'Twilightsworn', 'twilight': 'Twilightsworn', 'Vayu': 'Quickdraw Vayu', 'Forgs': 'Frog OTK', 'Fraiser Frogs': 'Frog OTK',
+const MERGE = { 'Poly Frogs': 'Frog OTK', 'Twilight': 'Twilightsworn', 'twilight': 'Twilightsworn', 'Vayu': 'Quickdraw Vayu', 'Forgs': 'Frog OTK', 'Fraiser Frogs': 'Frog OTK',
   'Jizzno': 'Jinzo OTK', 'Jinzo Otk Italia': 'Jinzo OTK', 'Gigaplant': 'GigaVise', 'Aliens': 'Volcanic Alien', 'Dark Valhalla': 'Valhalla Fairy',
   'Demise Fairy': 'Valhalla Fairy', 'Fairy': 'Valhalla Fairy', 'Chaos': 'Chaosworn' };
 // not a deck name ("Every Card I Like"), too generic to label ("Dragon"), or a one-off mix of two decks we already carry
@@ -84,7 +87,7 @@ const out = { source: RAW.source, fetched: RAW.fetched, decks: [], dropped: [] }
 // a list identical to a better-placed list of another archetype is filed wrong: keep it where it placed better
 const all = []; for (const [arch, a] of Object.entries(RAW.archetypes)) for (const l of a.lists) all.push({ arch, l });
 for (const [arch, a] of Object.entries(RAW.archetypes)) {
-  const strict = !!TIER[arch];   // Top 5 and Competitive keep the full bar
+  const strict = !!TIER[arch] && !PICKED.has(arch);   // Top 5 and Competitive keep the full bar, except Zack's own picks
   const keep = [];
   for (const l of a.lists) {
     if (keep.length >= 3) break;   // up to 3 versions per deck (a player's feedback; Zack's no-clutter rule)
@@ -99,12 +102,14 @@ for (const [arch, a] of Object.entries(RAW.archetypes)) {
   // Competitive and Rogue need a top-32 finish among their versions, so the tabs stay short and every deck there has proven itself
   const tier = TIER[arch] || (keep.some(evenOrBetter) ? 'Rogue' : 'Casual');
   const m = META[arch] || {};
-  out.decks.push({ name: arch, poster: posterId(arch, keep), tier, share: m.share, decksInMeta: m.decks, winRate: m.win, topCut: m.cut,
+  out.decks.push({ name: arch, ...(FIRST[arch] ? { first: 1 } : {}), poster: posterId(arch, keep), tier, share: m.share, decksInMeta: m.decks, winRate: m.win, topCut: m.cut,
     versions: keep.map(l => ({ label: `${ordinal(l.standing)} at ${(EVENT_FIX[l.event] || l.event).replace(/ - Day \d.*$| - Season.*$/, '')}, ${fmtDate(l.date)}`, player: l.player, event: EVENT_FIX[l.event] || l.event, date: l.date, players: l.players, standing: l.standing, record: l.record, main: l.main, extra: l.extra, side: l.side })) });
 }
 function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 function fmtDate(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
-const order = { 'Top 5': 0, Competitive: 1, Rogue: 2, Casual: 3 }; out.decks.sort((a, b) => order[a.tier] - order[b.tier] || b.share - a.share);
+// within a tier decks sort by meta share; FIRST puts a deck at the top of its tier (a competitive tester, 2026-12-03, agreeing with Zack's
+// Top 5: Twilightsworn is the 6th best deck)
+const order = { 'Top 5': 0, Competitive: 1, Rogue: 2, Casual: 3 }; out.decks.sort((a, b) => order[a.tier] - order[b.tier] || (FIRST[b.name] || 0) - (FIRST[a.name] || 0) || b.share - a.share);
 fs.writeFileSync(path.join(ROOT, 'build/raw/topdeck/edison-curated.json'), JSON.stringify(out, null, 1));
 for (const d of out.decks) console.log(`${d.tier.padEnd(11)} ${d.name.padEnd(24)} ${String(d.share).padStart(4)}%  ${d.versions.length} version(s): ${d.versions.map(v => v.label).join(' | ')}`);
 console.log('\ndropped:\n' + out.dropped.join('\n'));

@@ -1745,7 +1745,7 @@ function wkNav(groups,cur){
 function wkShell(groups,cur,main,right,top){
   app.classList.add('dkwide');
   return `<div class="wk${right!=null?' wk3':''}"><div class="wk-side">${wkNav(groups,cur)}</div>${top?`<div class="wk-top"><button type="button" class="wk-bar" aria-expanded="false">Browse all decks <b aria-hidden="true">▾</b></button>${top}</div>`:''}<div class="wk-main">${top?'':'<button type="button" class="wk-bar" aria-expanded="false">Browse all decks <b aria-hidden="true">▾</b></button>'}${main}</div>${right!=null?`<aside class="wk-right dkview" aria-label="Card viewer">${right}</aside>`:''}</div>`}
-let WKSCROLL=0;const WKOPEN=new Set;
+let WKSCROLL=0;const WKOPEN=new Set;let WKFIRST=true;
 function wkWire(){
   const wk=app.querySelector('.wk');if(!wk)return;
   const f=wk.querySelector('.wk-find'),none=wk.querySelector('.wk-none');
@@ -1757,6 +1757,7 @@ function wkWire(){
   // the list never jumps: it keeps its scroll position and open groups from page to page, whichever deck you open
   // (Zack, 2026-12-03: "the whole menu on the left side needs to have consistent behavior")
   const nav=wk.querySelector('.wk-nav');if(nav.dataset.wired)return;nav.dataset.wired='1';nav.scrollTop=WKSCROLL;nav.addEventListener('scroll',()=>{WKSCROLL=nav.scrollTop},{passive:true});
+  if(WKFIRST){WKFIRST=false;[...nav.querySelectorAll('details')].slice(0,2).forEach(dt=>WKOPEN.add(dt.querySelector('summary').firstChild.textContent.trim()))}
   nav.querySelectorAll('details').forEach(dt=>{const t=dt.querySelector('summary').firstChild.textContent.trim();if(WKOPEN.has(t))dt.open=true;
     dt.addEventListener('toggle',()=>{if(dt.open)WKOPEN.add(t);else WKOPEN.delete(t)})});
 }
@@ -1956,17 +1957,21 @@ function renderDecks(){
     <p class="tdnote" id="dknote">${esc(note)}</p><div class="tdrows" id="dkrows"></div></div>`)+'<p class="srcnote">Tournament deck lists sourced from <a href="https://topdeck.gg" data-out target="_blank" rel="noopener">TopDeck.gg</a>; Starter decks based on edisonformat.net. Card text and images are © Konami.</p>';
   wkWire();
   app.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{DECKTAB=b.dataset.start;store.set('decktab2',DECKTAB);renderDecks();app.querySelector('.tdtabs')?.scrollIntoView({block:'start',behavior:'smooth'})});
+  // tournament decks stay grouped by tier (Top 5, Competitive, Rogue, Casual), then by how many play them (Zack, 2026-12-03)
+  const TORD=d=>['Top 5','Competitive','Rogue','Casual'].indexOf(d.tier);
   const draw=()=>{
     const favs=tdFav(),q=DECKQ.trim().toLowerCase(),tour=['Top 5','Competitive','Rogue'].includes(DECKTAB);
     const has=(name,lists)=>!q||name.toLowerCase().includes(q)||lists.some(l=>[...l.main,...l.extra,...l.side].some(id=>{const r=BYID.get(id);return r&&r.n.toLowerCase().includes(q)}));
     const keep=(k,name,lists)=>(!DECKFAVONLY||favs.includes(k))&&has(name,lists);
     const fav=k=>favs.includes(k)?0:1,az=(a,b)=>a.name.localeCompare(b.name);
     const T=(DECKTAB==='All'?TDECKS:tour||DECKTAB==='Casual'?TDECKS.filter(d=>d.tier===DECKTAB):[]).filter(d=>keep(d.name,d.name,d.versions))
-      .sort((a,b)=>fav(a.name)-fav(b.name)||(DECKSORT==='az'?az(a,b):(b.share||0)-(a.share||0)));
+      .sort((a,b)=>fav(a.name)-fav(b.name)||(DECKSORT==='az'?az(a,b):TORD(a)-TORD(b)||(b.share||0)-(a.share||0)));
     const S=(DECKTAB==='All'||DECKTAB==='Starter'?SDECKS:DECKTAB==='Casual'?SDECKS.filter(d=>d.casual):[]).filter(d=>keep('s:'+d.name,d.name,[d]))
       .sort((a,b)=>fav('s:'+a.name)-fav('s:'+b.name)||(DECKSORT==='az'?az(a,b):0));
     const n=T.length+S.length,el=document.getElementById('dkrows');
-    el.innerHTML=n?[...T.map(tdRow),...S.map(sdRow)].join(''):`<p class="tdempty">No decks match${q?` "${esc(DECKQ.trim())}"`:''}${DECKFAVONLY?' in your favorites':''}.</p>`;
+    const grp=(t,rows)=>rows.length?`<h3 class="tdgrp">${esc(t)}</h3>${rows.join('')}`:'';
+    const body=DECKTAB==='All'?['Top 5','Competitive','Rogue','Casual'].map(t=>grp(t,T.filter(d=>d.tier===t).map(tdRow))).join('')+grp('Starter',S.map(sdRow)):[...T.map(tdRow),...S.map(sdRow)].join('');
+    el.innerHTML=n?body:`<p class="tdempty">No decks match${q?` "${esc(DECKQ.trim())}"`:''}${DECKFAVONLY?' in your favorites':''}.</p>`;
     document.getElementById('dknote').textContent=(q||DECKFAVONLY)?`${n} deck${n===1?'':'s'} found.`:note;
     tdWire(el)};
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{DECKTAB=b.dataset.tab;store.set('decktab2',DECKTAB);renderDecks()});
