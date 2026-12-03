@@ -1933,9 +1933,10 @@ function tdInfo(d,anchor,vi){const v=d.versions[vi==null?tdVer(d):vi];
     <dl><dt>Player</dt><dd>${esc(pName(v.player)||'Not listed')}</dd><dt>Event</dt><dd>${esc(v.event)}</dd><dt>Placing</dt><dd>${ordn(v.standing)}${v.players?` of ${v.players}`:''}</dd>${v.record?`<dt>Record</dt><dd>${esc(v.record)}</dd>`:''}<dt>Date</dt><dd>${dFull(v.date)}</dd></dl>
     <div class="sep"></div><div class="k">${esc(d.name)} in ${TWIN}</div><div class="ibx">${box(pct(d.share),'of the meta')}${box(pct(d.win),'win rate')}${box(pct(d.cut),'make top cut')}</div>
     <p class="fn">${TOUR.totalDecks} decks at ${TOUR.events} events, ${dShort(TOUR.from)} to ${dShort(TOUR.fetched)}. Deck lists from <a href="https://topdeck.gg" data-out target="_blank" rel="noopener">TopDeck.gg</a></p>`,anchor)}
-function tdVersions(d,anchor,done){const cur=tdVer(d);
-  const p=tdPop(`<div class="k">${esc(d.name)} · versions</div><div role="radiogroup" aria-label="${esc(d.name)} versions">${d.versions.map((v,i)=>`<button type="button" class="tdvo${i===cur?' on':''}" role="radio" aria-checked="${i===cur}" data-vi="${i}"><b>${ordn(v.standing)}</b><span>${esc(v.event)}</span><small>${dShort(v.date)}${v.record?' · '+esc(v.record):''}</small>${i===cur?'<em aria-hidden="true">✓</em>':''}</button>`).join('')}</div>`,anchor);
-  p.querySelectorAll('[data-vi]').forEach(b=>b.onclick=()=>{const m=store.get('tdver',{});m[d.name]=+b.dataset.vi;store.set('tdver',m);tdClose();done()})}
+function tdVersions(d,anchor,done){const sel=tdSel(d),cur=sel==='all'?-1:sel;
+  const row=(v,i)=>`<button type="button" class="tdvo${i===cur?' on':''}" role="radio" aria-checked="${i===cur}" data-vi="${i}"><b>${esc(v.name||ordn(v.standing))}</b><span>${ordn(v.standing)} · ${esc(shortEv(v.event))}</span><small>${dShort(v.date)}${v.record?' · '+esc(v.record):''}</small>${i===cur?'<em aria-hidden="true">✓</em>':''}</button>`;
+  const p=tdPop(`<div class="k">${esc(d.name)} · ${d.versions.length} builds</div><div role="radiogroup" aria-label="${esc(d.name)} builds">${d.versions.map(row).join('')}<button type="button" class="tdvo${sel==='all'?' on':''}" role="radio" aria-checked="${sel==='all'}" data-vi="all"><b>All ${d.versions.length} builds</b><span>Side by side, differences in orange</span>${sel==='all'?'<em aria-hidden="true">✓</em>':''}</button></div>`,anchor);
+  p.querySelectorAll('[data-vi]').forEach(b=>b.onclick=()=>{tdSet(d,b.dataset.vi==='all'?'all':+b.dataset.vi);tdClose();done()})}
 function tdWire(root){
   root.querySelectorAll('[data-tdinfo]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();if(document.querySelector('.tdpop')&&TDPOPBY===b){tdClose();return}const d=TDECKS.find(x=>x.name===b.dataset.tdinfo);if(d)tdInfo(d,b,b.dataset.vi==null?null:+b.dataset.vi)});
   root.querySelectorAll('[data-tdfav]').forEach(b=>b.onclick=e=>{e.preventDefault();const f=tdFav(),k=b.dataset.tdfav,i=f.indexOf(k);if(i<0)f.push(k);else f.splice(i,1);store.set('deckfav',f);
@@ -1999,7 +2000,8 @@ function renderTDeck(name){
   // short labels so the dropdown stays snug: placing, the event's first part (up to 30 letters) and the date; the rest is in the (i) panel
   const evShort=e=>{let t=shortEv(e).split(' - ')[0];return t.length>30?t.slice(0,29).replace(/[\s,]+\S*$/,'')+'…':t};
   const vlabel=x=>`${ordn(x.standing)} · ${evShort(x.event)} · ${dShort(x.date)}`;
-  const pick=multi?`<label class="dkverw"><select class="dkver" aria-label="Version">${d.versions.map((x,i)=>`<option value="${i}"${!all&&i===sel?' selected':''}>${esc(vlabel(x))}</option>`).join('')}<option value="all"${all?' selected':''}>All ${d.versions.length} versions, side by side</option></select></label>`
+  const vname=x=>x.name||vlabel(x);
+  const pick=multi?`<button type="button" class="dkvchip" data-tdver aria-haspopup="dialog" aria-label="Build: ${esc(all?'All builds':vname(v))}, ${d.versions.length} builds"><span class="dkvname">${esc(all?`All ${d.versions.length} builds`:vname(v))}</span><span class="dkvcount">${d.versions.length}</span><i aria-hidden="true"></i></button>`
     :`<span class="dkev">${esc(vlabel(v))}</span>`;
   const bar=pick+(all?'':`<button type="button" class="tdib" data-tdinfo="${esc(d.name)}" data-vi="${vi}" aria-label="About this version">${TD_INFO}</button>`);
   const box=(x,l)=>x==null?'':`<div><b>${x}%</b><span>${l}</span></div>`;
@@ -2019,7 +2021,7 @@ function renderTDeck(name){
   }
   deckPage({groups:edGroups(),cur:'tdeck-'+encodeURIComponent(d.name),title:d.name,tag:tdTag(d.tier),bar,acts:dkActs(),main:v.main,extra:v.extra,side:v.side,side2:credit,body,src:'<p class="srcnote">Deck list sourced from <a href="https://topdeck.gg" data-out target="_blank" rel="noopener">TopDeck.gg</a>. Card text and images are © Konami.</p>'});
   tdWire(app);
-  const vs=app.querySelector('.dkver');if(vs)vs.onchange=()=>{tdSet(d,vs.value==='all'?'all':+vs.value);const y=scrollY;renderTDeck(name);scrollTo(0,y);app.querySelector('.dkver')?.focus({preventScroll:true})};
+  const vb=app.querySelector('.dkvchip');if(vb)vb.onclick=e=>{e.stopPropagation();if(document.querySelector('.tdpop')&&TDPOPBY===vb){tdClose();return}tdVersions(d,vb,()=>{renderTDeck(name);app.querySelector('.dkvchip')?.focus({preventScroll:true})})};
   dkWire(o);
 }
 

@@ -23,15 +23,14 @@ for (const a of Object.values(RAW.archetypes)) for (const l of a.lists) for (con
 // Each deck's thumbnail: one poster card, art only (Zack via game-design, 2026-12-03; web-design's picks). The site and the game both read
 // `poster` (a card id). A new archetype needs a line here, or the run stops.
 const POSTER = { 'Blackwing': 'Blackwing - Gale the Whirlwind', 'Vayu Turbo': 'Blackwing - Vayu the Emblem of Honor', 'Hero Frog': 'Elemental HERO Absolute Zero',
-  'Gladiator Beasts': 'Gladiator Beast Gyzarus', 'Diva Hero': 'Elemental HERO Stratos', 'Lightsworn': 'Judgment Dragon', 'Machina Jinzo': 'Jinzo',
+  'Gladiator Beasts': 'Gladiator Beast Gyzarus', 'Diva Hero': 'Elemental HERO Stratos', 'Lightsworn': 'Judgment Dragon', 'Jinzo OTK': 'Jinzo',
   'Twilightsworn': 'Lyla, Lightsworn Sorceress', 'Machina Gadget': 'Green Gadget', 'KristyaSworn': 'Archlord Kristya',
   'Ancient Gear Machina': 'Ancient Gear Gadjiltron Dragon', 'Frog Monarch': 'Raiza the Storm Monarch', 'Poly Frogs': 'Des Frog',
-  'Zombie Tele-DAD': 'Dark Armed Dragon', 'Quickdraw Machina Hero': 'Quickdraw Synchron', 'Hero': 'Elemental HERO Ocean', 'Plants': 'Lonefire Blossom',
+  'Zombie Turbo': 'Goblin Zombie', 'Hybrid Blackwings': 'Dark Grepher', 'Quickdraw Machina Hero': 'Quickdraw Synchron', 'Hero': 'Elemental HERO Ocean', 'Plants': 'Lonefire Blossom',
   'Disaster Dragon': 'Red-Eyes Darkness Metal Dragon', 'Quickdraw Machina': 'Machina Fortress', 'GK': "Gravekeeper's Commandant",
   // the 90-day additions (game-engine, 2026-12-03): each deck's own signature monster, no two decks the same picture
-  'Frog OTK': 'Des Frog', 'GigaVise': 'Gigaplant', 'Valhalla Fairy': 'Hecatrice', 'Instant Zombie': 'Goblin Zombie', 'Zombies': 'Pyramid Turtle',
-  'Zombie Monarch': 'Caius the Shadow Monarch', 'Quickdraw Dandy': 'Dandylion', 'Machina Hero': 'Machina Gearframe', 'Machina Cat': 'Rescue Cat',
-  'Machina': 'Machina Force', 'Jinzo OTK': 'Jinzo - Returner', 'Six Samurai': 'Grandmaster of the Six Samurai', 'X-Saber': 'X-Saber Airbellum',
+  'Frog OTK': 'Des Frog', 'GigaVise': 'Gigaplant', 'Valhalla Fairy': 'Hecatrice', 'Quickdraw Dandy': 'Dandylion', 'Machina Hero': 'Machina Gearframe', 'Machina Cat': 'Rescue Cat',
+  'Machina': 'Machina Force', 'Six Samurai': 'Grandmaster of the Six Samurai', 'X-Saber': 'X-Saber Airbellum',
   'Chaosworn': 'Wulf, Lightsworn Beast', 'Ojama': 'Ojama Blue', 'Chaos Fairies': 'Herald of Orange Light', 'Monster Mash': 'Magical Merchant',
   'Kitchen Sink Dragons': 'Red-Eyes Wyvern', 'Quickdraw Turbo': 'Cyber Valley', 'Chain Burn': 'Des Koala', 'Wu Wings': 'Blackwing - Sirocco the Dawn',
   'Counter Trap Dragon': "Van'Dalgyon the Dark Dragon Lord", 'Dragon Turbo': 'Blue-Eyes White Dragon', 'Crystal Casino': 'Crystal Beast Sapphire Pegasus',
@@ -43,11 +42,18 @@ const posterId = (arch, keep) => { const n = POSTER[arch], id = n && IDOF.get(n)
   const c = new Map(); for (const l of keep || []) for (const x of l.main) { const r = globalThis.EDISON_CARDS.find(k => k.id === x); if (r && /monster|effect|normal|flip|tuner|ritual/i.test(r.k || '') && isArch(arch, { main: [x] })) c.set(x, (c.get(x) || 0) + 1); }
   const best = [...c].sort((a, b) => b[1] - a[1])[0]; if (!best) throw new Error(`no poster card for ${arch}`); AUTO.push(`${arch}: ${NAME.get(best[0])}`); return best[0]; };
 // tiers: Zack's OK'd shape (2026-12-03), from meta share and top-cut rate; Casual comes from our existing lists
-// Top 5 set by Zack (2026-12-03: "Top 5 should be Vayu Turbo, Black Wings, Froggo TK, Hero Frog, Gladiator Beast"; Diva Hero to Competitive)
-const TIER = { 'Blackwing': 'Top 5', 'Vayu Turbo': 'Top 5', 'Gladiator Beasts': 'Top 5', 'Hero Frog': 'Top 5', 'Frog OTK': 'Top 5', 'Diva Hero': 'Competitive',
-  'Lightsworn': 'Competitive', 'Machina Jinzo': 'Competitive', 'Twilightsworn': 'Competitive', 'Machina Gadget': 'Competitive', 'KristyaSworn': 'Competitive', 'Twilight': 'Competitive' };
-const PICKED = new Set(['Frog OTK']);
-const FIRST = { 'Twilightsworn': 1 };   // first in its tier (a competitive tester, 2026-12-03: Twilightsworn is the 6th best deck)   // tiers Zack set himself: their lists use the open rule (won games), not the placing bar
+// Tiers (Zack, 2026-12-03, "we can go ahead and move forward with that"): a competitive tester's top 15, synthesized from 3 or 4 top
+// players' tier lists. 1-5 Top 5, 6-10 Competitive, 11-15 lead Rogue; "order isn't as important, but 1-5 6-10 11-15 is probably close".
+// Not on TopDeck under any name, so not listed: Nitro Vayu (#10, no list runs a Nitro card) and Dream Frogs (#13).
+const TIER = { 'Vayu Turbo': 'Top 5', 'Blackwing': 'Top 5', 'Frog OTK': 'Top 5', 'Gladiator Beasts': 'Top 5', 'Hero Frog': 'Top 5',
+  'Twilightsworn': 'Competitive', 'Jinzo OTK': 'Competitive', 'Dragon Turbo': 'Competitive', 'Hybrid Blackwings': 'Competitive',
+  'Lightsworn': 'Rogue', 'GigaVise': 'Rogue', 'Zombie Turbo': 'Rogue', 'Frog Monarch': 'Rogue' };
+// that list's order, kept within each tier (it leads the tier; the rest follow by meta share)
+const RANK = ['Vayu Turbo', 'Blackwing', 'Frog OTK', 'Gladiator Beasts', 'Hero Frog', 'Twilightsworn', 'Jinzo OTK', 'Dragon Turbo', 'Hybrid Blackwings',
+  'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch'];
+const MAXV = 5;   // Zack, 2026-12-03: "let's for right now cap the deck versions at 5"
+const PICKED = new Set(['Frog OTK', 'Dragon Turbo', 'Hybrid Blackwings', 'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch']);
+const FIRST = Object.fromEntries(RANK.map((n, i) => [n, 100 - i]));   // the game and site sort a higher `first` higher within a tier   // tiers Zack set himself: their lists use the open rule (won games), not the placing bar
 const count = L => { const m = new Map(); for (const x of L) m.set(x, (m.get(x) || 0) + 1); return m; };
 const overlap = (a, b) => { const A = count(a), B = count(b); let s = 0; for (const [k, v] of A) s += Math.min(v, B.get(k) || 0); return s / Math.max(a.length, b.length); };
 const wl = l => (l.record || '0-0').split('-').map(Number), wonAny = l => wl(l)[0] > 0, evenOrBetter = l => { const [w, lo] = wl(l); return w > 0 && w >= lo; };
@@ -55,11 +61,11 @@ const placedWell = l => { const [w, lo] = (l.record || '0-0').split('-').map(Num
 // signature: a list filed under an archetype has to run that archetype's own cards (TopDeck's labels are sometimes wrong: its #1
 // "Quickdraw Vayu" list runs no Quickdraw Synchron and is the same list as a "Blackwing" one)
 const SIG = { 'Blackwing': /^Blackwing - /, 'Vayu Turbo': /Vayu the Emblem of Honor/, 'Hero Frog': /Frog|^Elemental HERO /, 'Gladiator Beasts': /^Gladiator Beast /,
-  'Diva Hero': /^Elemental HERO |Destiny HERO - Diamond Dude|Diva/, 'Lightsworn': /Lightsworn/, 'Machina Jinzo': /^Machina |^Jinzo/, 'Twilightsworn': /Lightsworn/,
+  'Diva Hero': /^Elemental HERO |Destiny HERO - Diamond Dude|Diva/, 'Lightsworn': /Lightsworn/,  'Twilightsworn': /Lightsworn/,
   'Twilight': /Lightsworn|Chaos Sorcerer|Black Luster|Dark Armed/, 'Ancient Gear Machina': /^Ancient Gear |^Machina /, 'Machina Gadget': /^Machina |Gadget/, 'Poly Frogs': /Frog/,
   'Frog Monarch': /Frog/, 'Frog OTK': /Frog/, 'GigaVise': /Gigaplant|Vise|Plant/, 'Hero': /^Elemental HERO |^Destiny HERO /, 'Plants': /Plant|Lonefire|Spore|Glow-Up/,
   'Disaster Dragon': /Dragon/, 'Instant Zombie': /Zombie|Mezuki|Goblin Zombie/, 'KristyaSworn': /Kristya|Lightsworn|Honest/, 'Quickdraw Dandy': /^Quickdraw Synchron$|Dandylion/,
-  'Quickdraw Machina Hero': /^Quickdraw Synchron$/, 'Zombie Tele-DAD': /Zombie|Mezuki/, 'Zombies': /Zombie|Mezuki/, 'Dragon Turbo': /Dragon/, 'Machina Cat': /^Machina |Rescue Cat/,
+  'Quickdraw Machina Hero': /^Quickdraw Synchron$/, 'Zombie Turbo': /Zombie|Mezuki/, 'Hybrid Blackwings': /^Blackwing - /, 'Zombies': /Zombie|Mezuki/, 'Dragon Turbo': /Dragon/, 'Machina Cat': /^Machina |Rescue Cat/,
   'GK': /^Gravekeeper's /, 'Quickdraw Machina': /^Quickdraw Synchron$/, 'Six Samurai': /Six Samurai|Shien|Shi En/, 'Machina Hero': /^Machina |HERO/, 'X-Saber': /Saber/, 'Machina': /^Machina /, 'Jinzo OTK': /Jinzo/,
   'Ojama': /Ojama/, 'Chaosworn': /Lightsworn|Chaos/, 'Chaos Fairies': /Chaos|Honest|Kristya|Fairy/, 'Wu Wings': /Blackwing/, 'Kitchen Sink Dragons': /Dragon/,
   'Counter Trap Dragon': /Dragon/, 'Quickdraw Turbo': /^Quickdraw Synchron$/, 'Crystal Casino': /Crystal Beast/, 'Quickdraw Plasma': /Quickdraw|Plasma/,
@@ -71,12 +77,19 @@ const isArch = (arch, l) => { const re = SIG[arch]; return !re || l.main.some(id
 const RENAME = { 'Quickdraw Vayu': 'Vayu Turbo', 'Six samurai': 'Six Samurai', 'Wuwings': 'Wu Wings', 'Counter Trap dragon': 'Counter Trap Dragon',
   'QuickDraw Plasma': 'Quickdraw Plasma', 'Anti-meta': 'Anti-Meta' };
 // the same deck filed under two names on TopDeck: joined (their lists and counts added together) before anything else
-const MERGE = { 'Poly Frogs': 'Frog OTK', 'Twilight': 'Twilightsworn', 'twilight': 'Twilightsworn', 'Vayu': 'Quickdraw Vayu', 'Forgs': 'Frog OTK', 'Fraiser Frogs': 'Frog OTK',
-  'Jizzno': 'Jinzo OTK', 'Jinzo Otk Italia': 'Jinzo OTK', 'Gigaplant': 'GigaVise', 'Aliens': 'Volcanic Alien', 'Dark Valhalla': 'Valhalla Fairy',
+const MERGE = { 'Poly Frogs': 'Frog OTK', 'Zombie Tele-DAD': 'Zombie Turbo', 'Zombies': 'Zombie Turbo', 'Instant Zombie': 'Zombie Turbo', 'Zombie Monarch': 'Zombie Turbo', 'Twilight': 'Twilightsworn', 'twilight': 'Twilightsworn', 'Vayu': 'Quickdraw Vayu', 'Forgs': 'Frog OTK', 'Fraiser Frogs': 'Frog OTK',
+  'Machina Jinzo': 'Jinzo OTK', 'Jizzno': 'Jinzo OTK', 'Jinzo Otk Italia': 'Jinzo OTK', 'Gigaplant': 'GigaVise', 'Aliens': 'Volcanic Alien', 'Dark Valhalla': 'Valhalla Fairy',
   'Demise Fairy': 'Valhalla Fairy', 'Fairy': 'Valhalla Fairy', 'Chaos': 'Chaosworn' };
 // not a deck name ("Every Card I Like"), too generic to label ("Dragon"), or a one-off mix of two decks we already carry
 const JUNK = new Set(['Every Card I Like', 'Dragon', 'Quickdraw Hero Frog']);
 for (const j of JUNK) { delete RAW.archetypes[j]; delete META[j]; }
+for (const [n, a] of Object.entries(RAW.archetypes)) for (const l of a.lists) l.td = l.td || n;   // the name TopDeck filed it under
+// Hybrid Blackwings: the Blackwing lists built on the DARK engine (Dark Grepher, Armageddon Knight); the rest stay Blackwing (the tester's #2 and #9)
+{ const bw = RAW.archetypes['Blackwing'], hy = l => l.main.some(id => /^(Dark Grepher|Armageddon Knight)$/.test(NAME.get(id) || ''));
+  if (bw) { const H = bw.lists.filter(hy); RAW.archetypes['Hybrid Blackwings'] = { decksInMeta: Math.round(bw.decksInMeta * H.length / Math.max(1, bw.lists.length)), lists: H }; bw.lists = bw.lists.filter(l => !hy(l));
+    const m = META['Blackwing'], f = H.length / Math.max(1, H.length + bw.lists.length);   // the share splits as the fetched lists do (an estimate)
+    if (m) { META['Hybrid Blackwings'] = { ...m, name: 'Hybrid Blackwings', share: Math.round(10 * m.share * f) / 10, decks: Math.round(m.decks * f) };
+      META['Blackwing'] = { ...m, share: Math.round(10 * m.share * (1 - f)) / 10, decks: Math.round(m.decks * (1 - f)) }; bw.decksInMeta = META['Blackwing'].decks; RAW.archetypes['Hybrid Blackwings'].decksInMeta = META['Hybrid Blackwings'].decks; } } }
 for (const [from, to] of Object.entries(MERGE)) { const f = RAW.archetypes[from]; if (!f) continue;
   const t = RAW.archetypes[to] = RAW.archetypes[to] || { decksInMeta: 0, lists: [] }; t.decksInMeta += f.decksInMeta; t.lists.push(...f.lists); t.lists.sort((x, y) => x.standing - y.standing || y.players - x.players); delete RAW.archetypes[from];
   const fm = META[from] || {}, tm = META[to] = META[to] || { name: to, share: 0, decks: 0, win: null, cut: null };
@@ -90,7 +103,7 @@ for (const [arch, a] of Object.entries(RAW.archetypes)) {
   const strict = !!TIER[arch] && !PICKED.has(arch);   // Top 5 and Competitive keep the full bar, except Zack's own picks
   const keep = [];
   for (const l of a.lists) {
-    if (keep.length >= 3) break;   // up to 3 versions per deck (a player's feedback; Zack's no-clutter rule)
+    if (keep.length >= MAXV) break;   // up to MAXV versions per deck (Zack, 2026-12-03: "add even more variations of these decks... Can do even more than 3")
     if (!isArch(arch, l)) { out.dropped.push(`${arch}: ${l.standing} at ${l.event}: runs none of its archetype's cards (filed under the wrong deck)`); continue; }
     if (strict ? !placedWell(l) : !wonAny(l)) { out.dropped.push(`${arch}: ${l.standing} at ${l.event} (${l.record}): ${strict ? "didn't place well" : 'won no games'}`); continue; }
     const twin = all.find(x => x.arch !== arch && isArch(x.arch, x.l) && overlap(x.l.main, l.main) > 0.97 && (x.l.standing < l.standing || (x.l.standing === l.standing && x.arch < arch)));
@@ -103,7 +116,19 @@ for (const [arch, a] of Object.entries(RAW.archetypes)) {
   const tier = TIER[arch] || (keep.some(evenOrBetter) ? 'Rogue' : 'Casual');
   const m = META[arch] || {};
   out.decks.push({ name: arch, ...(FIRST[arch] ? { first: 1 } : {}), poster: posterId(arch, keep), tier, share: m.share, decksInMeta: m.decks, winRate: m.win, topCut: m.cut,
-    versions: keep.map(l => ({ label: `${ordinal(l.standing)} at ${(EVENT_FIX[l.event] || l.event).replace(/ - Day \d.*$| - Season.*$/, '')}, ${fmtDate(l.date)}`, player: l.player, event: EVENT_FIX[l.event] || l.event, date: l.date, players: l.players, standing: l.standing, record: l.record, main: l.main, extra: l.extra, side: l.side })) });
+    versions: nameVersions(keep).map(l => ({ name: l.vname, td: l.td, label: `${ordinal(l.standing)} at ${(EVENT_FIX[l.event] || l.event).replace(/ - Day \d.*$| - Season.*$/, '')}, ${fmtDate(l.date)}`, player: l.player, event: EVENT_FIX[l.event] || l.event, date: l.date, players: l.players, standing: l.standing, record: l.record, main: l.main, extra: l.extra, side: l.side })) });
+}
+/* each version's name (Zack, 2026-12-03: "one core deck... multiple variations... we can just use the names of that version"): the deck's core is
+   every card in at least half its versions; a version is named for the card it runs most that the core doesn't ("Legacy of Yata-Garasu
+   build"). The best finish is "Core list" when nothing sets it apart. Two versions never share a name (the next card down is used). */
+function nameVersions(keep) {
+  const has = l => new Set([...l.main, ...l.extra].map(id => NAME.get(id))), sets = keep.map(has), core = new Set();
+  for (const n of new Set(sets.flatMap(x => [...x]))) if (sets.filter(x => x.has(n)).length * 2 >= keep.length) core.add(n);
+  const used = new Set();
+  for (const l of keep) { const c = new Map(); for (const id of l.main) { const n = NAME.get(id); if (!core.has(n)) c.set(n, (c.get(n) || 0) + 1); }
+    const pick = [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]).find(n => !used.has(n));
+    l.vname = keep.length === 1 ? 'Tournament list' : pick ? `${pick} build` : used.has('Core list') ? `${ordinal(l.standing)} place list` : 'Core list'; used.add(pick || l.vname); }
+  return keep;
 }
 function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 function fmtDate(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }

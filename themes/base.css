@@ -1489,3 +1489,10 @@ html #app.dkwide{padding-bottom:10px!important;margin-bottom:10px!important}
 .dk15.dkempty1{min-height:calc(var(--w2,56px) * 1.458)}
 .tdgrp{grid-column:1/-1;margin:10px 0 0;font:700 12px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:6px}
 .tdgrp:first-child{margin-top:0}
+/* build picker, matching the game (Zack, 2026-12-03): a gold-outlined chip naming the selected build, with a gold count */
+.dkvchip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px 0 11px;border:1.5px solid #c9a24a;border-radius:7px;background:var(--surface);color:var(--ink);font:600 13px "Space Grotesk",sans-serif;cursor:pointer;min-width:0;max-width:320px;flex:0 1 auto}
+.dkvchip:hover{background:#fbf3df}.dkvchip:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.dkvname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dkvcount{flex:none;font:700 11px "Space Mono",monospace;color:#fff;background:#c9a24a;border-radius:9px;padding:1px 7px;line-height:16px}
+.dkvchip i{flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-3px 1px 0 1px}
+.tdvo b{color:#f3ead9}
