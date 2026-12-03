@@ -124,7 +124,25 @@ html[data-rw=hub] header{position:relative;padding-top:26px}
 html[data-rw=hub] header::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
 html[data-rw=hub] .brand{font-family:"Space Grotesk",Verdana,sans-serif;text-transform:uppercase;letter-spacing:.008em}
 html[data-rw=hub] .brand em{color:#ff5b1f}
-html[data-rw=hub] h1 .glow{background:none;color:#ff7a3d;animation:none}
+/* "one step at a time." is a lava lamp (Zack, 2026-12-02: "do a lava lamp like animation where the colors change and move
+   around"): three warm blobs drift inside the letters on their own 9, 13 and 17 s loops, so the colours pool and move,
+   never sweeping across as a band. Browsers without @property show the same blobs standing still. */
+@property --lx1{syntax:'<percentage>';inherits:false;initial-value:12%}
+@property --ly1{syntax:'<percentage>';inherits:false;initial-value:30%}
+@property --lx2{syntax:'<percentage>';inherits:false;initial-value:55%}
+@property --ly2{syntax:'<percentage>';inherits:false;initial-value:80%}
+@property --lx3{syntax:'<percentage>';inherits:false;initial-value:88%}
+@property --ly3{syntax:'<percentage>';inherits:false;initial-value:25%}
+html[data-rw=hub] h1 .glow{background:
+  radial-gradient(ellipse 22% 110% at var(--lx1) var(--ly1),#f59e0b 0 30%,rgba(245,158,11,0) 100%),
+  radial-gradient(ellipse 18% 100% at var(--lx2) var(--ly2),#ffb36b 0 25%,rgba(255,179,107,0) 100%),
+  radial-gradient(ellipse 24% 120% at var(--lx3) var(--ly3),#d93a14 0 30%,rgba(217,58,20,0) 100%),#ff5b1f;
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;
+  animation:lrLava1 9s ease-in-out infinite alternate,lrLava2 13s ease-in-out infinite alternate,lrLava3 17s ease-in-out infinite alternate}
+@keyframes lrLava1{0%{--lx1:12%;--ly1:30%}35%{--lx1:48%;--ly1:85%}70%{--lx1:30%;--ly1:5%}100%{--lx1:70%;--ly1:60%}}
+@keyframes lrLava2{0%{--lx2:55%;--ly2:80%}40%{--lx2:15%;--ly2:20%}75%{--lx2:80%;--ly2:40%}100%{--lx2:40%;--ly2:95%}}
+@keyframes lrLava3{0%{--lx3:88%;--ly3:25%}30%{--lx3:62%;--ly3:90%}65%{--lx3:95%;--ly3:55%}100%{--lx3:20%;--ly3:15%}}
+@media (prefers-reduced-motion:reduce){html[data-rw=hub] h1 .glow{animation:none}}
 .rw-eye{font:700 12px/1.4 "Space Mono",monospace;text-transform:uppercase;letter-spacing:.14em;color:#f59e0b;margin-bottom:12px}
 .rw-keys{display:none}
 @media (min-width:901px){
@@ -367,6 +385,10 @@ html[data-rw] .lrsoon{display:inline-block;margin-left:6px;padding:2px 6px;borde
 html[data-rw] .lrdc{opacity:.6;cursor:default}
 html[data-rw] .lri{width:18px;height:18px;flex:none}
 html[data-rw] .lrfoot .lrf-cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:28px;padding-top:30px;padding-bottom:24px}
+/* With the Buy column (2026-12-02): five columns on wide screens, three on tablets (brand and Follow on their own rows),
+   and on phones two: Learn and Play, then Buy and Follow. */
+@media (min-width:1000px){html[data-rw] .lrfoot .lrf-cols:has(.lrf-buy){grid-template-columns:1.4fr 1fr 1fr 1fr 1.2fr}}
+@media (min-width:701px) and (max-width:999px){html[data-rw] .lrfoot .lrf-cols:has(.lrf-buy){grid-template-columns:1fr 1fr 1fr}html[data-rw] .lrfoot .lrf-cols:has(.lrf-buy)>:is(.lrf-brand,.lrf-follow){grid-column:1/-1}}
 html[data-rw] .lrfoot .lrf-logo{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 html[data-rw] .lrfoot .lrpill{display:inline-flex;align-items:center;font:700 11px/1 "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;padding:6px 9px;border-radius:5px;border:1px solid}
 html[data-rw] .lrfoot .lrpill-edison{color:#ff7a3d;border-color:#ff7a3d}
@@ -389,6 +411,7 @@ html[data-rw] .lrfoot a:focus-visible,html[data-rw] .lrhead :is(a,button):focus-
   html[data-rw] .lrlogo{font-size:22px}
   html[data-rw] .lrfoot .lrf-cols{grid-template-columns:1fr 1fr;gap:22px 16px;padding-top:24px;padding-bottom:18px}
   html[data-rw] .lrfoot .lrf-brand,html[data-rw] .lrfoot .lrf-follow{grid-column:1/-1}
+  html[data-rw] .lrfoot .lrf-cols:has(.lrf-buy)>.lrf-follow{grid-column:auto}
   html[data-rw] .lrfoot .lrf-col a{min-height:44px}
   html[data-rw] .lrfoot .lrf-soc{display:flex;flex-wrap:wrap;gap:8px}
   html[data-rw] .lrfoot .lrf-soc :is(a,.lrdc){width:46px;height:46px;min-height:46px;justify-content:center;border:1px solid #4a3c31;border-radius:8px;background:#221b16;color:#f3ead9;--lri-bg:#221b16}

@@ -49,7 +49,7 @@ def clean(s, empty_prefixes):
     if not s:
         return ''
     s = s.replace('\\n', '\n').strip()
-    if any(s.startswith(p) for p in empty_prefixes):
+    if any(s.lstrip('●• ').startswith(p) for p in empty_prefixes):
         return ''
     return s
 
@@ -106,9 +106,12 @@ def main():
         p = os.path.join(HERE, 'rulings/cards/%d.json' % c['id'])
         if os.path.exists(p):
             d = json.load(open(p))
-            ps = clean(d.get('PSCT', {}).get('Edison'), ['No updated text'])
-            ru = clean(d.get('Rulings', {}).get('Edison'), ['No rulings found'])
-            rb = clean(d.get('Rulings', {}).get('Base'), ['No rulings found'])
+            # edisonformat.net fills empty fields with placeholder sentences ("No Edison-Accurate PSCT available for this card.");
+            # those are not card text, so they count as empty and the card falls back to its printed text (Zack, 2026-12-03)
+            NONE = ['No rulings found', 'No rulings available', 'No rulings currently', 'No updated text', 'No Edison-Accurate']
+            ps = clean(d.get('PSCT', {}).get('Edison'), NONE)
+            ru = clean(d.get('Rulings', {}).get('Edison'), NONE)
+            rb = clean(d.get('Rulings', {}).get('Base'), NONE)
             if ps: rec['ps'] = ps
             if ru: rec['ru'] = re.sub(r'(?<!\n)●', '\n●', ru).strip()
             if rb: rec['rb'] = rb

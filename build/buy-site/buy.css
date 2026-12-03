@@ -1,0 +1,71 @@
+/* The Buy page and the card marketplace (learnretro.com/buy/, 2026-12-02; web-design's mock-ups A in
+   design/mockups/buy-2026-12-02/). Rides on Edison's Build & buy classes (pagehead, blead, btier, bpanel, buy, buymain,
+   buysum, bline, bcapo, buybar) from /edison/themes/base.css. Handwritten; build/build_market.mjs writes the pages. */
+.mz .nw{white-space:nowrap}
+.mz>section,.mz>.doors{margin-top:16px}
+.mz .bh{margin:0}
+.mz .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mz .door{text-decoration:none;cursor:pointer;padding-top:0;color:inherit}.mz .door::before{opacity:1!important}
+.mz .door .from{font:700 15px "Space Mono",monospace;color:var(--ink)}
+.mz .door .btn{justify-content:center;margin-top:6px}
+.mz .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px}
+.mz .steps div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:3px;align-items:center;align-content:start}.mz .steps p{grid-column:2}.mz .steps b{font-size:16px}.mz .steps p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
+.mz .num{font:700 12px "Space Mono",monospace;color:#fff;background:var(--accent);border-radius:5px;padding:2px 7px;justify-self:start}
+.mz .faq{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}.mz .faq b{display:block;font-size:15.5px;margin-bottom:3px}.mz .faq p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
+.mz .disc{color:var(--muted);font-size:12.5px;margin:0}
+.mz .chips{display:flex;gap:8px;flex-wrap:wrap}
+.mz .k2{font:700 12px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 12px;min-height:40px;cursor:pointer}
+.mz .k2.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mz .grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.mz .it{border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:5px;background:var(--surface);align-content:start}
+.mz .it img{width:100%;aspect-ratio:421/614;border-radius:5px}.mz .it small{font:700 10.5px "Space Mono",monospace;letter-spacing:.08em;color:var(--muted)}.mz .it b{font-size:13.5px;line-height:1.25;min-height:2.5em}
+.mz .it .pr{display:flex;align-items:center;justify-content:space-between;gap:6px}.mz .it .pr span{font:700 14px "Space Mono",monospace}
+.mz .add{white-space:nowrap;font:700 11.5px "Space Mono",monospace;letter-spacing:.06em;padding:7px 10px;min-height:34px}
+.mz .add.in{background:transparent!important;color:var(--accent)!important;border:1.5px solid var(--accent)!important;box-shadow:none!important}
+.mz .cl{display:flex;align-items:center;gap:10px;font-size:14px;border-bottom:1px solid var(--line);padding:6px 0}.mz .cl img{width:30px;border-radius:3px}.mz .cl .p{margin-left:auto;font:700 13px "Space Mono",monospace;white-space:nowrap}
+.mz .cl .qty{display:flex;align-items:center;gap:4px}.mz .cl .qty button{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:700}
+.mz .cl .cn{flex:1;min-width:0}.mz .cl .cn small{display:block;color:var(--muted);font:700 10px "Space Mono",monospace;letter-spacing:.08em}
+.mz .more{display:flex;justify-content:center;margin-top:12px}
+@media(max-width:860px){
+  .mz .door{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important}.mz .door>*{grid-column:1!important;grid-row:auto!important}
+  .mz .doors,.mz .steps,.mz .faq{grid-template-columns:1fr}.mz .grid5{grid-template-columns:repeat(2,1fr)}
+}
+/* Card fan: the home page's format-tile fan (hub/index.html .fan/.card), same positions, angles and spacing, no deal-in animation */
+.mz .door .fan{position:relative;height:200px;margin:22px -8px 0}@media (min-width:861px){.mz .door .fan{transform:scale(.9);transform-origin:50% 70%}}
+.mz .door .card{position:absolute;left:50%;bottom:36px;width:104px;aspect-ratio:421/614;margin-left:-56px;border-radius:7px;overflow:hidden;
+  box-shadow:0 14px 24px -10px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25);transform-origin:50% 120%;
+  transform:translate(var(--x),var(--y)) rotate(var(--r));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.mz .door .card img{display:block;width:100%;height:100%;object-fit:cover}
+.mz .door .card:nth-child(1){--r:-20deg;--x:-74px;--y:18px;--r2:-24deg;--x2:-100px;z-index:1}
+.mz .door .card:nth-child(2){--r:-10deg;--x:-38px;--y:4px;--r2:-12deg;--x2:-52px;z-index:2}
+.mz .door .card:nth-child(3){--r:0deg;--x:0px;--y:0px;--r2:0deg;--x2:0px;z-index:3}
+.mz .door .card:nth-child(4){--r:10deg;--x:38px;--y:4px;--r2:12deg;--x2:52px;z-index:2}
+.mz .door .card:nth-child(5){--r:20deg;--x:74px;--y:18px;--r2:24deg;--x2:100px;z-index:1}
+.mz a.door:hover .card,.mz a.door:focus-visible .card{transform:translate(var(--x2),calc(var(--y) - 14px)) rotate(var(--r2))}
+.mz a.door:hover .card:nth-child(3),.mz a.door:focus-visible .card:nth-child(3){transform:translateY(-22px) scale(1.06)}
+@media (prefers-reduced-motion:reduce){.mz .door .card{transition:none}}
+/* Tile art: a blurred monster of the tile's era behind the fan, fading to cream before the text (Zack, 2026-12-02: option B, "art header") */
+.mz .door{isolation:isolate}.mz .door::before{z-index:2;opacity:1!important}.mz .door>*:not(.tbg){position:relative;z-index:1}
+.mz .door .tbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.mz .door .tbg::before{content:"";position:absolute;left:-20px;right:-20px;top:-20px;height:330px;background:var(--art,none) 50% 27%/165% auto no-repeat;filter:blur(4px) saturate(1.2)}
+.mz .door .tbg::after{content:"";position:absolute;left:0;right:0;top:0;height:330px;background:linear-gradient(180deg,rgba(255,250,240,.15) 0%,rgba(255,250,240,.35) 50%,rgb(255,250,240) 100%)}
+@media(max-width:860px){.mz .door .fan{transform:scale(.86);transform-origin:50% 70%}}
+.mz .door>.tbg{grid-column:auto!important;grid-row:auto!important}/* an absolute grid child with a grid-column only covers that column: keep the art on the whole tile */
+/* How it works: icon steps on a stripe line (Zack, 2026-12-02: "B's how it works", wrench on step 2); questions fold open (A's questions) */
+.mz .hiw .hline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;position:relative;padding-top:6px}
+.mz .hiw .hline::before{content:"";position:absolute;left:16.6%;right:16.6%;top:36px;height:6px;background:linear-gradient(#ff5b1f 0 2px,transparent 2px 4px,#f59e0b 4px 6px)}
+.mz .hiw .hst{text-align:center;display:grid;gap:6px;justify-items:center;align-content:start;position:relative}
+.mz .hiw .hic{width:60px;height:60px;border-radius:50%;background:var(--surface);border:2px solid var(--accent);display:grid;place-items:center;color:var(--accent);box-shadow:0 0 0 6px var(--surface)}
+.mz .hiw .hic svg{width:28px;height:28px}
+.mz .hiw .hst small{font:700 11px "Space Mono",monospace;letter-spacing:.14em;color:var(--accent)}.mz .hiw .hst b{font-size:17px}
+.mz .hiw .hst p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5;max-width:330px}
+.mz .faqs .acc details{border-top:1px solid var(--line);padding:12px 2px}.mz .faqs .acc details:first-child{border-top:0}
+.mz .faqs summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;font-size:16px;min-height:32px}
+.mz .faqs summary::-webkit-details-marker{display:none}
+.mz .faqs summary i{width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);flex:none;margin-right:4px;transition:transform .2s}
+.mz .faqs details[open] summary i{transform:rotate(-135deg)}
+.mz .faqs details p{margin:8px 0 0;color:var(--muted);line-height:1.55;max-width:860px}
+@media(max-width:860px){.mz .hiw .hline{grid-template-columns:1fr;gap:16px}
+ .mz .hiw .hline::before{left:27px;right:auto;top:36px;bottom:36px;width:6px;height:auto;background:linear-gradient(90deg,#ff5b1f 0 2px,transparent 2px 4px,#f59e0b 4px 6px)}
+ .mz .hiw .hst{grid-template-columns:60px minmax(0,1fr);text-align:left;justify-items:start;column-gap:14px;row-gap:3px}.mz .hiw .hst .hic{grid-row:span 3}}
+@media(prefers-reduced-motion:reduce){.mz .faqs summary i{transition:none}}

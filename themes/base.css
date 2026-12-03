@@ -965,3 +965,525 @@ html.mnav-open{overflow:hidden}
 .bkban div{flex:1 1 260px}.bkban b{display:block;font-size:17px}.bkban span{font-size:14px;opacity:.92}
 .bkban a{background:#fff;color:var(--accent);font:700 13px var(--label,inherit);text-transform:uppercase;letter-spacing:.06em;padding:12px 16px;border-radius:8px;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
 .bkban button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;min-width:44px;min-height:44px}
+/* Build & buy steps and step 3, Fine-tune (Zack, 2026-12-02: option B, style E) */
+.bstepn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--accent);color:#fff;font:700 13px "Space Mono",monospace;flex:none}
+.bnumlab{display:flex!important;align-items:center;gap:8px}.bnumlab .bstepn{width:22px;height:22px;font-size:12px}
+.bnumh{display:flex;align-items:center;gap:10px}
+.bft{display:grid;gap:16px}.bfthd{display:flex;align-items:center;gap:10px}.bftt{flex:1;min-width:0}.bftt h2{margin:0;font-size:20px}
+.bftt h2 small{font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-left:4px}
+.bftsum{color:var(--muted);font-size:14px;margin-top:2px;line-height:1.4}.bftsum b{color:var(--ink)}
+.bftf{display:grid;gap:8px}.bftlb{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:15px}.bftlb small{font-weight:400;color:var(--muted);font-size:13px}
+.bftlb em{margin-left:auto;font-style:normal;font:700 14px "Space Mono",monospace;color:var(--accent)}
+.bfthint{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.bft input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0 0;min-height:28px}
+.bftticks{display:flex;justify-content:space-between;font:12px "Space Mono",monospace;color:var(--muted);margin-top:-2px}.bftticks span{white-space:nowrap}.bftticks span.on{color:var(--ink);font-weight:700}
+.bftmax{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bftin{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);padding:0 0 0 12px;height:44px;width:150px}
+.bftin b{color:var(--muted);font:700 16px "Space Mono",monospace}.bftin input{border:0!important;background:transparent!important;box-shadow:none!important;font:700 16px "Space Mono",monospace;width:100%;height:42px;padding:0 8px;min-height:0}
+.bftqp{padding:0 12px;height:40px;border-radius:9px;border:1px solid var(--line);background:transparent;font:700 13px "Space Mono",monospace;color:var(--muted);cursor:pointer}
+.bftqp.on,.bftqp:hover{border-color:rgba(28,20,15,.45);color:var(--ink);background:var(--surface,#fff)}
+.bftfit{margin:0;padding:10px 12px;border-radius:9px;background:rgba(47,143,91,.1);color:#1f6b43;font-size:14px}.bftfit b{font:700 15px "Space Mono",monospace}
+.bftfit.bftwarn{background:rgba(245,158,11,.12);color:#7a4a05}
+.bftsw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bftsw button{display:flex;align-items:center;gap:8px;padding:8px 10px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;font-size:13.5px;color:var(--muted);opacity:.6;cursor:pointer;text-align:left}
+.bftsw button.on{opacity:1;color:var(--ink);border-color:rgba(28,20,15,.4);background:var(--surface,#fff)}
+.bftsw i{width:16px;height:22px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.bftcd{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.bftcd button{padding:10px 2px;min-height:44px;font:700 13px "Space Mono",monospace;color:var(--muted);border:0;border-left:1px solid var(--line);background:transparent;cursor:pointer}.bftcd button:first-child{border-left:0}
+.bftcd button.on{background:rgba(232,86,28,.12);color:var(--ink)}
+.bftdone{justify-self:end}
+@media (max-width:600px){.bftsw{grid-template-columns:repeat(2,minmax(0,1fr))}.bfthd{flex-wrap:wrap}}
+/* Tournament price cap dropdown on the card marketplace (/buy/cards/, 2026-12-02) */
+.bcapsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-4px 0 14px;font-size:14px}
+.bcapsel label{font-weight:700}.bcapsel select{width:auto;min-width:130px}.bcapsel small{flex-basis:100%;color:var(--muted);font-size:13px}
+/* Fine-tune round 2 (Zack, 2026-12-02): rarity switches, condition checkboxes, one clean amount box */
+.bftin:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,86,28,.18)}
+.bftin input,.bftin input:focus{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;-moz-appearance:textfield;appearance:textfield;border-radius:0!important}
+.bftin input::-webkit-outer-spin-button,.bftin input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.bfttgl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.bfttg{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
+.bfttg i{width:16px;height:22px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.bfttg span{flex:1}
+.bfttg input{-webkit-appearance:none;appearance:none;width:44px;height:26px;border-radius:13px;background:rgba(28,20,15,.2);position:relative;flex:none;cursor:pointer;margin:0;transition:background .2s ease;border:0;min-height:0;padding:0}
+.bfttg input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s cubic-bezier(.3,.7,.4,1)}
+.bfttg input:checked{background:#2f8f5b}.bfttg input:checked::after{left:21px}.bfttg input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bftck{display:flex;flex-wrap:wrap;gap:6px 22px}.bftck label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.bftck input{width:20px;height:20px;accent-color:var(--accent);margin:0;min-height:0}
+@media (max-width:600px){.bfttgl{grid-template-columns:1fr}.bftck{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+@media (prefers-reduced-motion:reduce){.bfttg input,.bfttg input::after{transition:none}}
+/* Fine-tune round 3 (Zack, 2026-12-02): no focus glow on the slider, rarities read top to bottom, a five-card hand on each tile, the Collector kind */
+.bft input.bftrange,.bft input.bftrange:focus,.bft input.bftrange:focus-visible{outline:0!important;box-shadow:none!important;border:0!important;background:transparent!important;padding:0!important;height:28px}
+@media (min-width:601px){.bfttgl{grid-auto-flow:column;grid-template-rows:repeat(4,auto)}}
+.bftseg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bftseg button{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--ink);min-height:44px}
+.bftseg button b{font-size:15px}.bftseg button small{color:var(--muted);font-size:12.5px;line-height:1.35}.bftseg button[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--surface,#fff)}
+.bftseg button[aria-checked=true] b::before{content:"\2713  ";color:var(--accent)}
+.bhand{position:relative;display:block;height:96px;width:168px;margin:6px 0 2px 14px}
+.bhand img{position:absolute;left:50%;bottom:0;width:58px;height:84px;margin:0 0 0 -29px;transform-origin:50% 115%;transform:translateX(calc(var(--i) * 24px)) rotate(calc(var(--i) * 7deg));border:2px solid var(--surface);border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+@media (max-width:600px){.bftseg{grid-template-columns:1fr}.btier .bhand{width:116px;height:82px;margin-left:6px}.btier .bhand img{width:46px;height:67px;margin-left:-23px;transform:translateX(calc(var(--i) * 15px)) rotate(calc(var(--i) * 6deg))}}
+/* Round 4 (Zack, 2026-12-02): an evenly spaced hand, and a blurred monster behind each build tile like the Buy page's tiles */
+.bhand img{transform-origin:50% 100%;transform:translate(calc(var(--i) * 25px),calc(var(--a) * var(--a) * 3px)) rotate(calc(var(--i) * 8deg))}
+@media (max-width:600px){.btier .bhand img{transform:translate(calc(var(--i) * 15px),calc(var(--a) * var(--a) * 2px)) rotate(calc(var(--i) * 7deg))}}
+.btier{isolation:isolate;overflow:hidden}.btier::before{z-index:2}.btier>*:not(.tbg){position:relative;z-index:1}
+.btier>.tbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;grid-column:auto!important;grid-row:auto!important}
+.btier>.tbg::before{content:"";position:absolute;left:-20px;right:-20px;top:-20px;height:300px;background:var(--art,none) 50% 27%/165% auto no-repeat;filter:blur(4px) saturate(1.2)}
+.btier>.tbg::after{content:"";position:absolute;left:0;right:0;top:0;height:300px;background:linear-gradient(180deg,rgba(255,250,240,.15) 0%,rgba(255,250,240,.4) 45%,var(--surface,#fffaf0) 100%)}
+.bhand{height:112px}@media (max-width:600px){.btier .bhand{height:90px}}
+/* softer tile art so the labels and prices read cleanly */
+.btier>.tbg::after{background:linear-gradient(180deg,rgba(255,250,240,.62) 0%,rgba(255,250,240,.72) 45%,var(--surface,#fffaf0) 100%)}
+/* Build tiles, cleaned up (Zack, 2026-12-02: bigger cards, centred, clear of the price; labels that read on the art; no top bar) */
+.btiers .btier::before{display:none}
+.btier>.bn{justify-self:start;background:rgba(255,250,240,.9);padding:3px 9px;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bhand{justify-self:center;width:220px;height:138px;margin:2px auto 0}
+.bhand img{width:74px;height:108px;margin-left:-37px;bottom:14px;transform:translate(calc(var(--i) * 30px),calc(var(--a) * var(--a) * 4px)) rotate(calc(var(--i) * 8deg))}
+@media (max-width:600px){.btier .bhand{justify-self:center;align-self:center;width:124px;height:100px;margin:0}
+  .btier .bhand img{width:52px;height:76px;margin-left:-26px;bottom:10px;transform:translate(calc(var(--i) * 17px),calc(var(--a) * var(--a) * 3px)) rotate(calc(var(--i) * 7deg))}}
+/* the first deck picked deals the hands in, then the prices pop */
+@keyframes bdealin{from{opacity:0;transform:translate(0,46px) rotate(0) scale(.7)}}
+@keyframes bpricepop{from{opacity:0;transform:translateY(8px) scale(.94)}}
+.btiers.bdeal .bhand img{animation:bdealin .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--t) * 110ms + var(--k) * 70ms - var(--dt, 0ms))}
+.btiers.bdeal .bp b{display:inline-block;animation:bpricepop .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--t) * 110ms + 420ms - var(--dt, 0ms))}
+@media (prefers-reduced-motion:reduce){.btiers.bdeal .bhand img,.btiers.bdeal .bp b{animation:none}}
+@media (max-width:600px){.btier .bhand{width:112px;height:96px;margin-left:4px}.btier .bhand img{width:48px;height:70px;margin-left:-24px;transform:translate(calc(var(--i) * 14px),calc(var(--a) * var(--a) * 3px)) rotate(calc(var(--i) * 7deg))}}
+/* Round 6 (Zack, 2026-12-02): black taglines over the art, no white card border, a colour per build tag */
+.btiers .btier .bp em{color:var(--ink)}
+.bhand img{border:0!important;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.btiers .btier[data-tier=budget]>.bn{background:#e2f2e8;color:#1f6b43}
+.btiers .btier[data-tier=tournament]>.bn{background:#fde5d8;color:#a8380b}
+.btiers .btier[data-tier=collector]>.bn{background:#ece3fb;color:#5a2db0}
+@media (min-width:601px){.bhand{height:152px}.bhand img{bottom:36px}}
+/* the build tiles go side by side below 861px: the small hand from there down, the big centred one above */
+@media (min-width:601px) and (max-width:860px){.btier .bhand{justify-self:center;align-self:center;width:112px;height:96px;margin:0 0 0 4px}.btier .bhand img{width:48px;height:70px;margin-left:-24px;bottom:10px;transform:translate(calc(var(--i) * 14px),calc(var(--a) * var(--a) * 3px)) rotate(calc(var(--i) * 7deg))}}
+/* the Summary starts level with the page title and stays pinned under the header (Zack, 2026-12-02) */
+.buy.bhastitle{margin-top:0}.buy.bhastitle .buymain>.pagehead{margin:0 0 4px}
+/* the starter deck box on each build tile before a deck is picked: the same space as the hand */
+.bbox{display:flex;justify-content:center;align-items:center;height:152px;justify-self:center}
+.bbox img{height:148px;width:auto;border-radius:4px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+@media (max-width:860px){.btier .bbox{grid-row:1/3;grid-column:1;width:112px;height:96px;align-self:center;margin-left:4px}.btier .bbox img{height:92px}}
+
+/* Tournament deck tiers on All Decks and the tournament deck pages (Zack, 2026-12-03; web-design SPEC-deck-tiers-site-2026-12-03.md,
+   matching the game's row A) */
+.tdk .crumbs{font:700 12px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tdk .tdh1{margin:6px 0 6px;font-size:34px}
+.tdk .tdlead{color:var(--muted);max-width:820px;line-height:1.55;margin:0}
+.tdcredit{font:700 11.5px "Space Mono",monospace;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin:8px 0 0}
+.tdcredit a{color:var(--accent)}
+.tdtabs{display:flex;gap:8px;margin:18px 0 6px}
+.tdtab{font:700 12.5px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;border:0;border-radius:8px;padding:10px 14px;min-height:44px;background:#211a15;color:#f3ead9;box-shadow:0 4px 0 #0b0807;cursor:pointer;flex:none}
+.tdtab.on{background:#e8561c;color:#fff;box-shadow:0 4px 0 #7c2a08}
+.tdtab:focus-visible,.tdib:focus-visible,.tdstar:focus-visible,.tdvbtn:focus-visible,.tdvo:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.tdnote{color:var(--muted);font-size:14.5px;margin:10px 0 14px}
+.tdrows{display:grid;gap:8px}
+.tdrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto 44px 44px;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 12px 8px 8px;position:relative;transition:border-color .15s}
+.tdrow.sd{grid-template-columns:64px minmax(0,1fr) 44px}
+.tdrow:hover{border-color:var(--accent)}
+.tdlink{position:absolute;inset:0;border-radius:12px;z-index:0}
+.tdrow .tdib,.tdrow .tdstar{position:relative;z-index:1}
+.tdposter{width:64px;height:64px;border-radius:8px;background-size:142% auto;background-position:50% 36.5%;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.tdmid{min-width:0}.tdmid b{font:700 19px "Space Grotesk",sans-serif;letter-spacing:.06em;text-transform:uppercase;display:block;color:var(--ink)}
+.tdsub{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}
+.tdhow{display:block;margin-top:4px;color:var(--muted);font-size:14px}
+.tdchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:4px 9px;font-size:13.5px;max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;background:#fffaf1;color:var(--ink)}
+.tdchip .ev{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tdchip .pl{font:700 13px "Space Mono",monospace;color:var(--accent);flex:none}.tdchip .dt{flex:none}
+.tdchip i{width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-3px 1px 0 4px;flex:none}
+.tdchip small{font:12px "Space Mono",monospace;color:var(--muted);flex:none}
+.tdtag{font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;border-radius:6px;padding:5px 9px;white-space:nowrap;border:1.5px solid var(--line);color:var(--muted)}
+.tdtag.t5{background:#e8561c;border-color:#e8561c;color:#fff}
+.tdtag.m{display:none}
+.tdib{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:var(--ink);background:var(--surface);cursor:pointer;padding:0}
+.tdib.big{width:44px;height:44px}.tdib svg,.tdstar svg{width:20px;height:20px}
+.tdstar{width:44px;height:44px;display:grid;place-items:center;color:var(--muted);background:none;border:0;cursor:pointer;padding:0}
+.tdstar svg{fill:none}.tdstar.on{color:#e8561c}.tdstar.on svg{fill:currentColor}
+.tdhdr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.tdhdr h1{margin:0}
+.tdvwrap{display:flex;align-items:center;gap:10px;margin:12px 0 4px;min-width:0}
+.tdvbtn{border:0;background:none;padding:0;cursor:pointer;min-width:0;max-width:calc(100% - 54px);display:flex}
+.tdvbtn[disabled]{cursor:default}
+.tdvbtn .tdchip{font-size:15px;padding:8px 12px;min-height:44px}
+.tdpop{position:absolute;z-index:200;width:440px;max-width:calc(100vw - 24px);background:#211a15;color:#f3ead9;border-radius:12px;padding:10px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6)}
+.tdpop:has(.ibx){width:470px;padding:12px 16px 14px}
+.tdpop .k{font:700 11px "Space Mono",monospace;letter-spacing:.12em;color:#f59e0b;text-transform:uppercase;padding:4px 8px 8px}
+.tdpop:has(.ibx) .k{padding:4px 0 8px}
+.tdvo{display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:2px 10px;width:100%;text-align:left;padding:10px 12px;border-radius:8px;position:relative;background:none;border:0;color:inherit;cursor:pointer;font:inherit}
+.tdvo:hover{background:#2a201a}.tdvo.on{background:#2e241d}
+.tdvo.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:#ff5b1f}
+.tdvo b{font-size:15px}.tdvo span{font-size:13.5px;color:#d8ccbb}.tdvo small{font:12px "Space Mono",monospace;color:#a89c8d}
+.tdvo em{grid-row:1 / 4;grid-column:2;align-self:center;color:#ff7a3d;font-style:normal}
+.tdpop .tdx{position:absolute;right:8px;top:6px;width:36px;height:36px;color:#a89c8d;font-size:22px;background:none;border:0;cursor:pointer}
+.tdpop h4{margin:0 0 10px;font-size:17px;padding:0 28px 0 0;color:#f3ead9}
+.tdpop dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14.5px}
+.tdpop dt{font:700 11px "Space Mono",monospace;letter-spacing:.1em;color:#a89c8d;text-transform:uppercase;padding-top:2px}.tdpop dd{margin:0}
+.tdpop .sep{border-top:1px solid #4a3c31;margin:12px 0 6px}
+.tdpop .ibx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.tdpop .ibx div{background:#2e241d;border-radius:8px;padding:10px;text-align:center}
+.tdpop .ibx b{display:block;font:700 19px "Space Mono",monospace;color:#ff7a3d}.tdpop .ibx span{display:block;font-size:12px;color:#a89c8d;line-height:1.3}
+.tdpop .fn{font-size:12px;color:#a89c8d;margin:10px 0 0}.tdpop .fn a{color:#f3ead9}
+.tdscrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:199}
+.tdpop.sheet{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;border-radius:16px 16px 0 0;padding-top:22px;max-height:86vh;overflow:auto}
+.tdpop.sheet::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;border-radius:2px;background:#6b5a4b;transform:translateX(-50%)}
+.tdpop.sheet dl{grid-template-columns:76px 1fr}
+@media(max-width:860px){
+  .tdk .tdh1{font-size:28px}
+  .tdtabs{overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.tdtabs::-webkit-scrollbar{display:none}
+  .tdrow{grid-template-columns:64px minmax(0,1fr) 44px 44px;gap:10px}
+  .tdrow.sd{grid-template-columns:64px minmax(0,1fr) 44px}
+  .tdmid b{font-size:16px}.tdtag.w{display:none}.tdtag.m{display:inline-block}
+  .tdrow .tdchip .ev,.tdrow .tdchip small{display:none}
+}
+@media(prefers-reduced-motion:reduce){.tdrow{transition:none}}
+.tdvo>b,.tdvo>span,.tdvo>small{grid-column:1}
+@media(max-width:860px){
+  .tdrow{grid-template-columns:64px minmax(0,1fr) 40px 40px;gap:8px}
+  .tdrow .tdib{width:40px;height:40px}.tdrow .tdstar{width:40px}
+  .tdsub{gap:5px}.tdtag.m{font-size:10px;padding:4px 6px;letter-spacing:.06em}
+  .tdrow .tdchip{flex:none;padding:3px 7px;gap:4px}.tdrow .tdchip i{display:none}
+}
+/* Version tabs on a tournament deck page, All on the left: every version side by side, three wide (Zack, 2026-12-03) */
+.tdvtabs{margin:14px 0 4px}
+.tdvline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px;font-size:15px}
+.tdvline b{font:700 14px "Space Mono",monospace;color:var(--accent)}
+.tdk>.tdvline{justify-content:flex-start}
+.tdcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.tdcol{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:6px 14px 14px}
+.tdcol .tdvline{margin:4px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:14px}
+.tdcol h4{font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
+.tdcol ul{list-style:none;margin:0;padding:0}
+.tdcol li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;align-items:baseline;font-size:14px;line-height:1.35;padding:2px 0}
+.tdcol li b{font:700 13px "Space Mono",monospace;color:var(--muted)}
+.tdcn{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.tdcn:hover{color:var(--accent);text-decoration:underline}
+.tdcol li.tdd .tdcn,.tdcol li.tdd b,.tddiffkey{color:#c2410c;font-weight:700}
+@media(max-width:1000px){.tdcols{grid-template-columns:1fr}}
+@media(max-width:860px){.tdcol li{font-size:15px;padding:5px 0}.tdcn{min-height:32px}}
+/* Deck lists in rows of 10 with every copy shown, like the game's Deck Builder (Zack, 2026-12-03) */
+.d10sec{margin:22px 0 0}
+.d10h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.d10h h2{margin:0;font-size:22px}
+.d10h span{font:700 12px "Space Mono",monospace;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.r10{display:grid;grid-template-columns:32px repeat(10,minmax(0,1fr));gap:8px;align-items:center;max-width:820px}
+.r10 .rn{font:400 13px "Space Mono",monospace;color:var(--muted);text-align:right;padding-right:4px}
+.d10c{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer;border-radius:4px}
+.d10c img{display:block;width:100%;aspect-ratio:421/614;object-fit:cover;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .12s,box-shadow .12s}
+.d10c:hover img{transform:translateY(-2px);box-shadow:0 0 0 2px var(--accent),0 6px 14px rgba(0,0,0,.35)}
+.d10c:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.d10c .badge{position:absolute;left:3px;top:3px;font-size:10px;padding:1px 4px}
+@media(max-width:860px){.r10{grid-template-columns:20px repeat(10,minmax(0,1fr));gap:3px}.r10 .rn{font-size:10px;padding-right:1px}.d10c img{border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.35)}.d10c .badge{font-size:8px;padding:0 2px;left:1px;top:1px}.d10h h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.d10c img{transition:none}}
+/* All Decks: an All tab on the left; decks five wide as tiles on desktop, three on tablets, rows on phones
+   (Zack, 2026-12-03: "i said 3 width on this page" then "or lets do 5 actually") */
+.tdtag.m{display:inline-block}.tdtag.w{display:none}
+@media(min-width:701px){
+  .tdrows{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .tdrow,.tdrow.sd{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}
+  .tdposter{width:100%;height:auto;aspect-ratio:1;border-radius:0;box-shadow:none;background-size:142% auto}
+  .tdmid{padding:10px 12px 12px}
+  .tdmid b{font-size:15px;line-height:1.2;margin-right:34px}
+  .tdsub{flex-wrap:wrap;gap:5px;margin-top:6px}
+  .tdtag.m{font-size:10px;padding:4px 6px;letter-spacing:.06em}
+  .tdrow .tdchip{padding:3px 7px;gap:4px;font-size:12.5px}
+  .tdrow .tdchip .ev,.tdrow .tdchip small,.tdrow .tdchip i{display:none}
+  .tdhow{margin:0;font-size:12.5px}
+  .tdrow .tdstar{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:50%;background:rgba(255,250,241,.92);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .tdrow .tdib{position:absolute;right:8px;bottom:10px;width:34px;height:34px}
+  .tdrow .tdib svg{width:18px;height:18px}
+}
+@media(min-width:701px) and (max-width:1180px){.tdrows{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* All Decks filters */
+.tdfilt{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:14px 0 0}
+.tdfilt input[type=search]{flex:1 1 280px;max-width:420px;min-height:44px}
+.tdsw{display:inline-flex;align-items:center;gap:10px;font-size:14.5px;cursor:pointer;min-height:44px;user-select:none}
+.tdsw input{position:absolute;opacity:0;width:1px;height:1px}
+.tdsw span{width:42px;height:24px;border-radius:12px;background:#d6cbb9;position:relative;transition:background .15s;flex:none}
+.tdsw span::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.tdsw input:checked+span{background:#e8561c}.tdsw input:checked+span::after{left:21px}
+.tdsw input:focus-visible+span{outline:3px solid #f59e0b;outline-offset:2px}
+.tdsort{display:inline-flex;align-items:center;gap:8px;font:700 11.5px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tdsort select{min-height:44px;font:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.tdempty{grid-column:1/-1;color:var(--muted);margin:8px 0}
+@media(max-width:700px){.tdfilt input[type=search]{flex-basis:100%;max-width:none;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.tdsw span,.tdsw span::after{transition:none}}
+.tdsub{flex-wrap:wrap}
+@media(min-width:701px){.tdrow .tdsub{margin-right:38px}}
+@media(max-width:700px){.tdfilt{gap:8px 16px}.tdsort{margin-left:auto}}
+.tdrow .tdhow{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:6px;font-size:13px;line-height:1.35}
+/* the game's banlist icons on deck cards, sized to the card */
+.d10c{container-type:inline-size}
+.d10c .lim{position:absolute;left:5%;top:4%;width:max(16px,30cqw);height:max(16px,30cqw);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;gap:1px;color:#fff;border:max(1px,2cqw) solid rgba(255,255,255,.3);box-sizing:border-box;box-shadow:0 2px 6px rgba(0,0,0,.55);line-height:1}
+.d10c .lim svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;width:45%;height:45%}
+.d10c .lim.F svg{width:62%;height:62%}
+.d10c .lim b{font:700 max(8px,11cqw) "Space Grotesk",sans-serif}
+.d10c .lim.F{background:#c2261e}.d10c .lim.L{background:#e07b0f}.d10c .lim.S{background:#2f6fb3}
+/* Deck page layout C (Zack, 2026-12-03): slim bar, the whole deck on screen, card viewer beside it, edge to edge */
+main.dkwide{max-width:none;padding:0 18px 24px}
+.dkp{--mono:700 11px "Space Mono",monospace}
+.dkbar{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:12px;min-width:0}
+.dkbar h1{font-size:24px;margin:0;white-space:nowrap}
+.dkcrumb{font:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}.dkcrumb a{color:var(--accent)}
+.dkseg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.dkseg button{border:0;border-left:1px solid var(--line);background:var(--surface);padding:0 12px;height:36px;font:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap}
+.dkseg button:first-child{border-left:0}.dkseg button.on{background:#e8561c;color:#fff}
+.dkseg button:focus-visible{outline:3px solid #f59e0b;outline-offset:-3px}
+.dkev{font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.dkev b{font:700 13px "Space Mono",monospace;color:var(--accent)}
+.dkbar .tdib{width:36px;height:36px;flex:none}
+.dkcred{font:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}.dkcred a{color:var(--accent)}
+.dkacts{display:flex;gap:8px;margin-left:auto;flex:none}.dkacts .btn{min-height:36px;padding:0 12px;font-size:11.5px;white-space:nowrap}
+.dkfit{display:grid;grid-template-columns:auto minmax(320px,1fr);gap:24px;align-items:start}
+.dkfx{--g:6px;--w:90px;--w2:56px}
+.dkblk{margin-top:10px}.dkblk:first-child{margin-top:0}
+.dklbl{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0 0 5px;font:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.dklbl b{font:700 15px "Space Grotesk",sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+.dkr{display:grid;gap:var(--g);margin-bottom:var(--g)}
+.dk10{grid-template-columns:repeat(10,var(--w))}.dk15{grid-template-columns:repeat(var(--n,15),var(--w2))}
+.dkfx .d10c img{border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+.dkside{display:grid;gap:10px;align-content:start;border-left:1px solid var(--line);padding-left:24px;position:sticky;top:90px}
+.dkk{font:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.dkcv{display:grid;grid-template-columns:minmax(140px,42%) 1fr;gap:16px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.dkcv img{width:100%;border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.dkcv b{display:block;font-size:18px;margin-bottom:6px}.dkcv p{margin:8px 0 0;font-size:14px;line-height:1.5}
+.dkcvl{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.dkcvl .lim{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;gap:1px;color:#fff;font:700 11px "Space Grotesk",sans-serif}
+.dkcvl .lim svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;width:11px;height:11px}.dkcvl .lim.F svg{width:15px;height:15px}
+.dkcvl .lim.F{background:#c2261e}.dkcvl .lim.L{background:#e07b0f}.dkcvl .lim.S{background:#2f6fb3}
+.dkstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dkstats div{background:#f3ead9;border-radius:8px;padding:10px;text-align:center}
+.dkstats b{display:block;font:700 19px "Space Mono",monospace;color:var(--accent)}.dkstats span{font-size:12px;color:var(--muted)}
+.dkfacts{display:flex;flex-wrap:wrap;gap:8px}.dkfacts span{border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13.5px;background:var(--surface)}.dkfacts b{font-family:"Space Mono",monospace;color:var(--accent)}
+.dknote{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+@media(max-width:1180px){.dkcred{display:none}.dkcrumb{display:none}}
+@media(max-width:860px){
+  main.dkwide{padding:0 10px 20px}
+  .dkbar{flex-wrap:wrap;gap:8px;padding:8px 0 10px}.dkbar h1{font-size:22px}
+  .dkseg{order:4;flex:1 1 100%;max-width:100%;overflow-x:auto}.dkseg button{flex:1;padding:0 8px;font-size:10px;height:36px}
+  .dkev{order:5;flex:1 1 0;font-size:13px;white-space:normal}.dkbar .tdib{order:6}
+  .dkacts{order:7;margin-left:0;flex:1 1 100%}.dkacts .btn{flex:1;padding:0 6px;font-size:10px;min-height:40px}
+  .dkfit{display:block}.dkside{position:static;border-left:0;padding:16px 0 0;margin-top:12px;border-top:1px solid var(--line)}
+  .dkside>.dkk:first-child,.dkcvbox{display:none}
+  .dklbl{font-size:9.5px;gap:2px 8px}.dklbl b{font-size:13px}
+}
+.dkbar{flex-wrap:wrap;row-gap:8px}
+@media(max-width:1500px){.dkcred{display:none}}
+/* deck pages run edge to edge: the cream sheet spans the window */
+html #app.dkwide{max-width:none!important;margin:10px 10px 14px!important;padding:8px 20px 20px!important}
+.dkev{min-width:120px}
+@media(max-width:860px){html #app.dkwide{margin:6px 4px!important;padding:6px 10px 20px!important}}
+/* info panel and version list: centered over a dimmed page on desktop */
+.tdpop.center{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-height:86vh;overflow:auto;z-index:200}
+.tdscrim{display:block}
+@media(prefers-reduced-motion:no-preference){.tdpop.center{animation:tdin .14s ease-out}@keyframes tdin{from{opacity:0;transform:translate(-50%,-48%)}to{opacity:1;transform:translate(-50%,-50%)}}}
+/* Decks pages, wiki style (Zack, 2026-12-03): list of decks on the left, deck beside it, framed card viewer on the right */
+.wk{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}
+.wk-side{position:sticky;top:88px;align-self:start}
+.wk-nav{max-height:calc(100vh - 104px);overflow:auto;border-right:1px solid var(--line);padding:6px 12px 14px 2px;display:grid;gap:3px;align-content:start;scrollbar-width:thin}
+.wk-home{font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:6px 4px}.wk-home.on{color:var(--ink)}
+.wk-find{min-height:36px;font-size:14px;margin:2px 0 6px;width:100%}
+.wk-nav summary{font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:9px 4px 5px;cursor:pointer;display:flex;align-items:center;gap:6px;list-style:none}
+.wk-nav summary::-webkit-details-marker{display:none}.wk-nav summary::before{content:"▸";color:var(--accent)}.wk-nav details[open]>summary::before{content:"▾"}
+.wk-nav summary small{font:inherit;margin-left:auto;opacity:.75}
+.wk-nav ul{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.wk-nav li a{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:7px;font-size:14px;color:var(--ink);text-decoration:none;line-height:1.25}
+.wk-nav li a:hover{background:#f3ead9}.wk-nav li a.on{background:#211a15;color:#fff}
+.wk-nav li a:focus-visible,.wk-home:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.wk-nav li i{width:24px;height:24px;border-radius:5px;background:#e9dfcf center/142% auto no-repeat;background-position:50% 36.5%;flex:none}
+.wk-none{color:var(--muted);font-size:13.5px;margin:6px 4px}
+.wk-main{min-width:0}
+.wk-bar{display:none;width:100%;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px;margin:4px 0 10px;background:var(--surface);font:700 12px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.wk-bar b{margin-left:auto;color:var(--accent)}
+.wk-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:end;margin:6px 0 14px}
+.wk-hero h1{font-size:34px;margin:0 0 6px}.wk-hero p{margin:0;color:var(--muted);line-height:1.55;max-width:700px}
+.wk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wk-stats div{background:#f3ead9;border-radius:10px;padding:10px;text-align:center}
+.wk-stats b{display:block;font:700 22px "Space Mono",monospace;color:var(--accent)}.wk-stats span{font-size:12.5px;color:var(--muted)}
+.wk-start{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 6px}
+.wk-start button{display:grid;gap:4px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer}
+.wk-start button:hover{border-color:var(--accent)}.wk-start b{font-size:15px}.wk-start span{font-size:13.5px;color:var(--muted)}
+.wk-start em{font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;font-style:normal;color:var(--accent)}
+.wk .tdrows{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:701px) and (max-width:1280px){.wk .tdrows{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* the deck page inside the list */
+.wk .dkbar{flex-wrap:nowrap}
+.dkverw{flex:0 1 auto;min-width:0}
+.dkver{max-width:460px;width:100%;min-height:36px;font-size:14px;text-overflow:ellipsis}
+.dktier{font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border:1.5px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
+.dkfit{display:grid;grid-template-columns:auto minmax(300px,1fr);gap:18px;align-items:start}
+.dkfx{--g:4px}
+.dkview{position:sticky;top:88px;display:grid;gap:10px;align-content:start}
+.dkframe{border:2px dashed #d6c8b2;border-radius:14px;background:rgba(255,250,241,.6);min-height:min(520px,60vh);display:grid}
+.dkframe .dkcv{border:0;background:none;grid-template-columns:minmax(150px,45%) 1fr}
+.dkempty{display:grid;place-items:center;align-content:center;gap:14px;padding:24px;text-align:center}
+.dkempty p{margin:0;color:var(--muted);font-size:14px;max-width:220px}
+.dkslot{width:min(180px,50%);aspect-ratio:421/614;border:2px dashed #cdbda4;border-radius:8px;background:repeating-linear-gradient(45deg,transparent 0 10px,rgba(205,189,164,.18) 10px 20px)}
+.dkcred{font:700 10px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}.dkcred a{color:var(--accent)}
+@media(max-width:1500px){.wk .dkbar .dkev{display:none}}
+@media(max-width:1180px){.wk{grid-template-columns:210px minmax(0,1fr)}.dkfit{grid-template-columns:auto minmax(260px,1fr)}}
+@media(max-width:960px){.wk .dkbar{flex-wrap:wrap}}
+@media(max-width:860px){
+  .wk{display:block}.wk-side{position:fixed;inset:auto 0 0 0;top:auto;z-index:150;display:none}
+  .wk.wkopen .wk-side{display:block;position:fixed;left:0;right:0;bottom:0;top:auto;max-height:80vh;background:#fdf9f1;border-radius:16px 16px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.35);padding:10px 14px}
+  .wk.wkopen .wk-nav{max-height:calc(80vh - 20px);border:0}
+  .wk-bar{display:flex}
+  .wk-hero,.wk-start{grid-template-columns:1fr}.wk .tdrows{grid-template-columns:1fr}
+  .wk .dkbar .dkev{display:block}.dkverw{order:4;flex:1 1 100%}.dkver{max-width:none}
+  .dkfit{display:block}.dkview{position:static;margin-top:14px}.dkframe{display:none}
+}
+/* the card viewer needs room: from 1180 px down the deck takes the full width and cards open full screen */
+@media(max-width:1180px){.dkfit{display:block}.dkview{position:static;margin-top:14px}.dkframe{display:none}}
+@media(max-width:860px){.dkverw{flex:1 1 calc(100% - 56px)}.wk .dkbar .tdib{order:5}.wk .dkacts{order:6}}
+/* Decks pages, snug pass (Zack, 2026-12-03: "this needs to all fit snug and clean"; no dashed outlines, ever) */
+.wk{grid-template-columns:220px minmax(0,1fr);gap:14px}
+.wk-nav{padding:4px 10px 12px 0;gap:2px}
+.wk-home{font-size:10.5px;padding:4px 4px}
+.wk-find{min-height:32px;font-size:13px;margin:2px 0 4px;padding:4px 10px}
+.wk-nav summary{font-size:10.5px;padding:7px 4px 3px}
+.wk-nav li a{font-size:13px;padding:3px 6px;gap:8px}
+.wk-nav li i{width:20px;height:20px;border-radius:4px}
+.wk-hero{gap:14px;margin:2px 0 10px;align-items:center}
+.wk-hero h1{font-size:26px;margin:0 0 4px}.wk-hero p{font-size:14.5px;line-height:1.5}
+.wk-stats{gap:6px}.wk-stats div{padding:7px 6px;border-radius:8px}.wk-stats b{font-size:18px}.wk-stats span{font-size:11.5px}
+.wk-start{gap:8px;margin:0 0 4px}.wk-start button{padding:9px 12px;gap:2px;border-radius:10px}.wk-start b{font-size:14px}.wk-start span{font-size:12.5px}.wk-start em{font-size:10px}
+.wk .tdtabs{margin:10px 0 4px;gap:6px}.wk .tdtab{min-height:34px;padding:6px 11px;font-size:11px;box-shadow:0 3px 0 #0b0807}.wk .tdtab.on{box-shadow:0 3px 0 #7c2a08}
+.wk .tdfilt{margin:8px 0 0;gap:8px 12px}.wk .tdfilt input[type=search]{min-height:34px;font-size:14px;max-width:340px}
+.wk .tdsw{min-height:34px;font-size:13.5px}.wk .tdsort select{min-height:34px;font-size:13px}
+.wk .tdnote{font-size:13px;margin:8px 0 10px}
+.wk .tdrows{gap:10px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.wk .tdmid{padding:7px 9px 9px}.wk .tdmid b{font-size:13px;margin-right:30px}
+.wk .tdtag.m,.wk .tdrow .tdtag{font-size:9px;padding:3px 5px}
+.wk .tdrow .tdchip{font-size:11.5px;padding:2px 6px}
+.wk .tdrow .tdstar{width:32px;height:32px;top:5px;right:5px}.wk .tdrow .tdstar svg{width:16px;height:16px}
+.wk .tdrow .tdib{width:28px;height:28px;right:6px;bottom:8px}.wk .tdrow .tdib svg{width:15px;height:15px}
+.wk .tdrow .tdhow{font-size:12px;-webkit-line-clamp:2}
+@media(max-width:1600px){.wk .tdrows{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:1300px){.wk .tdrows{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1000px){.wk .tdrows{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* deck page */
+.wk .dkbar{gap:10px;padding:4px 0 8px;margin-bottom:8px}
+.wk .dkbar h1{font-size:21px}
+.wk .dkbar .tdtag{font-size:9.5px;padding:4px 6px}
+.dkver{min-height:32px;font-size:13px;padding-top:0;padding-bottom:0}
+.wk .dkbar .tdib{width:32px;height:32px}.wk .dkbar .tdib svg{width:17px;height:17px}
+.wk .dkacts{gap:6px}.wk .dkacts .btn{min-height:32px;padding:0 10px;font-size:10.5px}
+.dkblk{margin-top:6px}
+.dklbl{margin:0 0 3px;gap:8px;font:700 9.5px "Space Mono",monospace;letter-spacing:.1em}
+.dklbl b{font:700 10.5px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.dklbl span{color:var(--muted)}
+.dkfit{grid-template-columns:auto minmax(260px,320px);gap:16px}
+.dkview{gap:8px}
+.dkframe{border:1px solid var(--line);border-radius:12px;background:var(--surface);min-height:0;box-shadow:0 10px 24px -20px rgba(43,28,12,.5)}
+.dkframe .dkcv{display:grid;grid-template-columns:1fr;gap:10px;padding:12px;border:0;background:none}
+.dkframe .dkcv img{width:min(170px,62%);justify-self:center;border-radius:6px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.dkframe .dkcv>div>b{display:block;font-size:15px;margin:0 0 4px}
+.dkframe .dkcv p{font-size:12.5px;line-height:1.45;margin:6px 0 0}
+.dkempty{gap:10px;padding:18px}.dkempty p{font-size:12.5px;max-width:200px}
+.dkslot{width:min(130px,46%);border:0;border-radius:6px;background:linear-gradient(160deg,#efe4d1,#e4d6bf);box-shadow:inset 0 0 0 1px rgba(43,28,12,.08)}
+.dkview .dkk{font-size:9.5px}
+.dkstats{gap:6px}.dkstats div{padding:7px 4px;border-radius:7px}.dkstats b{font-size:15px}.dkstats span{font-size:11px}
+.dknote{font-size:12.5px}
+/* the banlist mark in the viewer: the card name's bold style must not reach the number inside the lock */
+.dkcvl{gap:6px;font-size:12.5px}
+.dkcvl .lim{width:22px;height:22px;gap:0}
+.dkcvl .lim b{display:inline;font:700 10px "Space Grotesk",sans-serif;margin:0}
+.dkcvl .lim svg{width:10px;height:10px}.dkcvl .lim.F svg{width:14px;height:14px}
+@media(max-width:860px){.wk .dkbar h1{font-size:20px}.wk .tdrows{grid-template-columns:1fr}.wk .tdmid b{margin-right:0}}
+@media(max-width:700px){.wk .tdrow .tdstar,.wk .tdrow .tdib{position:static;width:40px;height:40px}.wk .tdmid{padding:0}.wk .tdmid b{font-size:15px}}
+.wk .tdcredit{font-size:10px;margin-top:6px}.dkview .dkcred{margin:2px 0 0;font-size:9.5px;line-height:1.5}
+.dkview .dkcred,.tdk~.dkcred,.dkp .dkcred{display:block!important}
+/* the viewer never grows past its column */
+.dkview{min-width:0}.dkframe{overflow:hidden;min-width:0}.dkframe .dkcv{min-width:0}.dkframe .dkcv p{overflow-wrap:anywhere;white-space:normal}.dkframe .dkcv img{max-width:100%}
+.dkfit>*{min-width:0}.dkview{width:100%;max-width:320px}.dkframe .dkcv{grid-template-columns:minmax(0,1fr)}.dkframe .dkcv img{width:170px;max-width:62%}
+.dkview{grid-template-columns:minmax(0,1fr)}.dkview .dkcred{white-space:normal}
+/* Deck pages laid out like the game's Deck Builder (Zack, 2026-12-03): directory left, the deck in a fixed-width middle,
+   the card viewer right; both side columns the same width */
+.wk.wk3{grid-template-columns:minmax(190px,1fr) 905px minmax(190px,1fr);gap:18px}
+.wk3 .wk-main{width:905px;max-width:100%}
+.wk3 .dkbar{flex-wrap:wrap;row-gap:6px}
+.wk3 .dkbar h1{font-size:22px}
+.wk3 .dkverw{flex:1 1 240px}.wk3 .dkver{max-width:none}
+.wk3 .dkacts{margin-left:auto}
+.wk-right.dkview{position:sticky;top:88px;max-width:none;width:auto;display:grid;gap:10px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.wk-right .dkframe{min-height:360px}
+.wk-right .dkframe .dkcv img{width:200px;max-width:78%}
+.wk-right .dkframe .dkcv>div>b{font-size:16px}.wk-right .dkframe .dkcv p{font-size:13px}
+.wk-right .dkcred{display:block}
+@media(max-width:1340px){
+  .wk.wk3{grid-template-columns:200px minmax(0,1fr)}
+  .wk3 .wk-main{width:auto}
+  .wk-right.dkview{grid-column:2;position:static}
+  .wk-right .dkframe{display:none}
+  .wk-right .dkstats{max-width:520px}
+}
+@media(max-width:860px){.wk.wk3{display:block}.wk-right.dkview{margin-top:14px}}
+.wk-right .dkstats div{padding:7px 3px}.wk-right .dkstats b{font-size:15px}.wk-right .dkstats span{font-size:10.5px;line-height:1.25;display:block}
+.wk.wk3{grid-template-columns:minmax(190px,1fr) var(--dw,905px) minmax(190px,1fr)}.wk3 .wk-main{width:var(--dw,905px)}
+@media(max-width:1340px){.wk.wk3{grid-template-columns:200px minmax(0,1fr)}.wk3 .wk-main{width:auto}}
+/* the deck page's top bar spans the deck and viewer columns, so it stays on one line */
+.wk3{grid-template-rows:auto 1fr}
+.wk3 .wk-side{grid-column:1;grid-row:1 / span 2}
+.wk3 .wk-top{grid-column:2 / -1;grid-row:1;min-width:0}
+.wk3 .wk-main{grid-column:2;grid-row:2}
+.wk3 .wk-right{grid-column:3;grid-row:2}
+.wk3 .dkbar{flex-wrap:nowrap;margin-bottom:0}
+.wk3 .dkverw{flex:0 1 420px;min-width:120px}
+@media(max-width:1340px){.wk3 .wk-right{grid-column:2;grid-row:3}.wk3 .wk-top{grid-column:2}.wk3 .dkbar{flex-wrap:wrap}}
+@media(max-width:860px){.wk3 .wk-top{margin-bottom:8px}}
+@media(max-width:1340px){.wk.wk3{grid-template-columns:200px minmax(0,1fr)}.wk3 .wk-main{width:auto}}
+@media(max-width:860px){.wk.wk3{display:block}.wk3 .wk-main{width:auto}}
+/* deck page top bar, smaller (Zack, 2026-12-03: "make the top nav bar text smaller so the WHOLE DECK FITS") */
+.wk3 .dkbar{gap:8px;padding:2px 0 6px}
+.wk3 .dkbar h1{font-size:18px}
+.wk3 .dkbar .tdtag{font-size:9px;padding:3px 5px}
+.wk3 .dkver{min-height:28px;font-size:12px}
+.wk3 .dkbar .tdib{width:28px;height:28px}.wk3 .dkbar .tdib svg{width:15px;height:15px}
+.wk3 .dkacts{gap:5px}.wk3 .dkacts .btn{min-height:28px;padding:0 9px;font-size:10px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.wk3 .dklbl{margin-bottom:2px}.wk3 .dkblk{margin-top:4px}
+.wk3 .wk-home{padding:2px 4px}
+/* the version dropdown, snug (Zack, 2026-12-03) */
+.wk3 .dkverw{flex:0 1 auto;min-width:0}
+.wk3 select.dkver{height:28px;min-height:28px;padding:0 26px 0 9px;font-size:12px;line-height:26px;width:auto;max-width:330px;border-radius:7px;background-position:right 8px center;background-size:10px}
+html .wk3 select.dkver:not(#_){height:28px!important;min-height:28px!important;padding:0 26px 0 9px!important;font-size:12px!important;line-height:26px!important;width:auto!important;max-width:330px!important;border-radius:7px!important;background-position:right 8px center!important;background-size:10px!important}
+/* deck pages: narrow deck list, the deck as wide and tall as the screen allows, the viewer fits the screen (Zack, 2026-12-03) */
+.wk.wk3{grid-template-columns:210px var(--dw,905px) minmax(300px,1fr);gap:18px}
+.wk3 .wk-nav li a{padding:3px 5px}
+.wk3 .dklbl{font-size:9px;margin-bottom:2px}.wk3 .dklbl b{font-size:10px}
+.wk3 .dkblk{margin-top:3px}
+.wk-right.dkview{top:84px;max-height:calc(100vh - 96px);overflow:hidden;gap:8px}
+.wk-right .dkframe{min-height:0;max-height:calc(100vh - 290px);overflow:hidden}
+.wk-right .dkframe .dkcv{grid-template-rows:auto minmax(0,1fr);height:100%;gap:8px;padding:10px}
+.wk-right .dkframe .dkcv img{width:auto;max-width:72%;max-height:min(330px,38vh);justify-self:center}
+.wk-right .dkframe .dkcv>div{min-height:0;overflow:auto;scrollbar-width:thin}
+.wk-right .dkframe .dkcv p{font-size:12.5px;line-height:1.4}
+.wk-right .dkempty{padding:14px}.wk-right .dkslot{width:min(110px,40%)}
+@media(max-width:1340px){.wk.wk3{grid-template-columns:200px minmax(0,1fr)}.wk-right.dkview{max-height:none;overflow:visible}}
+@media(max-width:860px){.wk.wk3{display:block}}
+/* a wide viewer shows the card big with its text beside it */
+.wk-right .dkframe{container-type:inline-size}
+@container (min-width:520px){
+  .wk-right .dkframe .dkcv{grid-template-columns:auto minmax(0,1fr);grid-template-rows:none;align-items:start;gap:16px;padding:14px}
+  .wk-right .dkframe .dkcv img{max-width:none;width:auto;height:min(440px,calc(100vh - 330px));max-height:none}
+  .wk-right .dkframe .dkcv>div>b{font-size:18px}
+  .wk-right .dkframe .dkcv p{font-size:14px;line-height:1.5}
+}
+.d10c.dklock img{outline:3px solid #ff5b1f;outline-offset:1px}
+/* deck pages locked to one screen: three fixed-height panes, the list scrolls inside its own pane, the footer follows */
+.wk.wk3.wklock{height:var(--wkh,80vh);grid-template-rows:auto minmax(0,1fr);overflow:hidden;align-items:stretch}
+.wklock .wk-side{position:static;height:100%;min-height:0;display:flex;flex-direction:column}
+.wklock .wk-nav{max-height:none;flex:1 1 auto;min-height:0;overflow:auto}
+.wklock .wk-main{min-height:0;overflow:auto;scrollbar-width:thin}
+.wklock .wk-right.dkview{position:static;height:100%;max-height:none;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.wklock .wk-right .dkframe{flex:1 1 auto;min-height:0;max-height:none}
+.wk-right .dksrc{margin:0;font-size:11px;line-height:1.45;color:var(--muted)}
+html #app.dkwide{padding-bottom:10px!important;margin-bottom:10px!important}
+.wklock .wk-main{overflow:hidden}.wklock .wk-main:has(.tdcols){overflow:auto}
+@container (min-width:520px){.wklock .wk-right .dkframe .dkcv img{height:min(620px,calc(var(--wkh,700px) - 120px))}}
+.wklock .wk-right .dkframe .dkcv img{max-height:calc(var(--wkh,700px) - 330px)}
+@container (min-width:520px){.wklock .wk-right .dkframe .dkcv img{max-height:none}}
+/* locked deck page: the viewer is a narrow column on the right, the deck fills everything between (Zack, 2026-12-03) */
+.wk.wk3.wklock{grid-template-columns:210px minmax(0,1fr) 280px;gap:16px}
+.wklock .wk-main{width:auto}
+.wklock .dkfx{width:max-content;max-width:100%}
+.wklock .wk-top .dkbar{padding:0 0 4px;margin-bottom:0}
+.wklock .dkblk:first-child{margin-top:0}
+.wklock .dklbl{margin:0 0 2px}
+.wklock .wk-right .dkframe .dkcv img{width:100%;max-width:100%;height:auto;max-height:calc(var(--wkh,700px) - 300px);object-fit:contain}
+.wklock .wk-main{display:flex;justify-content:center;overflow:hidden}.wklock .wk-main>.dkp{min-width:0}
+.wklock .wk-right .dkframe .dkcv img{width:auto;height:auto;max-width:100%;max-height:calc(var(--wkh,700px) - 300px);object-fit:initial;background:none;justify-self:center;border-radius:6px}
+/* exact layout (Zack, 2026-12-03 screenshot): list 210 | deck | card 280, kept together and centered when the screen is wider than the deck needs */
+.wk.wk3.wklock{grid-template-columns:210px var(--dw,905px) 280px;justify-content:center}
+.wklock .wk-main{display:block}
+.wk.wk3.wklock{grid-template-columns:var(--lw,210px) minmax(0,1fr) 280px;justify-content:stretch}
+.wklock .wk-main{display:flex;justify-content:center;align-items:flex-start}
+.dk15.dkempty1{min-height:calc(var(--w2,56px) * 1.458)}

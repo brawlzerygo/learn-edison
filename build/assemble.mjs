@@ -9,6 +9,7 @@
 // build tooling, research and notes that never belong on the web. The root 404.html sends any unknown address inside
 // a format folder to that format's app, which routes it (a lesson or card that has no pre-rendered page still opens).
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
+import { addBuy } from './rewind/site-chrome.mjs';
 const ED = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HUB = path.join(ED, 'hub'), GOAT = path.join(ED, 'goat');
 const mode = process.argv[2];
@@ -23,7 +24,7 @@ const FORMATS = [
 const badge = '<a href="https://learnretro.com/" title="This is the preview site. Open the live site." style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#c2410c;color:#fff;font:700 12px/1 Verdana,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Preview</a>';
 // The "Rewind" look (Zack, 2026-11-29, live the same day): build/rewind/ is added to every Edison and Goat page and
 // copied to the site's root. The hub's index.html carries the same two tags itself. The blog keeps the older look.
-const rewind = '<link rel="stylesheet" href="/rewind.css?v=12">\n<script src="/rewind.js?v=7"></script>\n</head>';
+const rewind = '<link rel="stylesheet" href="/rewind.css?v=17">\n<script src="/rewind.js?v=7"></script>\n</head>';
 const addRewind = s => s.includes('/rewind.js') ? s : s.replace('</head>', () => rewind);
 // The preview's password screen (Zack, 2026-11-29): build/preview-gate/gate.js, copied to /preview-gate.js and loaded
 // first in every preview page. Live builds never get it. The build stops if the password's hash isn't set.
@@ -32,7 +33,12 @@ if (PREVIEW && !/var HASH = '[0-9a-f]{64}';/.test(fs.readFileSync(GATE_SRC, 'utf
   console.error('The preview password hash is not set in build/preview-gate/gate.js. Not building the preview.'); process.exit(1);
 }
 const gateTag = '<script src="/preview-gate.js?v=3"></script>';
-const previewHTML = (s, rw) => (rw ? addRewind(s) : s).replace(/<meta name="robots"[^>]*>\n?/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">\n' + gateTag).replace(/<body([^>]*)>/, m => m + '\n' + badge);
+// Buy (preview only until the TCGplayer affiliate is approved, Zack 2026-12-02): the Buy menu, footer column and the
+// marketplace link in Edison's and Goat's Decks menu are added here, and build/buy-site/ (the /buy/ pages, written by
+// build/build_market.mjs) is copied in below. Live builds get none of it.
+const buyHTML = s => addBuy(s).replace(/(<a href="buy\/" role="menuitem">Build &amp; buy<\/a>)(?![\s\S]{0,40}buy\/cards)/g, '$1\n    <a href="/buy/cards/" role="menuitem">Card marketplace</a>');
+const previewHTML0 = (s, rw) => (rw ? addRewind(s) : s).replace(/<meta name="robots"[^>]*>\n?/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">\n' + gateTag).replace(/<body([^>]*)>/, m => m + '\n' + badge);
+const previewHTML = (s, rw) => buyHTML(previewHTML0(s, rw));
 function copyTree(root, list, outDir, rw) {
   let html = 0;
   for (const f of list) {
@@ -89,6 +95,8 @@ fetch('/'+f+'/index.html').then(function(r){return r.text()}).then(function(h){d
 .catch(function(){location.replace('/'+f+'/')})}else location.replace('/')})();</script></head><body></body></html>
 `);
 if (PREVIEW) {
+  const BUYSRC = path.join(ED, 'build/buy-site');
+  if (fs.existsSync(BUYSRC)) copyTree(BUYSRC, files(BUYSRC, []), path.join(OUT, 'buy'));
   fs.writeFileSync(path.join(OUT, 'CNAME'), 'preview.learnretro.com\n');
   fs.writeFileSync(path.join(OUT, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
   fs.copyFileSync(GATE_SRC, path.join(OUT, 'preview-gate.js'));

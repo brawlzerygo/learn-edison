@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<script src="/preview-gate.js?v=3"></script>
+<meta charset="utf-8">
+<meta name="impact-site-verification" value="2d32898d-3644-4d66-8b99-dc2546e4e4f2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buy Goat and Edison Yu-Gi-Oh! Singles and Staples | Learn Retro</title>
+<meta name="description" content="Shop single cards and staples for Goat and Edison format with daily TCGplayer prices. Add cards to one cart and send it to TCGplayer.">
+<meta name="theme-color" content="#16110e">
+<link rel="icon" href="img/icon-d4-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="img/icon-d4-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Learn Retro hub (2026-11-22, redesigned the same day: Zack, "spruce up that landing page... card art, graphics,
+   animations, effects"). A dark playmat stage in the Edison site's rust accent; Goat on the left (open since 2026-11-23; was coming soon, in
+   faded sepia), Edison on the right (open, full color, a foil sheen, the fan spreads on hover). Card art from the
+   Edison site's img/ (edisonformat.net). Every animation stops under prefers-reduced-motion. */
+:root{
+  --bg:#16110e; --bg-2:#211914; --ink:#f6eee6; --muted:#b9ab9c; --line:rgba(246,238,230,.12);
+  --accent:#e2602a; --accent-2:#f59e0b; --rust:#c2410c; --label:Verdana, Tahoma, sans-serif;
+  --body:"Atkinson Hyperlegible", Verdana, sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16.5px;line-height:1.6;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+a{color:inherit}
+
+/* Stage: warm glow, the day's three monsters (bg-monsters.js), rising motes (canvas) */
+.stage{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 78% 18%,rgba(226,96,42,.20),transparent 70%),
+    radial-gradient(760px 480px at 12% 70%,rgba(160,120,80,.12),transparent 70%),
+    linear-gradient(180deg,var(--bg-2),var(--bg) 60%)}
+#motes{position:absolute;inset:0;width:100%;height:100%}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header{padding:16px 0 0;text-align:center}
+.brand{font-size:22px;font-weight:700;text-decoration:none;letter-spacing:-.01em}
+.brand em{font-style:normal;color:var(--accent)}
+.brand{display:inline-flex;align-items:center}.brand .blogo{width:34px;height:34px;border-radius:8px;margin-right:10px}
+
+/* Hero */
+.hero{text-align:center;padding:24px 0 0}
+h1{font-size:clamp(30px,4.6vw,54px);line-height:1.03;margin:0 auto 8px;max-width:880px;letter-spacing:-.02em}
+/* The phrase shimmers in place (a soft glow that swells and settles), with no sweeping band (Zack, 2026-11-22). */
+h1 .nw{white-space:nowrap}
+h1 .glow{background:linear-gradient(100deg,#ffd7a8 0%,var(--accent) 45%,#ffb36b 70%,var(--accent) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 3.6s ease-in-out infinite}
+.lead{color:var(--muted);font-size:17px;line-height:1.5;max-width:640px;margin:0 auto}
+
+/* Format panels */
+.formats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;padding:14px 0 36px}
+.fmt.play{animation-delay:.4s}
+a.fmt.play:hover,a.fmt.play:focus-visible{border-color:rgba(245,158,11,.7);box-shadow:0 24px 60px -20px rgba(245,158,11,.45),0 0 0 1px rgba(245,158,11,.25) inset}
+.fmt.play::after{background:radial-gradient(600px 300px at var(--mx,50%) var(--my,0%),rgba(245,158,11,.18),transparent 60%)}
+.play li::before{background:#f59e0b}
+.play .btn{background:linear-gradient(180deg,#f7b02e,#d97706);color:#1c1208;box-shadow:0 8px 20px -8px rgba(245,158,11,.8)}
+.play .btn span{transition:transform .25s}
+@media (max-width:1100px) and (min-width:821px){.formats{grid-template-columns:1fr 1fr}.fmt.play{grid-column:1/-1}}
+@media (min-width:1101px){.formats .card:nth-child(1){--x:-56px;--x2:-74px}.formats .card:nth-child(2){--x:-28px;--x2:-38px}.formats .card:nth-child(4){--x:28px;--x2:38px}.formats .card:nth-child(5){--x:56px;--x2:74px}.formats .fan{transform:scale(.9);transform-origin:50% 70%}}
+.fmt{position:relative;display:flex;flex-direction:column;border-radius:20px;padding:6px 28px 22px;overflow:hidden;text-decoration:none;isolation:isolate;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);
+  transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease,border-color .25s,box-shadow .25s;
+  opacity:0;animation:rise .8s cubic-bezier(.2,.8,.2,1) forwards}
+.fmt.goat{animation-delay:.1s}
+.fmt.edison{animation-delay:.25s}
+a.fmt:hover,a.fmt:focus-visible{border-color:rgba(226,96,42,.7);box-shadow:0 24px 60px -20px rgba(226,96,42,.45),0 0 0 1px rgba(226,96,42,.25) inset;outline:none}
+.fmt::after{content:"";position:absolute;inset:-1px;border-radius:inherit;z-index:-1;opacity:0;transition:opacity .3s;
+  background:radial-gradient(600px 300px at var(--mx,50%) var(--my,0%),rgba(226,96,42,.18),transparent 60%)}
+a.fmt:hover::after{opacity:1}
+
+/* The card fan */
+.fan{position:relative;height:200px;margin:0 -8px 4px}
+.card{position:absolute;left:50%;bottom:36px;width:104px;aspect-ratio:421/614;margin-left:-56px;border-radius:7px;overflow:hidden;
+  box-shadow:0 18px 30px -10px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.4);transform-origin:50% 120%;
+  transform:translateY(40px) rotate(0deg) scale(.9);opacity:0;
+  animation:deal .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.35s + var(--i) * .09s);
+  transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.card img{display:block;width:100%;height:100%;object-fit:cover}
+.card:nth-child(1){--i:0;--r:-20deg;--x:-74px;--y:18px;--r2:-24deg;--x2:-100px}
+.card:nth-child(2){--i:1;--r:-10deg;--x:-38px;--y:4px;--r2:-12deg;--x2:-52px}
+.card:nth-child(3){--i:2;--r:0deg;--x:0px;--y:0px;--r2:0deg;--x2:0px;z-index:3}
+.card:nth-child(4){--i:3;--r:10deg;--x:38px;--y:4px;--r2:12deg;--x2:52px}
+.card:nth-child(5){--i:4;--r:20deg;--x:74px;--y:18px;--r2:24deg;--x2:100px}
+.card:nth-child(1),.card:nth-child(5){z-index:1}.card:nth-child(2),.card:nth-child(4){z-index:2}
+.fan.ready .card{animation:none;opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}
+a.fmt:hover .fan.ready .card,a.fmt:focus-visible .fan.ready .card{transform:translate(var(--x2),calc(var(--y) - 14px)) rotate(var(--r2))}
+a.fmt:hover .fan.ready .card:nth-child(3){transform:translateY(-22px) scale(1.06)}
+/* foil sheen on the Edison and Goat cards (Goat added 2026-11-23: Zack, "same card shimmer thats on the edison cards") */
+.edison .card::after,.goat .card::after,.play .card::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,240,210,.55) 45%,rgba(140,200,255,.35) 52%,transparent 66%);
+  background-size:300% 100%;background-repeat:no-repeat;background-position:100% 0;opacity:0;animation:sheen 7s ease-in-out infinite both;animation-delay:calc(1.6s + var(--i) * .18s)}
+/* Goat: open since 2026-11-23 (Zack: "remove coming soon from goat so it looks active"), in its green accent */
+a.fmt.goat:hover,a.fmt.goat:focus-visible{border-color:rgba(34,160,84,.7);box-shadow:0 24px 60px -20px rgba(34,160,84,.45),0 0 0 1px rgba(34,160,84,.25) inset}
+.fmt.goat::after{background:radial-gradient(600px 300px at var(--mx,50%) var(--my,0%),rgba(34,160,84,.18),transparent 60%)}
+.goat li::before{background:#22a054}
+.stamp{white-space:nowrap;position:absolute;left:50%;top:40%;z-index:5;transform:translate(-50%,-50%) rotate(-9deg);font-family:var(--label);font-weight:bold;font-size:15px;letter-spacing:.16em;text-transform:uppercase;
+  color:#ffe2c4;border:2px solid rgba(255,226,196,.75);border-radius:8px;padding:8px 16px;background:rgba(22,17,14,.72);backdrop-filter:blur(3px);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;animation:stamp .5s cubic-bezier(.3,1.6,.5,1) 1.3s forwards}
+
+.meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fmt h2{font-size:32px;line-height:1.1;margin:0;letter-spacing:-.015em}
+.chip{font-family:var(--label);font-size:11px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:4px 10px;border:1px solid var(--line);color:var(--muted)}
+.fmt p{margin:6px 0 0;color:var(--muted)}
+/* plain format descriptor under the title (Zack, 2026-11-27) */
+.fmt p.sub{margin:4px 0 0;font-family:var(--label);font-size:13px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:#ffd8bd}
+.goat p.sub{color:#c9f2d6}
+.fmt ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.fmt li{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15.5px}
+.fmt li::before{content:"";flex:none;width:8px;height:8px;margin-top:8px;border-radius:2px;transform:rotate(45deg);background:var(--accent)}
+.go{margin-top:auto;padding-top:10px;display:flex}
+.btn{display:inline-flex;align-items:center;gap:10px;font-weight:700;border-radius:12px;padding:10px 18px}
+.edison .btn{background:linear-gradient(180deg,#ea6a30,var(--rust));color:#fff;box-shadow:0 8px 20px -8px rgba(226,96,42,.8)}
+.edison .btn span{transition:transform .25s}
+a.fmt:hover .btn span{transform:translateX(4px)}
+.goat .btn{background:linear-gradient(180deg,#22a054,#15803d);color:#fff;box-shadow:0 8px 20px -8px rgba(34,160,84,.8)}
+.goat .btn span{transition:transform .25s}
+
+footer{margin-top:auto;border-top:1px solid var(--line);color:var(--muted);font-size:13px;background:rgba(0,0,0,.25)}
+footer .wrap{padding:22px 16px}
+footer p{margin:0 0 6px;max-width:860px}
+footer .flinks{display:flex;gap:22px;margin:0 0 12px;font-size:15px}
+footer .flinks a{color:var(--ink);text-decoration:none;font-weight:700}
+footer .flinks a:hover{color:var(--accent)}
+footer .flinks{flex-wrap:wrap;gap:4px 22px}footer .flinks a{display:inline-flex;align-items:center;gap:7px;min-height:44px}
+/* Social links (Zack, 2026-11-23): YouTube and Instagram in the header corner and the footer. */
+header .wrap{position:relative}
+.hsoc{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;gap:2px}
+.soc{--soc-bg:var(--bg,#16110e);display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--muted);border-radius:10px;transition:color .15s}
+.soc:hover{color:var(--accent)}
+@media (max-width:420px){.hsoc{right:6px}}
+
+@keyframes rise{from{opacity:0;translate:0 24px}to{opacity:1;translate:0 0}}
+@keyframes deal{from{opacity:0;transform:translateY(60px) rotate(0deg) scale(.9)}to{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+/* One clean pass per card, then a rest, on a loop (Zack, 2026-11-23: "just have it pass over one time each", then "it needs to"
+   restart): the sweep takes the first 1.8 s of each 7 s cycle and ends off the card, where it rests until the next cycle,
+   so the jump back to the start is never seen. */
+/* One clean pass, then nothing until the next one: the band starts and ends fully off the card, doesn't repeat, and
+   fades out between passes (Zack, 2026-11-30: it was reappearing after the shine, then clipping off). */
+@keyframes sheen{0%{background-position:100% 0;opacity:0}3%{opacity:1}23%{opacity:1}26%{background-position:-10% 0;opacity:0}100%{background-position:-10% 0;opacity:0}}
+@keyframes stamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(1.6)}to{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}}
+@keyframes shimmer{0%,100%{filter:brightness(1) drop-shadow(0 0 0 rgba(226,96,42,0))}50%{filter:brightness(1.2) drop-shadow(0 0 14px rgba(226,96,42,.45))}}
+@keyframes pulse{50%{opacity:.35}}
+
+@media (max-width:820px){
+  .formats{grid-template-columns:1fr;gap:20px}
+  .hero{padding:28px 0 16px}
+  .fan{height:270px}
+  .card{width:112px;margin-left:-56px;bottom:52px}
+  .card:nth-child(1){--x:-74px;--x2:-92px}.card:nth-child(2){--x:-38px;--x2:-48px}
+  .card:nth-child(4){--x:38px;--x2:48px}.card:nth-child(5){--x:74px;--x2:92px}
+  .fmt{padding:0 20px 22px}
+  .fmt h2{font-size:30px}
+  .stamp{font-size:13px;letter-spacing:.12em;padding:7px 14px;top:42%}
+  .go .btn{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .fmt,.card,.stamp{opacity:1}
+  .card{transform:translate(var(--x),var(--y)) rotate(var(--r))}
+  .stamp{transform:translate(-50%,-50%) rotate(-9deg)}
+}
+</style>
+<script src="/consent.js" defer></script>
+<script src="/bg-monsters.js?v=2" defer></script>
+<script src="/announce.js" defer></script>
+<link rel="stylesheet" href="/rewind.css?v=13">
+<script src="/rewind.js?v=7"></script>
+<!-- Site intro (option B, tape counter, 2026-12-02): hub home only. Plays on every arrival from outside the site and on every
+     reload; skipped when coming from another learnretro.com page, on back/forward, and with reduced motion. -->
+
+<style>
+html.lr-intro::before{content:"";position:fixed;inset:0;z-index:2147483646;background:#100c0a}
+.lrin{position:fixed;inset:0;z-index:2147483647;background:#100c0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vw,20px);overflow:hidden;will-change:clip-path}
+.lrin-mk{width:clamp(96px,26vw,170px);height:auto;aspect-ratio:1}
+.lrin-rew{font:700 clamp(12px,3.4vw,16px)/1 "Space Mono",ui-monospace,monospace;letter-spacing:.24em;color:#f59e0b}
+.lrin-ctr{font:700 clamp(28px,7vw,56px)/1 "Space Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#f3ead9;display:flex;gap:.35em}
+.lrin-ctr b{color:#ff5b1f}
+.lrin-scan{position:absolute;left:0;right:0;top:0;height:5vh;background:linear-gradient(transparent,rgba(243,234,217,.12),transparent);pointer-events:none}
+.lrin-st{position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(#ff5b1f 0 3px,transparent 3px 6px,#f59e0b 6px 9px);transform:scaleX(0);transform-origin:left}
+</style>
+
+</head>
+<body>
+<a href="https://learnretro.com/" title="This is the preview site. Open the live site." style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#c2410c;color:#fff;font:700 12px/1 Verdana,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Preview</a>
+<div class="stage" aria-hidden="true"><canvas id="motes"></canvas></div>
+<div class="annot">MARKETPLACE OPTION B: STAPLES LIST · learnretro.com/buy/cards/</div><header class="lrhead">
+<div class="lrh-bar"><div class="lrw lrh-barin"><span class="lrh-t">Follow</span><a href="https://www.youtube.com/@LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on YouTube"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.8v6.4l5.6-3.2z" fill="var(--lri-bg,#120d0b)"/></svg><span>YouTube</span></a><a href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener" aria-label="Learn Retro on Instagram"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a><a href="https://www.tiktok.com/@learnretro" target="_blank" rel="noopener" aria-label="Learn Retro on TikTok"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="currentColor" stroke="none"/></svg><span>TikTok</span></a><a href="https://www.facebook.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on Facebook"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M13.2 21.8v-7.2h2.3l.4-2.7h-2.7v-1.7c0-.8.3-1.3 1.4-1.3H16V6.5a17 17 0 0 0-2.1-.1c-2.1 0-3.4 1.2-3.4 3.5v2h-2.3v2.7h2.3v7.2z" fill="var(--lri-bg,#120d0b)"/></svg><span>Facebook</span></a><a href="https://x.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on X"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z" fill="currentColor"/></svg><span>X</span></a><span class="lrdc" aria-disabled="true" title="Discord: coming soon"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" fill="currentColor" stroke="none"/></svg><span class="lrdc-name">Discord</span><span class="lrsoon">Coming soon</span></span><span class="lrh-sp"></span><a class="lrh-new" href="/blog/" hidden>New on the blog: <b></b></a></div></div>
+<div class="lrstripes"></div>
+<div class="lrh-main"><div class="lrw lrh-mainin"><a class="lrlogo" href="/" aria-label="Learn Retro home"><img src="/img/icon-t4-512.png" alt="" width="30" height="30"><span>LEARN<em>RETRO</em></span></a>
+<nav class="lrh-keys" aria-label="Main">
+  <div class="lrdd"><button type="button" class="lrkey" aria-expanded="false" aria-controls="lrm-formats">Formats<span class="lrchev" aria-hidden="true"></span></button><div class="lrmenu" id="lrm-formats" hidden><div class="lrm-hd">Formats</div><a href="/goat/"><span><b>Goat</b><small>April 2005 · Original Yu-Gi-Oh!</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="/edison/"><span><b>Edison</b><small>April 2010 · Synchro Origins</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a></div></div>
+  <div class="lrdd"><button type="button" class="lrkey" aria-expanded="false" aria-controls="lrm-community">Community<span class="lrchev" aria-hidden="true"></span></button><div class="lrmenu" id="lrm-community" hidden><a href="/roadmap/" class="lrm-roadmap"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></span><span><b>Roadmap</b><small>Vote on what's next</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><div class="lrm-hd">Follow Learn Retro</div><a href="https://www.youtube.com/@LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on YouTube"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.8v6.4l5.6-3.2z" fill="var(--lri-bg,#120d0b)"/></svg></span><span><b>YouTube</b><small>@LearnRetro</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener" aria-label="Learn Retro on Instagram"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" fill="currentColor" stroke="none"/></svg></span><span><b>Instagram</b><small>@LearnRetroYGO</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="https://www.tiktok.com/@learnretro" target="_blank" rel="noopener" aria-label="Learn Retro on TikTok"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="currentColor" stroke="none"/></svg></span><span><b>TikTok</b><small>@LearnRetro</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="https://www.facebook.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on Facebook"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M13.2 21.8v-7.2h2.3l.4-2.7h-2.7v-1.7c0-.8.3-1.3 1.4-1.3H16V6.5a17 17 0 0 0-2.1-.1c-2.1 0-3.4 1.2-3.4 3.5v2h-2.3v2.7h2.3v7.2z" fill="var(--lri-bg,#120d0b)"/></svg></span><span><b>Facebook</b><small>/LearnRetro</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="https://x.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on X"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z" fill="currentColor"/></svg></span><span><b>X</b><small>@LearnRetro</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><span class="lrdc" aria-disabled="true" title="Discord: coming soon"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" fill="currentColor" stroke="none"/></svg></span><span><b>Discord</b><small>Coming soon</small></span></span></div></div>
+  <div class="lrdd"><button type="button" class="lrkey" aria-expanded="false">Buy<span class="lrchev" aria-hidden="true"></span></button><div class="lrmenu" id="lrm-buy" hidden><div class="lrm-hd">Buy</div><a href="/buy/"><span><b>All buying options</b><small>Decks and single cards</small></span><span class="lrm-ar">&rarr;</span></a><a href="/edison/buy/"><span><b>Edison decks</b><small>Build &amp; buy any Edison deck</small></span><span class="lrm-ar">&rarr;</span></a><a href="/goat/buy/"><span><b>Goat decks</b><small>Build &amp; buy any Goat deck</small></span><span class="lrm-ar">&rarr;</span></a><a href="/buy/cards/"><span><b>Card marketplace</b><small>Staples and singles, both formats</small></span><span class="lrm-ar">&rarr;</span></a></div></div><a class="lrkey lrkey-pri" href="https://play.learnretro.com/">Play</a>
+  <div class="lrdd lrdd-phone"><button type="button" class="lrkey lrkey-icon" aria-expanded="false" aria-controls="lrm-phone" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="lrmenu lrmenu-phone" id="lrm-phone" hidden><div class="lrm-hd">Formats</div><a href="/goat/"><span><b>Goat</b><small>April 2005 · Original Yu-Gi-Oh!</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="/edison/"><span><b>Edison</b><small>April 2010 · Synchro Origins</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="/blog/"><span><b>Blog</b><small>News and guides</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><div class="lrm-hd">Buy</div><a href="/buy/"><span><b>Decks and cards</b><small>Edison, Goat and single cards</small></span><span class="lrm-ar">&rarr;</span></a><div class="lrm-hd">Community</div><a href="/roadmap/" class="lrm-roadmap"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></span><span><b>Roadmap</b><small>Vote on what's next</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><div class="lrm-hd">Follow Learn Retro</div><a href="https://www.youtube.com/@LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on YouTube"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.8v6.4l5.6-3.2z" fill="var(--lri-bg,#120d0b)"/></svg></span><span><b>YouTube</b><small>@LearnRetro</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener" aria-label="Learn Retro on Instagram"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" fill="currentColor" stroke="none"/></svg></span><span><b>Instagram</b><small>@LearnRetroYGO</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="https://www.tiktok.com/@learnretro" target="_blank" rel="noopener" aria-label="Learn Retro on TikTok"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="currentColor" stroke="none"/></svg></span><span><b>TikTok</b><small>@LearnRetro</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="https://www.facebook.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on Facebook"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M13.2 21.8v-7.2h2.3l.4-2.7h-2.7v-1.7c0-.8.3-1.3 1.4-1.3H16V6.5a17 17 0 0 0-2.1-.1c-2.1 0-3.4 1.2-3.4 3.5v2h-2.3v2.7h2.3v7.2z" fill="var(--lri-bg,#120d0b)"/></svg></span><span><b>Facebook</b><small>/LearnRetro</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="https://x.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on X"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z" fill="currentColor"/></svg></span><span><b>X</b><small>@LearnRetro</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><span class="lrdc" aria-disabled="true" title="Discord: coming soon"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" fill="currentColor" stroke="none"/></svg></span><span><b>Discord</b><small>Coming soon</small></span></span></div></div>
+</nav></div></div>
+</header>
+<style>
+.bx{color:#f3ead9}
+.bx .eye{font:700 12px/1.4 "Space Mono",monospace;letter-spacing:.16em;color:#f59e0b;text-transform:uppercase}
+.bx h1{font-size:clamp(30px,4.4vw,52px);line-height:1.05;letter-spacing:-.02em;margin:10px auto 10px;max-width:900px}
+.bx h1 em{font-style:normal;color:#ff7a3d}
+.bx .lead{color:#bcb0a0;font-size:17px;line-height:1.55;max-width:700px;margin:0 auto}
+.bx .hero{text-align:center;padding:30px 0 10px}
+.bx h2.sec{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+.bx .sec-sub{color:#a89c8d;margin:0 0 16px;font-size:15px}
+.bx .secwrap{padding:28px 0}
+.bx .stripes{height:9px;background:linear-gradient(#ff5b1f 0 3px,transparent 3px 6px,#f59e0b 6px 9px)}
+.bx .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.bx .step{background:#221b16;border:1px solid #4a3c31;border-radius:10px;padding:18px}
+.bx .step b{display:block;font-size:18px;margin:6px 0 4px}.bx .step p{margin:0;color:#bcb0a0;font-size:15px;line-height:1.5}
+.bx .num{font:700 13px "Space Mono",monospace;color:#140a04;background:#e8561c;border-radius:6px;padding:3px 8px;color:#fff}
+.bx .faq{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bx .faq div{background:#1d1713;border:1px solid #3a2f27;border-radius:10px;padding:16px 18px}
+.bx .faq b{display:block;margin-bottom:6px;font-size:16px}.bx .faq p{margin:0;color:#bcb0a0;font-size:15px;line-height:1.5}
+.bx .disc{color:#8f8376;font-size:13px;text-align:center;margin:18px auto 0;max-width:760px}
+.bx .mocknote{font:700 11px "Space Mono",monospace;letter-spacing:.12em;color:#140a04;background:#f59e0b;display:inline-block;padding:4px 10px;border-radius:5px;margin-top:14px}
+.bx .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0 0}
+.bx .k{font:700 13px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;border-radius:7px;padding:11px 14px;min-height:44px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;box-shadow:0 4px 0 #0b0807;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.bx .k.on,.bx .k.pri{background:#e8561c;border-color:#e8561c;color:#fff;box-shadow:0 4px 0 #7c2a08}
+.bx .search{display:flex;gap:10px;max-width:640px;margin:18px auto 0}
+.bx .search input{flex:1;min-width:0;font:16px "Space Grotesk",sans-serif;padding:12px 14px;border-radius:8px;border:1px solid #4a3c31;background:#120e0b;color:#f3ead9}
+.bx .row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.bx .deck{background:#221b16;border:1px solid #4a3c31;border-radius:10px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column}
+.bx .deck .art{height:150px;background-size:136% auto;background-position:50% 27%;position:relative}
+.bx .deck .art:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#221b16)}
+.bx .deck .bd{padding:10px 14px 14px}
+.bx .deck .fm{font:700 11px "Space Mono",monospace;letter-spacing:.12em;color:#f59e0b}
+.bx .deck b{display:block;font-size:19px;margin:2px 0}
+.bx .deck .pr{font:700 15px "Space Mono",monospace;color:#f3ead9}.bx .deck .pr small{color:#a89c8d;font-weight:400}
+.bx .cards6{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.bx .cc{text-decoration:none;color:inherit}
+.bx .cc img{width:100%;aspect-ratio:421/614;border-radius:6px;display:block;box-shadow:0 10px 24px -12px #000}
+.bx .cc b{display:block;font-size:14px;margin:8px 0 0;line-height:1.25}.bx .cc span{font:700 13px "Space Mono",monospace;color:#ff7a3d}
+.bx .doors{display:grid;gap:12px}
+.bx .door{display:flex;align-items:center;gap:16px;background:#221b16;border:1px solid #4a3c31;border-radius:10px;padding:14px 18px;text-decoration:none;color:inherit;min-height:64px}
+.bx .door .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.bx .door b{font-size:18px}.bx .door small{display:block;color:#a89c8d;font-size:14px}
+.bx .door .ar{margin-left:auto;font-size:22px;color:#ff7a3d}
+.bx .soon{font:700 10px "Space Mono",monospace;letter-spacing:.12em;color:#f59e0b;border:1px solid #6b4a12;border-radius:5px;padding:2px 6px;margin-left:8px;vertical-align:middle}
+@media(max-width:900px){.bx .row{grid-template-columns:repeat(4,72%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.bx .row>*{scroll-snap-align:start}
+ .bx .cards6{grid-template-columns:repeat(3,1fr)}.bx .steps,.bx .faq{grid-template-columns:1fr}}
+/* marketplace */
+.bx.wide{max-width:1320px}.mk{display:grid;grid-template-columns:1fr 330px;gap:22px;align-items:start;padding:10px 0 30px}
+.mk .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.mk .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.mk .it{background:#221b16;border:1px solid #4a3c31;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.mk .it img{width:100%;aspect-ratio:421/614;border-radius:5px}
+.mk .it b{font-size:14px;line-height:1.25;min-height:2.5em}
+.mk .it .tag{font:700 10px "Space Mono",monospace;letter-spacing:.1em;color:#f59e0b}
+.mk .it .pr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.mk .it .pr span{font:700 15px "Space Mono",monospace}
+.mk .add{white-space:nowrap;font:700 12px "Space Mono",monospace;letter-spacing:.08em;background:#e8561c;color:#fff;border:0;border-radius:6px;padding:8px 10px;min-height:36px;box-shadow:0 3px 0 #7c2a08}
+.mk .add.in{background:#221b16;border:1px solid #e8561c;color:#ff7a3d;box-shadow:none}
+.mk .cart{position:sticky;top:16px;background:#1d1713;border:1px solid #4a3c31;border-radius:12px;overflow:hidden}
+.mk .cart .in{padding:16px}
+.mk .cart h3{margin:0 0 10px;font-size:18px}
+.mk .line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2e251f;font-size:14px}
+.mk .line img{width:34px;border-radius:3px}.mk .line .q{font:700 12px "Space Mono",monospace;color:#a89c8d}.mk .line .p{margin-left:auto;font:700 13px "Space Mono",monospace}
+.mk .tot{display:flex;justify-content:space-between;font-size:14px;color:#bcb0a0;margin-top:10px}.mk .tot.big{font-size:18px;color:#f3ead9;font-weight:700}
+.mk .cart .k{width:100%;justify-content:center;margin-top:12px}
+.mk .list{display:grid;gap:8px}
+.mk .lr{display:grid;grid-template-columns:44px 1fr auto auto auto;gap:14px;align-items:center;background:#221b16;border:1px solid #4a3c31;border-radius:9px;padding:8px 12px}
+.mk .lr img{width:44px;border-radius:4px}.mk .lr b{font-size:15px}.mk .lr small{display:block;color:#a89c8d;font-size:13px}
+.mk .lr .sh{font:700 12px "Space Mono",monospace;color:#f59e0b;white-space:nowrap}.mk .lr .p{font:700 15px "Space Mono",monospace;white-space:nowrap}
+.mk .grp{font:700 12px "Space Mono",monospace;letter-spacing:.14em;color:#a89c8d;margin:14px 0 2px}
+.mk .tier{display:flex;gap:0;border:1px solid #4a3c31;border-radius:8px;overflow:hidden}
+.mk .tier button{font:700 12px "Space Mono",monospace;letter-spacing:.08em;background:#17120f;color:#bcb0a0;border:0;padding:10px 12px;min-height:44px}
+.mk .tier button.on{background:#e8561c;color:#fff}
+.mcart{display:none}
+@media(max-width:900px){.mk{grid-template-columns:1fr}.mk .grid{grid-template-columns:repeat(2,1fr)}.mk .cart{display:none}
+ .mcart{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#1d1713;border-top:1px solid #4a3c31;padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:12px;align-items:center}
+ .mcart .t{font:700 16px "Space Mono",monospace}.mcart small{display:block;color:#a89c8d;font:12px "Space Grotesk"}.mcart .k{margin-left:auto}
+ .mk .lr{grid-template-columns:40px 1fr auto;row-gap:4px}.mk .lr .sh{grid-column:2}.mk .lr .p{grid-row:1;grid-column:3}.mk .lr .add{grid-column:3}
+ body{padding-bottom:76px}}
+/* nav mock */
+.bx .hero:has(.eye) .rw-eye{display:none}
+@media(min-width:861px){.lrfoot .lrf-cols{grid-template-columns:1.4fr 1fr 1fr 1fr 1.2fr!important}.lrfoot .lrf-cols>*{grid-column:auto!important}}
+.lrmenu.open{display:block!important}
+.homestrip{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;align-items:center;padding:0 0 34px;color:#a89c8d;font-size:15px}
+.homestrip a{color:#f3ead9;text-decoration:none;border-bottom:1px solid #6b4a30}
+.homestrip .lab{font:700 12px "Space Mono",monospace;letter-spacing:.14em;color:#f59e0b}
+.annot{position:relative;z-index:60;background:#f59e0b;color:#140a04;font:700 12px "Space Mono",monospace;letter-spacing:.08em;text-align:center;padding:8px 12px}
+</style><main class="wrap bx wide"><section class="hero" style="padding-bottom:6px"><div class="eye">&#9664;&#9664; Card marketplace</div><h1>Buy retro Yu-Gi-Oh! singles</h1>
+<p class="lead">Every staple for Goat and Edison in one list, with how many decks run it and today's TCGplayer price.</p>
+<form class="search" onsubmit="return false"><input type="search" placeholder="Search a card" aria-label="Search cards"></form></section>
+<div class="mk"><div><div class="bar"><span class="k on">Edison</span><span class="k">Goat</span><div class="tier" style="margin-left:auto"><button>Budget</button><button class="on">Tournament</button><button>Collector</button></div></div>
+<div class="list"><div class="grp">EXTRA DECK</div><div class="lr"><img src="/edison/img/44508094.webp" alt=""><span><b>Stardust Dragon</b><small>Synchro</small></span><span class="sh">IN 100% OF DECKS</span><span class="p">$0.78</span><button class="add in">&#10003; 1</button></div><div class="lr"><img src="/edison/img/73580471.webp" alt=""><span><b>Black Rose Dragon</b><small>Synchro</small></span><span class="sh">IN 89% OF DECKS</span><span class="p">$0.12</span><button class="add in">&#10003; 1</button></div><div class="lr"><img src="/edison/img/50321796.webp" alt=""><span><b>Brionac, Dragon of the Ice Barrier</b><small>Synchro</small></span><span class="sh">IN 89% OF DECKS</span><span class="p">$0.99</span><button class="add">+ ADD</button></div><div class="grp">MONSTERS</div><div class="lr"><img src="/edison/img/70095154.webp" alt=""><span><b>Cyber Dragon</b><small>Monster</small></span><span class="sh">IN 76% OF DECKS</span><span class="p">$0.20</span><button class="add">+ ADD</button></div><div class="grp">SPELLS</div><div class="lr"><img src="/edison/img/5318639.webp" alt=""><span><b>Mystical Space Typhoon</b><small>Spell</small></span><span class="sh">IN 98% OF DECKS</span><span class="p">$0.24</span><button class="add">+ ADD</button></div><div class="lr"><img src="/edison/img/87910978.webp" alt=""><span><b>Brain Control</b><small>Spell</small></span><span class="sh">IN 67% OF DECKS</span><span class="p">$0.30</span><button class="add">+ ADD</button></div><div class="grp">TRAPS</div><div class="lr"><img src="/edison/img/44095762.webp" alt=""><span><b>Mirror Force</b><small>Trap</small></span><span class="sh">IN 78% OF DECKS</span><span class="p">$1.22</span><button class="add in">&#10003; 1</button></div><div class="lr"><img src="/edison/img/41420027.webp" alt=""><span><b>Solemn Judgment</b><small>Trap</small></span><span class="sh">IN 73% OF DECKS</span><span class="p">$1.16</span><button class="add">+ ADD</button></div><div class="lr"><img src="/edison/img/53582587.webp" alt=""><span><b>Torrential Tribute</b><small>Trap</small></span><span class="sh">IN 65% OF DECKS</span><span class="p">$0.19</span><button class="add">+ ADD</button></div><div class="lr"><img src="/edison/img/29401950.webp" alt=""><span><b>Bottomless Trap Hole</b><small>Trap</small></span><span class="sh">IN 65% OF DECKS</span><span class="p">$0.20</span><button class="add">+ ADD</button></div></div></div><aside class="cart"><div class="stripes"></div><div class="in"><h3>Your cart <small style="color:#a89c8d;font-weight:400">3 cards</small></h3>
+<div class="line"><img src="/edison/img/44508094.webp" alt=""><span>Stardust Dragon</span><span class="q">x1</span><span class="p">$0.78</span></div>
+<div class="line"><img src="/edison/img/73580471.webp" alt=""><span>Black Rose Dragon</span><span class="q">x1</span><span class="p">$0.12</span></div>
+<div class="line"><img src="/edison/img/44095762.webp" alt=""><span>Mirror Force</span><span class="q">x1</span><span class="p">$1.22</span></div>
+<div class="tot"><span>Cards</span><span>$2.12</span></div><div class="tot"><span>Shipping (est.)</span><span>$1.84</span></div><div class="tot big"><span>Total (est.)</span><span>$3.96</span></div>
+<a class="k pri" href="#">Send to TCGplayer &rarr;</a><a class="k" href="#">Step 2: Optimize my cart</a>
+<p style="color:#8f8376;font-size:12px;margin:10px 0 0">TCGplayer sets the final price. Prices from 2026-12-01.</p></div></aside></div><div style="text-align:center"><span class="mocknote">MOCK-UP · STAPLE SHARE = SHARE OF THE 55 EDISON DECKS THAT RUN THE CARD</span></div><div style="height:30px"></div></main><div class="mcart bx"><div><span class="t">$3.96</span><small>3 cards · est. with shipping</small></div><a class="k pri" href="#">Send to TCGplayer &rarr;</a></div><footer class="lrfoot lrfoot-hub"><div class="lrstripes"></div>
+<div class="lrf-cols lrw">
+  <div class="lrf-brand"><div class="lrf-logo"><a class="lrlogo" href="/" aria-label="Learn Retro home"><img src="/img/icon-t4-512.png" alt="" width="30" height="30"><span>LEARN<em>RETRO</em></span></a></div><p>Free courses for retro Yu-Gi-Oh! formats, from your first duel to a tournament deck.</p></div>
+  <nav class="lrf-col" aria-label="Learn"><h2>Learn</h2><a href="/goat/">Goat course</a><a href="/edison/">Edison course</a><a href="/blog/">Blog</a></nav>
+  <nav class="lrf-col" aria-label="Play"><h2>Play</h2><a href="https://play.learnretro.com/">Duel the computer</a><a href="/edison/simulator/">Edison practice board</a><a href="/goat/simulator/">Goat practice board</a><a href="/roadmap/">Roadmap</a></nav>
+  <nav class="lrf-col" aria-label="Buy"><h2>Buy</h2><a href="/buy/">Decks and cards</a><a href="/edison/buy/">Edison decks</a><a href="/goat/buy/">Goat decks</a><a href="/buy/cards/">Card marketplace</a></nav><nav class="lrf-col lrf-follow" aria-label="Follow Learn Retro"><h2>Follow</h2><div class="lrf-soc"><a href="https://www.youtube.com/@LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on YouTube"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.8v6.4l5.6-3.2z" fill="var(--lri-bg,#120d0b)"/></svg><span>YouTube</span></a><a href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener" aria-label="Learn Retro on Instagram"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a><a href="https://www.tiktok.com/@learnretro" target="_blank" rel="noopener" aria-label="Learn Retro on TikTok"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="currentColor" stroke="none"/></svg><span>TikTok</span></a><a href="https://www.facebook.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on Facebook"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M13.2 21.8v-7.2h2.3l.4-2.7h-2.7v-1.7c0-.8.3-1.3 1.4-1.3H16V6.5a17 17 0 0 0-2.1-.1c-2.1 0-3.4 1.2-3.4 3.5v2h-2.3v2.7h2.3v7.2z" fill="var(--lri-bg,#120d0b)"/></svg><span>Facebook</span></a><a href="https://x.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on X"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z" fill="currentColor"/></svg><span>X</span></a><span class="lrdc" aria-disabled="true" title="Discord: coming soon"><svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" fill="currentColor" stroke="none"/></svg><span class="lrdc-name">Discord</span><span class="lrsoon">Coming soon</span></span></div></nav>
+</div>
+<div class="lrf-base"><div class="lrw">
+  <p class="lrf-about">Learn Retro is a free, fan-made resource for learning and playing retro Yu-Gi-Oh! formats like Goat and Edison.</p>
+  <p>The literal and graphical information presented on this site about Yu-Gi-Oh!, including Card images, Attribute, Level, Rank, Type Symbols, is copyright 4K Media Inc, a subsidiary of Konami Digital Entertainment (KDE), Inc.</p>
+  <p>This website is not produced by, endorsed by, supported by, or affiliated with 4k Media, Studio Dice, or KDE.</p>
+  <p class="lrf-links"><a href="/privacy/">Privacy</a><a class="lr-cookie-link" href="/privacy/#cookie-settings">Cookie settings</a></p>
+</div></div>
+</footer>
+<script>
+(function(){
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // After the deal-in, hand the cards to transitions so hover can spread the fan.
+  document.querySelectorAll('.fan').forEach(function(f){setTimeout(function(){f.classList.add('ready')},still?0:1900)});
+  if(still)return;
+  // Gentle tilt and a glow that follows the pointer on the Edison panel (mouse only).
+  document.querySelectorAll('a.fmt').forEach(function(el){
+    el.addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      el.style.setProperty('--ry',((x-.5)*6).toFixed(2)+'deg');el.style.setProperty('--rx',((.5-y)*5).toFixed(2)+'deg');
+      el.style.setProperty('--mx',(x*100).toFixed(1)+'%');el.style.setProperty('--my',(y*100).toFixed(1)+'%')});
+    el.addEventListener('pointerleave',function(){el.style.setProperty('--ry','0deg');el.style.setProperty('--rx','0deg')});
+  });
+  // Rising embers on the stage.
+  var c=document.getElementById('motes'),x=c.getContext('2d'),W,H,dpr,ps=[];
+  function size(){dpr=Math.min(2,devicePixelRatio||1);W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}
+  function spawn(p,init){p.x=Math.random()*W;p.y=init?Math.random()*H:H+10;p.r=.6+Math.random()*1.8;p.v=.15+Math.random()*.45;p.d=(Math.random()-.5)*.25;p.a=.15+Math.random()*.5;p.t=Math.random()*6.28;return p}
+  size();addEventListener('resize',size);
+  for(var i=0;i<Math.round(Math.min(70,W/18));i++)ps.push(spawn({},true));
+  (function tick(){x.clearRect(0,0,W,H);for(var i=0;i<ps.length;i++){var p=ps[i];p.y-=p.v;p.t+=.02;p.x+=p.d+Math.sin(p.t)*.15;if(p.y<-10)spawn(p);
+    var g=x.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);g.addColorStop(0,'rgba(255,170,90,'+p.a+')');g.addColorStop(1,'rgba(255,120,40,0)');x.fillStyle=g;x.beginPath();x.arc(p.x,p.y,p.r*4,0,6.283);x.fill()}
+    requestAnimationFrame(tick)})();
+})();
+</script>
+</body>
+</html>

@@ -51,7 +51,7 @@ try {
   const ev = async expr => { const r = await B.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, sessionId); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   await B.send('Page.navigate', { url: `http://127.0.0.1:${port}${MOUNT}/` }, sessionId);
   for (let i = 0; i < 100; i++) { await new Promise(r => setTimeout(r, 200)); try { if (await ev(`typeof go==='function'&&!!document.getElementById('app').innerHTML`)) break; } catch {} }
-  const keys = await ev(`[...PAGEKEYS, ...ALL.map(l=>'lesson-'+l.n), ...DECKS.map(d=>'deck-'+encodeURIComponent(d.name)),
+  const keys = await ev(`[...PAGEKEYS, ...ALL.map(l=>'lesson-'+l.n), ...DECKS.map(d=>'deck-'+encodeURIComponent(d.name)), ...(typeof TDECKS!=='undefined'?TDECKS:[]).map(d=>'tdeck-'+encodeURIComponent(d.name)), ...(window.EDISON_STARTERS||[]).map(d=>'sdeck-'+encodeURIComponent(d.name)),
     ...(OPP.decks||[]).map(d=>'opponents-'+d.id), ...(window.EDISON_RULES?EDISON_RULES.sections.map(x=>'rules-'+x.id):[]),
     ...DB.filter(r=>r.k!=='token').map(r=>'card-'+r.id)]`);
   // Remove last run's pages, then write this run's.

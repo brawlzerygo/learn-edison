@@ -18,8 +18,9 @@ export const SOCIALS = [
 ];
 // Instagram, TikTok and Discord use the brands' official marks (Simple Icons, CC0), the same as the game (Zack, 2026-11-30:
 // "we need to use the actual discord icon").
-// Discord: no link until the server opens. Give it a url here and drop `soon` to switch it on everywhere.
-export const DISCORD = { key: 'dc', name: 'Discord', handle: 'Coming soon', url: null, soon: true };
+// Discord: live since 2026-12-03 (Zack: "let's go ahead and launch our Discord"): the permanent invite (never expires, lands
+// in #welcome). Set url to null and soon to true to show "Coming soon" again.
+export const DISCORD = { key: 'dc', name: 'Discord', handle: 'Join the server', url: 'https://discord.gg/tftPbNRSFX', soon: false };
 
 const ICON = {
   yt: '<svg class="lri" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.8v6.4l5.6-3.2z" fill="var(--lri-bg,#120d0b)"/></svg>',
@@ -32,7 +33,8 @@ const ICON = {
 export const icon = k => ICON[k];
 const ext = s => `href="${s.url}" target="_blank" rel="noopener" aria-label="Learn Retro on ${s.name}"`;
 const soon = '<span class="lrsoon">Coming soon</span>';
-const discordItem = (inner) => `<span class="lrdc" aria-disabled="true" title="Discord: coming soon">${inner}</span>`;
+const discordItem = (inner) => DISCORD.url && !DISCORD.soon ? `<a ${ext(DISCORD)}>${inner}</a>` : `<span class="lrdc" aria-disabled="true" title="Discord: coming soon">${inner}</span>`;
+const dcSoon = () => DISCORD.soon ? soon : '';
 const logo = (href = '/') => `<a class="lrlogo" href="${href}" aria-label="Learn Retro home"><img src="/img/icon-t4-512.png" alt="" width="30" height="30"><span>LEARN<em>RETRO</em></span></a>`;
 
 const LEGAL = '<p>The literal and graphical information presented on this site about Yu-Gi-Oh!, including Card images, Attribute, Level, Rank, Type Symbols, is copyright 4K Media Inc, a subsidiary of Konami Digital Entertainment (KDE), Inc.</p>\n  <p>This website is not produced by, endorsed by, supported by, or affiliated with 4k Media, Studio Dice, or KDE.</p>';
@@ -52,7 +54,7 @@ export function footer(site) {
   <div class="lrf-brand"><div class="lrf-logo">${logo('/')}${pill}</div><p>Free courses for retro Yu-Gi-Oh! formats, from your first duel to a tournament deck.</p></div>
   <nav class="lrf-col" aria-label="Learn"><h2>Learn</h2>${learn.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>
   <nav class="lrf-col" aria-label="Play"><h2>Play</h2>${play.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>
-  <nav class="lrf-col lrf-follow" aria-label="Follow Learn Retro"><h2>Follow</h2><div class="lrf-soc">${SOCIALS.map(s => `<a ${ext(s)}>${ICON[s.key]}<span>${s.name}</span></a>`).join('')}${discordItem(`${ICON.dc}<span class="lrdc-name">Discord</span>${soon}`)}</div></nav>
+  <nav class="lrf-col lrf-follow" aria-label="Follow Learn Retro"><h2>Follow</h2><div class="lrf-soc">${SOCIALS.map(s => `<a ${ext(s)}>${ICON[s.key]}<span>${s.name}</span></a>`).join('')}${discordItem(`${ICON.dc}<span>Discord</span>${dcSoon()}`)}</div></nav>
 </div>
 <div class="lrf-base"><div class="lrw">
   <p class="lrf-about">Learn Retro is a free, fan-made resource for learning and playing retro Yu-Gi-Oh! formats like Goat and Edison.</p>
@@ -66,10 +68,10 @@ const chev = '<span class="lrchev" aria-hidden="true"></span>';
 export function hubHeader() {
   const roadmap = '<a href="/roadmap/" class="lrm-roadmap"><span class="lrm-ic"><svg class="lri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></span><span><b>Roadmap</b><small>Vote on what\'s next</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a>';
   const community = SOCIALS.map(s => `<a ${ext(s)}><span class="lrm-ic">${ICON[s.key]}</span><span><b>${s.name}</b><small>${s.handle}</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a>`).join('')
-    + discordItem(`<span class="lrm-ic">${ICON.dc}</span><span><b>Discord</b><small>Coming soon</small></span>`);
+    + discordItem(`<span class="lrm-ic">${ICON.dc}</span><span><b>Discord</b><small>${DISCORD.handle}</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span>`);
   const formats = '<a href="/goat/"><span><b>Goat</b><small>April 2005 · Original Yu-Gi-Oh!</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><a href="/edison/"><span><b>Edison</b><small>April 2010 · Synchro Origins</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a>';
   return `<header class="lrhead">
-<div class="lrh-bar"><div class="lrw lrh-barin"><span class="lrh-t">Follow</span>${SOCIALS.map(s => `<a ${ext(s)}>${ICON[s.key]}<span>${s.name}</span></a>`).join('')}${discordItem(`${ICON.dc}<span class="lrdc-name">Discord</span>${soon}`)}<span class="lrh-sp"></span><a class="lrh-new" href="/blog/" hidden>New on the blog: <b></b></a></div></div>
+<div class="lrh-bar"><div class="lrw lrh-barin"><span class="lrh-t">Follow</span>${SOCIALS.map(s => `<a ${ext(s)}>${ICON[s.key]}<span>${s.name}</span></a>`).join('')}${discordItem(`${ICON.dc}<span>Discord</span>${dcSoon()}`)}<span class="lrh-sp"></span><a class="lrh-new" href="/blog/" hidden>New on the blog: <b></b></a></div></div>
 <div class="lrstripes"></div>
 <div class="lrh-main"><div class="lrw lrh-mainin">${logo('/')}
 <nav class="lrh-keys" aria-label="Main">
@@ -79,6 +81,28 @@ export function hubHeader() {
   <div class="lrdd lrdd-phone"><button type="button" class="lrkey lrkey-icon" aria-expanded="false" aria-controls="lrm-phone" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="lrmenu lrmenu-phone" id="lrm-phone" hidden><div class="lrm-hd">Formats</div>${formats}<a href="/blog/"><span><b>Blog</b><small>News and guides</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a><div class="lrm-hd">Community</div>${roadmap}<div class="lrm-hd">Follow Learn Retro</div>${community}</div></div>
 </nav></div></div>
 </header>`;
+}
+
+// ---- Buy (Zack, 2026-12-02: "a drop down at the top", footer "learn, play, buy, follow", the Buy page first) ----
+// Preview only until the TCGplayer affiliate is approved: build/assemble.mjs --preview inserts these with addBuy(); the
+// live pages never carry them. To go live, call addBuy() on the live pages too (or fold these into footer()/hubHeader()).
+export const BUY = [
+  ['/buy/', 'Buy decks and cards', 'Goat and Edison, at TCGplayer prices'],
+  ['/edison/buy/', 'Build &amp; buy an Edison deck', 'Any 2010 deck, in one click'],
+  ['/goat/buy/', 'Build &amp; buy a Goat deck', 'Any 2005 deck, in one click'],
+  ['/buy/cards/', 'Card marketplace', 'Single cards and staples'],
+];
+const BUYFOOT = ['Decks and cards', 'Edison decks', 'Goat decks', 'Card marketplace'];
+const buyLinks = () => BUY.map(([h, t, sub]) => `<a href="${h}"><span><b>${t}</b><small>${sub}</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a>`).join('');
+export function addBuy(html) {
+  let s = html;
+  const col = `<nav class="lrf-col lrf-buy" aria-label="Buy"><h2>Buy</h2>${BUY.map(([h], i) => `<a href="${h}">${BUYFOOT[i]}</a>`).join('')}</nav>`;
+  if (!s.includes('lrf-buy')) s = s.replace('<nav class="lrf-col lrf-follow"', () => col + '<nav class="lrf-col lrf-follow"');
+  if (!s.includes('lrm-buy')) {
+    s = s.replace('<a class="lrkey lrkey-pri" href="https://play.learnretro.com/">Play</a>', m => `<div class="lrdd"><button type="button" class="lrkey" aria-expanded="false" aria-controls="lrm-buy">Buy${chev}</button><div class="lrmenu" id="lrm-buy" hidden><div class="lrm-hd">Buy</div>${buyLinks()}</div></div>\n  ` + m);
+    s = s.replace(/(<div class="lrmenu lrmenu-phone" id="lrm-phone" hidden>[\s\S]*?)<div class="lrm-hd">Community<\/div>/, (m, a) => a + `<div class="lrm-hd">Buy</div>${buyLinks()}<div class="lrm-hd">Community</div>`);
+  }
+  return s;
 }
 
 // ---- write them into the pages ----
