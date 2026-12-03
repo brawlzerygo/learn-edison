@@ -1148,7 +1148,7 @@ function pageMeta(h){
 const DKKEY=k=>/^(decks$|deck-|tdeck-|sdeck-)/.test(k||'');let LASTKEY='';
 function route(){
   closeModal();app.classList.remove('dkwide');
-  const h=curKey(),stay=DKKEY(h)&&DKKEY(LASTKEY),keepY=scrollY;LASTKEY=h;
+  const h=curKey(),stay=DKKEY(h)&&DKKEY(LASTKEY),keepY=scrollY,fromHome=LASTKEY==='decks';LASTKEY=h;
   const oldSide=stay?app.querySelector('.wk-side'):null,oldTop=oldSide?oldSide.querySelector('.wk-nav').scrollTop:0;
   document.querySelectorAll('#nav > a').forEach(a=>a.classList.toggle('on',h===a.dataset.v));
   document.querySelectorAll('.ndrop-btn').forEach(b=>b.classList.toggle('on',b.dataset.group.split(' ').some(t=>h.startsWith(t))));
@@ -1184,7 +1184,7 @@ function route(){
     const hm=oldSide.querySelector('.wk-home');if(hm)hm.classList.toggle('on',h==='decks');
     wkWire()}
   linkify(document);pageMeta(h);
-  window.scrollTo(0,stay?keepY:0);
+  window.scrollTo(0,stay&&!fromHome&&h!=='decks'?keepY:0);
 }
 /* Tables read in one line per row: a column whose cells are all short (a label, a size, a level) never wraps,
  so only the longer explaining column (usually "Description") breaks onto a second line. */
@@ -1832,7 +1832,9 @@ const dkActs=()=>`<button class="btn small primary" id="dopen">Open in Deck Buil
 function dkWire(o){document.getElementById('dopen').onclick=()=>{loadIntoBuilder(o);go('builder')};document.getElementById('dhand').onclick=()=>testHand(o.main);
   document.getElementById('dydk').onclick=()=>downloadText(o.name+'.ydk',toYDK(o));if(DECK_BUY)document.getElementById('dbuy').onclick=()=>{buyLoad([...o.main,...o.extra],o.name);go('buy')}}
 // the list on the left of every Edison Decks page: tournament tiers in order, then the Starter decks
-function edGroups(){const T=t=>TDECKS.filter(d=>d.tier===t).sort((a,b)=>(b.share||0)-(a.share||0)).map(d=>({name:d.name,key:'tdeck-'+encodeURIComponent(d.name),poster:d.poster}));
+// within a tier: flagged first, then by average placement, flagged last at the bottom (Zack, 2026-12-03)
+const byPlace=(a,b)=>(a.rk||0)-(b.rk||0)||(a.avg??99)-(b.avg??99)||(b.share||0)-(a.share||0);
+function edGroups(){const T=t=>TDECKS.filter(d=>d.tier===t).sort(byPlace).map(d=>({name:d.name,key:'tdeck-'+encodeURIComponent(d.name),poster:d.poster}));
   return [['Top 5',T('Top 5')],['Competitive',T('Competitive')],['Rogue',T('Rogue')],['Casual',T('Casual')],['Starter',SDECKS.map(d=>({name:d.name,key:sdKey(d),poster:d.poster}))]]}
 function renderDeck(name){
   const d=DECKS.find(x=>x.name===name);if(!d){renderDecks();return}
@@ -1885,7 +1887,7 @@ const TDAYS=(TOUR&&TOUR.days)||30,TWIN=`the last ${TDAYS} days`;
 // Starter decks: 40 beginner-friendly lists, one per family (data/starters.js); falls back to the 55 lists if missing
 const SDECKS=window.EDISON_STARTERS||DECKS.map(d=>({name:d.name,line:'',poster:(coverCard(d)||{}).id,casual:d.tier==='Casual',main:d.main,extra:d.extra,side:d.side}));
 const sdKey=d=>(window.EDISON_STARTERS?'sdeck-':'deck-')+encodeURIComponent(d.name);
-const DTABS=[['All','Every deck: tournament decks first, by how many players use them, then our Starter lists.'],['Top 5',`The five most played decks in ${TWIN}.`],['Competitive','Strong decks with tournament wins, played less often than the Top 5.'],['Rogue',`Less played decks that still made top finishes in ${TWIN}.`],['Casual','Fun, off-meta decks from tournaments and our Starter lists, for casual games.'],['Starter',`${SDECKS.length} Starter decks: a simple 40-card version of each Edison strategy, for trying something new.`]];
+const DTABS=[['All','Every deck by tier, each tier in order of how its decks placed at tournaments, then our Starter lists.'],['Top 5',`The five most played decks in ${TWIN}.`],['Competitive','Strong decks with tournament wins, played less often than the Top 5.'],['Rogue',`Less played decks that still made top finishes in ${TWIN}.`],['Casual','Fun, off-meta decks from tournaments and our Starter lists, for casual games.'],['Starter',`${SDECKS.length} Starter decks: a simple 40-card version of each Edison strategy, for trying something new.`]];
 let DECKTAB=store.get('decktab2','All');if(!DTABS.some(t=>t[0]===DECKTAB))DECKTAB='All';
 const tdKey=d=>'tdeck-'+encodeURIComponent(d.name);
 const ordn=n=>n+((n%100>=11&&n%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
@@ -1953,7 +1955,7 @@ function renderDecks(){
     <div class="tdtabs" role="tablist" aria-label="Deck tiers">${tabs.map(([t])=>`<button type="button" role="tab" class="tdtab${t===DECKTAB?' on':''}" aria-selected="${t===DECKTAB}" data-tab="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <div class="tdfilt"><input type="search" id="dkq" placeholder="Find a deck or a card in it" aria-label="Find a deck or a card in it" value="${esc(DECKQ)}">
       <label class="tdsw"><input type="checkbox" id="dkfav" ${DECKFAVONLY?'checked':''}><span></span>Favorites only</label>
-      <label class="tdsort">Sort <select id="dksort" aria-label="Sort decks"><option value="meta"${DECKSORT==='meta'?' selected':''}>Most played</option><option value="az"${DECKSORT==='az'?' selected':''}>A to Z</option></select></label></div>
+      <label class="tdsort">Sort <select id="dksort" aria-label="Sort decks"><option value="meta"${DECKSORT==='meta'?' selected':''}>Best placing</option><option value="az"${DECKSORT==='az'?' selected':''}>A to Z</option></select></label></div>
     <p class="tdnote" id="dknote">${esc(note)}</p><div class="tdrows" id="dkrows"></div></div>`)+'<p class="srcnote">Tournament deck lists sourced from <a href="https://topdeck.gg" data-out target="_blank" rel="noopener">TopDeck.gg</a>; Starter decks based on edisonformat.net. Card text and images are © Konami.</p>';
   wkWire();
   app.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{DECKTAB=b.dataset.start;store.set('decktab2',DECKTAB);renderDecks();app.querySelector('.tdtabs')?.scrollIntoView({block:'start',behavior:'smooth'})});
@@ -1965,7 +1967,7 @@ function renderDecks(){
     const keep=(k,name,lists)=>(!DECKFAVONLY||favs.includes(k))&&has(name,lists);
     const fav=k=>favs.includes(k)?0:1,az=(a,b)=>a.name.localeCompare(b.name);
     const T=(DECKTAB==='All'?TDECKS:tour||DECKTAB==='Casual'?TDECKS.filter(d=>d.tier===DECKTAB):[]).filter(d=>keep(d.name,d.name,d.versions))
-      .sort((a,b)=>fav(a.name)-fav(b.name)||(DECKSORT==='az'?az(a,b):TORD(a)-TORD(b)||(b.share||0)-(a.share||0)));
+      .sort((a,b)=>fav(a.name)-fav(b.name)||(DECKSORT==='az'?az(a,b):TORD(a)-TORD(b)||byPlace(a,b)));
     const S=(DECKTAB==='All'||DECKTAB==='Starter'?SDECKS:DECKTAB==='Casual'?SDECKS.filter(d=>d.casual):[]).filter(d=>keep('s:'+d.name,d.name,[d]))
       .sort((a,b)=>fav('s:'+a.name)-fav('s:'+b.name)||(DECKSORT==='az'?az(a,b):0));
     const n=T.length+S.length,el=document.getElementById('dkrows');

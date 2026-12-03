@@ -16,7 +16,12 @@ const CARDS = Object.values(globalThis.window).find(v => Array.isArray(v) && v[0
 const BYNAME = new Map(CARDS.map(r => [r.n, r.id]));
 const poster = d => { if (d.poster) return d.poster; const id = BYNAME.get(POSTER[d.name]); if (!id) throw new Error('no poster for ' + d.name); if (!d.versions.some(v => [...v.main, ...v.extra, ...v.side].includes(id))) console.warn('poster not in any version: ' + d.name); return id; };
 const pick = v => ({ label: v.label, player: v.player, event: v.event, date: v.date, players: v.players, standing: v.standing, record: v.record, main: v.main, extra: v.extra, side: v.side });
-const decks = cur.decks.map(d => ({ name: d.name, tier: d.tier, poster: poster(d), share: d.share, decks: d.decksInMeta, win: d.winRate, cut: d.topCut, versions: d.versions.map(pick) }));
+// Order within a tier (Zack, 2026-12-03): by average placement across the deck's listed finishes, with the curated
+// file's `first` decks on top (Twilightsworn) and Diva Hero at the bottom of Competitive ("put Diva Hero at the bottom")
+const LAST = new Set(['Diva Hero']);
+const avgPlace = d => Math.round(10 * d.versions.reduce((s, v) => s + (v.standing || 99), 0) / d.versions.length) / 10;
+const rank = d => d.first ? -1 : LAST.has(d.name) ? 1 : 0;
+const decks = cur.decks.map(d => ({ name: d.name, tier: d.tier, poster: poster(d), avg: avgPlace(d), rk: rank(d), share: d.share, decks: d.decksInMeta, win: d.winRate, cut: d.topCut, versions: d.versions.map(pick) }));
 // card usage over every top list: share of lists that run the card (Main, Extra or Side) and average copies
 const lists = Object.values(raw.archetypes).flatMap(a => a.lists);
 const use = new Map();
