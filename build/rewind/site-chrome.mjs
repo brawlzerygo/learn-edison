@@ -59,7 +59,7 @@ export function footer(site) {
 <div class="lrf-base"><div class="lrw">
   <p class="lrf-about">Learn Retro is a free, fan-made resource for learning and playing retro Yu-Gi-Oh! formats like Goat and Edison.</p>
   ${LEGAL}
-  <p class="lrf-links"><a href="/privacy/">Privacy</a><a class="lr-cookie-link" href="/privacy/#cookie-settings">Cookie settings</a></p>
+  <p class="lrf-links"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a class="lr-cookie-link" href="/privacy/#cookie-settings">Cookie settings</a></p>
 </div></div>
 </footer>`;
 }
