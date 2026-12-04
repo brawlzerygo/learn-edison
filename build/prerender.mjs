@@ -33,7 +33,7 @@ function page(p) {
 // Chrome DevTools protocol over the WebSocket Node has built in.
 async function browser() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prerender-'));
-  const proc = spawn(BIN, ['--headless', '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${dir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const proc = spawn(BIN, ['--headless', '--remote-debugging-port=0', '--mute-audio', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${dir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = await new Promise((res, rej) => { let buf = ''; proc.stderr.on('data', d => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) res(m[1]); }); proc.on('exit', c => rej(new Error('Chrome exited ' + c))); setTimeout(() => rej(new Error('Chrome did not start')), 20000); });
   const ws = new WebSocket(wsUrl); await new Promise(r => ws.addEventListener('open', r));
   let id = 0; const wait = new Map();
