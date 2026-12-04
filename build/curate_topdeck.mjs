@@ -35,7 +35,7 @@ const POSTER = { 'Blackwing': 'Blackwing - Gale the Whirlwind', 'Vayu Turbo': 'B
   'Kitchen Sink Dragons': 'Red-Eyes Wyvern', 'Quickdraw Turbo': 'Cyber Valley', 'Chain Burn': 'Des Koala', 'Wu Wings': 'Blackwing - Sirocco the Dawn',
   'Counter Trap Dragon': "Van'Dalgyon the Dark Dragon Lord", 'Dragon Turbo': 'Blue-Eyes White Dragon', 'Crystal Casino': 'Crystal Beast Sapphire Pegasus',
   'Psychic': 'Krebons', 'Volcanic Alien': 'Alien Ammonite', 'Anti-Meta': 'Thunder King Rai-Oh', 'Flamvell Stardust': 'Stardust Dragon Assault Mode',
-  'Gemini': 'Dark Valkyria', 'Spaceships': 'Blue Thunder T-45', 'DEI Dragons': "Koa'ki Meiru Drago", 'Exodia': 'Exodia the Forbidden One' };
+  'Gemini': 'Dark Valkyria', 'Spaceships': 'Blue Thunder T-45', 'DEI/HRC Dragons': "Koa'ki Meiru Drago", 'Exodia': 'Exodia the Forbidden One' };
 const IDOF = new Map(globalThis.EDISON_CARDS.map(c => [c.n, c.id]));
 const AUTO = [];   // decks with no POSTER line yet: their most-run signature monster stands in, listed at the end so a person picks
 const posterId = (arch, keep) => { const n = POSTER[arch], id = n && IDOF.get(n); if (id) return id; if (n) throw new Error(`poster card not found for ${arch}: ${n}`);
@@ -47,12 +47,15 @@ const posterId = (arch, keep) => { const n = POSTER[arch], id = n && IDOF.get(n)
 // Not on TopDeck under any name, so not listed: Nitro Vayu (#10, no list runs a Nitro card) and Dream Frogs (#13).
 const TIER = { 'Vayu Turbo': 'Top 5', 'Blackwing': 'Top 5', 'Frog OTK': 'Top 5', 'Gladiator Beasts': 'Top 5', 'Hero Frog': 'Top 5',
   'Twilightsworn': 'Competitive', 'Jinzo OTK': 'Competitive', 'Dragon Turbo': 'Competitive', 'Hybrid Blackwings': 'Competitive',
-  'Lightsworn': 'Rogue', 'GigaVise': 'Rogue', 'Zombie Turbo': 'Rogue', 'Frog Monarch': 'Rogue' };
+  // Daniel's follow-up calls, queued by Zack 2026-12-04: Lightsworn, Zombie Turbo, Frog Monarch, GigaVise and Wu Wings up to Competitive;
+  // Gemini, DEI/HRC Dragons and Anti-Meta up from Casual to Rogue (Diva Hero, Ancient Gear Machina and Machina stay Rogue)
+  'Lightsworn': 'Competitive', 'GigaVise': 'Competitive', 'Zombie Turbo': 'Competitive', 'Frog Monarch': 'Competitive', 'Wu Wings': 'Competitive',
+  'Gemini': 'Rogue', 'DEI/HRC Dragons': 'Rogue', 'Anti-Meta': 'Rogue' };
 // that list's order, kept within each tier (it leads the tier; the rest follow by meta share)
 const RANK = ['Vayu Turbo', 'Blackwing', 'Frog OTK', 'Gladiator Beasts', 'Hero Frog', 'Twilightsworn', 'Jinzo OTK', 'Dragon Turbo', 'Hybrid Blackwings',
-  'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch'];
+  'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch', 'Wu Wings'];
 const MAXV = 5;   // Zack, 2026-12-03: "let's for right now cap the deck versions at 5"
-const PICKED = new Set(['Frog OTK', 'Dragon Turbo', 'Hybrid Blackwings', 'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch']);
+const PICKED = new Set(['Frog OTK', 'Dragon Turbo', 'Hybrid Blackwings', 'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch', 'Wu Wings', 'Gemini', 'DEI/HRC Dragons', 'Anti-Meta']);
 const FIRST = Object.fromEntries(RANK.map((n, i) => [n, 100 - i]));   // the game and site sort a higher `first` higher within a tier   // tiers Zack set himself: their lists use the open rule (won games), not the placing bar
 const count = L => { const m = new Map(); for (const x of L) m.set(x, (m.get(x) || 0) + 1); return m; };
 const overlap = (a, b) => { const A = count(a), B = count(b); let s = 0; for (const [k, v] of A) s += Math.min(v, B.get(k) || 0); return s / Math.max(a.length, b.length); };
@@ -69,13 +72,13 @@ const SIG = { 'Blackwing': /^Blackwing - /, 'Vayu Turbo': /Vayu the Emblem of Ho
   'GK': /^Gravekeeper's /, 'Quickdraw Machina': /^Quickdraw Synchron$/, 'Six Samurai': /Six Samurai|Shien|Shi En/, 'Machina Hero': /^Machina |HERO/, 'X-Saber': /Saber/, 'Machina': /^Machina /, 'Jinzo OTK': /Jinzo/,
   'Ojama': /Ojama/, 'Chaosworn': /Lightsworn|Chaos/, 'Chaos Fairies': /Chaos|Honest|Kristya|Fairy/, 'Wu Wings': /Blackwing/, 'Kitchen Sink Dragons': /Dragon/,
   'Counter Trap Dragon': /Dragon/, 'Quickdraw Turbo': /^Quickdraw Synchron$/, 'Crystal Casino': /Crystal Beast/, 'Quickdraw Plasma': /Quickdraw|Plasma/,
-  'Flamvell Stardust': /Flamvell|Stardust/, 'Spaceships': /Spaceship|Space Fighter/, 'DEI Dragons': /Dragon/, 'Zombie Monarch': /Zombie|Mezuki|Monarch/,
+  'Flamvell Stardust': /Flamvell|Stardust/, 'Spaceships': /Spaceship|Space Fighter/, 'DEI/HRC Dragons': /Dragon/, 'Zombie Monarch': /Zombie|Mezuki|Monarch/,
   'Volcanic Alien': /Volcanic|Alien/, 'Exodia': /Exodia|Forbidden One/, 'Valhalla Fairy': /Valhalla|Fairy|Shine Palace|Hecatrice|Splendid Venus|Athena/ };
 const isArch = (arch, l) => { const re = SIG[arch]; return !re || l.main.some(id => re.test(NAME.get(id) || '')); };
 // TopDeck's names that don't match the deck (edison-engine read the lists, 2026-12-03): its "Quickdraw Vayu" runs no Quickdraw Synchron
 // and no Blackwing engine; it is Vayu Turbo, the name our site's deck guides use
 const RENAME = { 'Quickdraw Vayu': 'Vayu Turbo', 'Six samurai': 'Six Samurai', 'Wuwings': 'Wu Wings', 'Counter Trap dragon': 'Counter Trap Dragon',
-  'QuickDraw Plasma': 'Quickdraw Plasma', 'Anti-meta': 'Anti-Meta' };
+  'QuickDraw Plasma': 'Quickdraw Plasma', 'Anti-meta': 'Anti-Meta', 'DEI Dragons': 'DEI/HRC Dragons' };
 // the same deck filed under two names on TopDeck: joined (their lists and counts added together) before anything else
 const MERGE = { 'Poly Frogs': 'Frog OTK', 'Zombie Tele-DAD': 'Zombie Turbo', 'Zombies': 'Zombie Turbo', 'Instant Zombie': 'Zombie Turbo', 'Zombie Monarch': 'Zombie Turbo', 'Twilight': 'Twilightsworn', 'twilight': 'Twilightsworn', 'Vayu': 'Quickdraw Vayu', 'Forgs': 'Frog OTK', 'Fraiser Frogs': 'Frog OTK',
   'Machina Jinzo': 'Jinzo OTK', 'Jizzno': 'Jinzo OTK', 'Jinzo Otk Italia': 'Jinzo OTK', 'Gigaplant': 'GigaVise', 'Aliens': 'Volcanic Alien', 'Dark Valhalla': 'Valhalla Fairy',

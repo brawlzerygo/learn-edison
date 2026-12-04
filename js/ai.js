@@ -628,6 +628,9 @@ function candidates(g, pr) {
     if (g.tp === pr.p && g.phase === 'main1' && opts.some(o => /^a:/.test(o.key) && drawSpell(g, o.u))) opts = opts.filter(o => o.kind !== 'ns' && o.kind !== 'set');
     const faceU = new Set(opts.filter(o => o.kind === 'ns').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'set' && faceU.has(o.u) && faceUpOnly(g, o.u)));
+    // no Attack Position summon into a bigger monster (a tester's report, 2026-12-04): a Normal Summon face-up that their face-up monster
+    // outclasses, with nothing to gain this turn, becomes a Set. Guard AI28.
+    opts = opts.filter(o => !(o.kind === 'ns' && opts.some(x => x.kind === 'set' && x.u === o.u) && outclassed(g, pr.p, o.u)));
   }
   if (pr.type === 'idle' && g.tp === pr.p) {
     /* a Spell that isn't a Quick-Play is Set only to save it from the hand-size discard (more than 6 cards), and never when it can be
@@ -669,6 +672,18 @@ function weakFlip(g, u) {
 // plain draw Spells only: they just draw (a discard or banish cost at most), so seeing the cards first is always free
 const DRAW_FIRST = new Set(['Pot of Greed', 'Graceful Charity', 'Upstart Goblin', 'Allure of Darkness', 'Destiny Draw', 'Cards of Consonance', 'Trade-In', 'Pot of Avarice']);
 function drawSpell(g, u) { const c = findCard(g, u), d = c && E().data(c); return !!d && d.k === 'spell' && c.zone === 'hand' && DRAW_FIRST.has(d.n); }
+/* a monster I'd Normal Summon face-up that their face-up monsters outclass (one has more ATK) and that gets nothing from being face-up
+ this turn: no attack it wins (Main Phase 2 has none), no summon effect, no Tuner (Synchro material), no face-up-only effect, not a
+ floater that wants to be destroyed. Defense or a Set protects it instead (a tester's report, 2026-12-04). */
+function outclassed(g, me, u) {
+  const c = findCard(g, u), d = c && E().data(c); if (!d) return false;
+  const opp = g.p[1 - me].m.filter(Boolean), up = opp.filter(x => x.pos !== 'set'), A = parseInt(d.atk, 10) || 0;
+  if (!up.some(x => (E().atk(g, x) || 0) > A)) return false;
+  const t = d.ps && !/^No /.test(d.ps) ? d.ps : d.tx || '', R = rolesOf(d.n);
+  if (/(?:when|if) this card is (?:Normal |Tribute )?Summoned/i.test(t) || /Tuner/.test(d.ab || '') || R.has('floater') || faceUpOnly(g, u) || strongFace(g, u)) return false;
+  if (g.phase === 'main1' && opp.some(x => x.pos === 'set' || (x.pos === 'def' ? (parseInt((E().data(x) || {}).def, 10) || 0) < A : (E().atk(g, x) || 0) < A))) return false;
+  return true;
+}
 function faceUpOnly(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const R = rolesOf(d.n);
   return !R.has('wall') && (R.has('floodgate') || (R.has('negation') && (R.has('boss') || R.has('beatstick')))); }
 function strongFace(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const s = learnedSet(d.n); return s >= 0 && s <= LEARN_FACEUP; }
