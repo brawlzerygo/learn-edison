@@ -26,7 +26,9 @@ node build/build_market.mjs || { echo "Stopped: the marketplace build failed. No
 DATE=$(sed -n 's/.*date:"\([0-9-]*\)".*/\1/p' data/prices.js | head -1)
 # Until Build & buy is live, the new prices go to the preview right away: Build & buy on Edison and Goat, /buy/ and
 # /buy/cards/ (their "From $X" totals and "prices from <date>" lines come from these files).
-if [ ! -f hub/edison/data/prices.js ]; then
+# Build & buy counts as live only when its price file is committed in the hub repo (not just present on disk: the live
+# site build leaves an untracked copy there, which wrongly sent prices live on 2026-12-04).
+if [ -z "$(git -C hub ls-files edison/data/prices.js)" ] || [ -z "$(git -C hub log -1 --format=%h -- edison/buy 2>/dev/null)" ]; then
   sh build/publish.sh --site site-preview "Prices of $DATE (daily refresh)" || { echo "Stopped: the preview publish failed."; exit 1; }
   echo "Prices of $DATE are on the preview. Build & buy isn't live yet."; exit 0
 fi
