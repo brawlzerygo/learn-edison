@@ -62,9 +62,24 @@ function announcement(n) {
   return { kind: 'announcement', v: n.v, parts: chunks(head, lines), files: n.items.map(shotFile).filter(Boolean), ping: true };
 }
 
-function hotfix(n, items) {
-  const head = `**${verLabel(n.v)} update**\nNew in the game at <https://play.learnretro.com>:`;
-  return { kind: 'hotfix', v: n.v, parts: chunks(head, items.map(it => `- ${text(it)}`)), files: items.map(shotFile).filter(Boolean), ping: false };
+// a hotfix post carries the new What's new lines and the new Bug fixes lines (Zack, 2026-12-04: the v675 hotfix had only Bug fixes
+// lines and never reached Discord)
+const fixText = f => `${f.cards.join(', ')}: ${f.bug} ${f.fix}`;
+// Zack, 2026-12-04: "add the version in the noti... same category things can be grouped together so theyre not too long".
+// The header names the build (v677); fixes that share a group (bugfixes.js `group`, e.g. 'Phone layouts') become one line,
+// each fix shown short (`dc` if set, else its cards and the fix line).
+const BUILD = (fs.readFileSync(path.join(SITE, 'index.html'), 'utf8').match(/\?v=(\d+)/) || [])[1];
+const fixLines = fixes => {
+  const out = [], groups = new Map();
+  for (const f of fixes) if (f.group) { if (!groups.has(f.group)) { groups.set(f.group, []); out.push(f.group); } groups.get(f.group).push(f); } else out.push(f);
+  return out.map(x => typeof x === 'string' ? `- ${x}: ${groups.get(x).map(f => f.dc || `${f.cards.join(', ')}, ${f.fix.replace(/\.$/, '').toLowerCase()}`).join('; ')}.` : `- ${x.cards.join(', ')}: ${x.dc || x.bug + ' ' + x.fix}`);
+};
+function hotfix(n, items, fixes = []) {
+  const head = `**${verLabel(n.v)} hotfix${BUILD ? ` (v${BUILD})` : ''}**\nNow live at <https://play.learnretro.com>`;
+  const lines = [];
+  if (items.length) lines.push('', '**New**', ...items.map(it => `- ${text(it)}`));
+  if (fixes.length) lines.push('', '**Bug fixes**', ...fixLines(fixes));
+  return { kind: 'hotfix', v: n.v, parts: chunks(head, lines), files: items.map(shotFile).filter(Boolean), ping: false };
 }
 
 async function send(url, content, files, ping) {
@@ -85,11 +100,15 @@ async function send(url, content, files, ping) {
 }
 
 const { NOTES } = await import(pathToFileURL(path.join(SITE, 'js/notes.js')).href);
+const { BUGFIXES } = await import(pathToFileURL(path.join(SITE, 'js/bugfixes.js')).href);
+const fixesOf = v => (BUGFIXES.find(b => b.v === v) || { items: [] }).items;
 const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { versions: {} };
 const posted = state.versions;
+state.fixes = state.fixes || {};
+const postedFixes = state.fixes;   // a version's Bug fixes lines already posted (or live when it was announced)
 
 if (SEED) {
-  for (const n of NOTES) posted[n.v] = n.items.map(text);
+  for (const n of NOTES) { posted[n.v] = n.items.map(text); postedFixes[n.v] = fixesOf(n.v).map(fixText); }
   fs.mkdirSync(path.dirname(STATE), { recursive: true });
   fs.writeFileSync(STATE, JSON.stringify(state, null, 2) + '\n');
   console.log(`Marked ${NOTES.length} versions as posted (newest ${verLabel(NOTES[0].v)}). Nothing was sent.`);
@@ -105,7 +124,8 @@ for (const n of [...NOTES].reverse()) {
   else {
     const seen = new Set(posted[n.v]);
     const fresh = n.items.filter(it => !seen.has(text(it)));
-    if (fresh.length) posts.push(hotfix(n, fresh));
+    const seenF = new Set(postedFixes[n.v] || []), freshF = fixesOf(n.v).filter(f => !seenF.has(fixText(f)));
+    if (fresh.length || freshF.length) posts.push(hotfix(n, fresh, freshF));
   }
 }
 
@@ -130,7 +150,7 @@ for (const p of posts) {
   console.log(`posted; pinged roles: ${JSON.stringify(first?.mention_roles || [])}`);
   if (!E.DISCORD_TEST_WEBHOOK) {
     const n = NOTES.find(x => x.v === p.v);
-    posted[p.v] = n.items.map(text);
+    posted[p.v] = n.items.map(text); postedFixes[p.v] = fixesOf(p.v).map(fixText);
     fs.mkdirSync(path.dirname(STATE), { recursive: true });
     fs.writeFileSync(STATE, JSON.stringify(state, null, 2) + '\n');
   }
