@@ -32,6 +32,7 @@ function env() {
   return { ...out, ...process.env };
 }
 
+const BUILD = (fs.readFileSync(path.join(SITE, 'index.html'), 'utf8').match(/\?v=(\d+)/) || [])[1];
 const verLabel = v => 'v' + (v / 100).toFixed(2);
 const text = it => typeof it === 'string' ? it : it.t;
 function shotFile(it) {
@@ -55,7 +56,7 @@ function chunks(head, lines) {
 }
 
 function announcement(n) {
-  const head = `<@&${ROLE}> **Learn Retro ${verLabel(n.v)} is live!**\nPlay free at <https://play.learnretro.com>`;
+  const head = `<@&${ROLE}> **Learn Retro ${verLabel(n.v)}${BUILD ? ` v${BUILD}` : ''} is live!**\nPlay free at <https://play.learnretro.com>`;
   const lines = [];
   if (n.pop?.length) lines.push('', '**Highlights**', ...n.pop.map(p => `- ${p}`));
   lines.push('', '**Everything new**', ...n.items.map(it => `- ${text(it)}`));
@@ -68,14 +69,13 @@ const fixText = f => `${f.cards.join(', ')}: ${f.bug} ${f.fix}`;
 // Zack, 2026-12-04: "add the version in the noti... same category things can be grouped together so theyre not too long".
 // The header names the build (v677); fixes that share a group (bugfixes.js `group`, e.g. 'Phone layouts') become one line,
 // each fix shown short (`dc` if set, else its cards and the fix line).
-const BUILD = (fs.readFileSync(path.join(SITE, 'index.html'), 'utf8').match(/\?v=(\d+)/) || [])[1];
 const fixLines = fixes => {
   const out = [], groups = new Map();
   for (const f of fixes) if (f.group) { if (!groups.has(f.group)) { groups.set(f.group, []); out.push(f.group); } groups.get(f.group).push(f); } else out.push(f);
   return out.map(x => typeof x === 'string' ? `- ${x}: ${groups.get(x).map(f => f.dc || `${f.cards.join(', ')}, ${f.fix.replace(/\.$/, '').toLowerCase()}`).join('; ')}.` : `- ${x.cards.join(', ')}: ${x.dc || x.bug + ' ' + x.fix}`);
 };
 function hotfix(n, items, fixes = []) {
-  const head = `**${verLabel(n.v)} hotfix${BUILD ? ` (v${BUILD})` : ''}**\nNow live at <https://play.learnretro.com>`;
+  const head = `**${verLabel(n.v)} update${BUILD ? ` v${BUILD}` : ''}**\nNow live at <https://play.learnretro.com>`;
   const lines = [];
   if (items.length) lines.push('', '**New**', ...items.map(it => `- ${text(it)}`));
   if (fixes.length) lines.push('', '**Bug fixes**', ...fixLines(fixes));
