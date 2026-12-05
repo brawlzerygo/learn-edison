@@ -58,7 +58,8 @@ if [ "$1" = "--site" ]; then
       cd redirect; REPO=learnedison-redirect; DESC="learnedison.com now redirects to learnretro.com/edison/" ;;
     play-preview) [ -n "$PUSHONLY" ] || node play/tools/build_site.mjs --preview || { echo "The game build failed. Not publishing."; exit 1; }
       cd play-preview; REPO=learn-retro-play-preview; DESC="Preview of play.learnretro.com, the Learn Retro duel simulator (not indexed)" ;;
-    play) [ -n "$PUSHONLY" ] || node play/tools/build_site.mjs --live || { echo "The game build failed. Not publishing."; exit 1; }
+    play) node play/tools/check_shots.mjs ${PUSHONLY:+play-site} || exit 1   # every What's new line has its annotated picture or a reason (game-design, Dec 5)
+      [ -n "$PUSHONLY" ] || node play/tools/build_site.mjs --live || { echo "The game build failed. Not publishing."; exit 1; }
       cd play-site; REPO=learn-retro-play; DESC="Learn Retro Play: duel the computer in Edison and Goat format Yu-Gi-Oh!" ;;
     play-public) # The game's public source (AGPL-3.0, required once the YGOPro engine is live; Zack, 2026-11-30: "yes prep the repo").
       # play/tools/export_public.mjs copies play/ minus mock-ups and checks it for player names and keys; the repo is created PUBLIC.

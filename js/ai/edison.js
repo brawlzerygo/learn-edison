@@ -11,6 +11,24 @@
   'Plaguespreader Zombie': 1100, 'Card Trooper': 1000, 'Spirit Reaper': 1000, 'Dupe Frog': 900, 'Treeborn Frog': 900, 'Blackwing - Kalut the Moon Shadow': 1000,
   'Caius the Shadow Monarch': 1800, 'Stardust Dragon': 2800, 'Brionac, Dragon of the Ice Barrier': 2600,
 },
+  /* Edison Tournament rebuild (edison-engine 2026-12-05, from 1,925 live Tournament duels vs players rated 1250+). valuePlus, gyValue,
+   gyFuel and setBonus count only for a level with cardPlus (on by default with strong: Edison Tournament), so the locked live levels
+   keep their values. Read by cardValue, evalCore and gyWorth in js/ai.js.
+   valuePlus: Reckless Greed draws 2 now and costs the next 2 draws, which the lookahead never sees, so a Set copy at the Trap-role
+   worth fired in 99% of its windows (strong players 4%: they hold it for the End Phase or a chain). Worth about the 2 cards it draws. */
+  valuePlus: { 'Reckless Greed': 1500 },
+  /* gyValue: a card with a Graveyard effect is worth this much sitting in the Graveyard (either side), so Dark Grepher's mill counts,
+   Necro Gardna isn't spent on any attack (players 38%, computer 84%) and Vayu isn't banished at the first chance (28% vs 87%). */
+  gyValue: { 'Plaguespreader Zombie': 500, 'Necro Gardna': 600, 'Blackwing - Vayu the Emblem of Honor': 400, 'Treeborn Frog': 500,
+    'Destiny HERO - Malicious': 400, 'Il Blud': 300 },
+  /* gyFuel: DARKs in my Graveyard pay for Dark Armed Dragon (exactly 3) while one is in my hand or Deck (per each, up to max; over
+   3 with it in hand costs over each), and feed its destroy effect once it is face-up on my field (ammo each). */
+  gyFuel: { attr: 'DARK', users: ['Dark Armed Dragon'], per: 250, ammo: 300, max: 3, over: 250 },
+  /* setBonus: extra worth of my own Set monster that strong players Set rather than summon face-up (Set rate players vs computer):
+   Dandylion 88% vs 10% (an attack on it makes 2 tokens), Giant Rat 67% vs 28%, Vayu 54% vs 12%, Sangan 53% vs 6%,
+   D.D. Warrior Lady 48% vs 8%, Plaguespreader Zombie 43% vs 5%. A face-up low-ATK monster is a free attack for them. */
+  setBonus: { 'Dandylion': 350, 'Giant Rat': 250, 'Blackwing - Vayu the Emblem of Honor': 250, 'Sangan': 150, 'D.D. Warrior Lady': 200,
+    'Plaguespreader Zombie': 150 },
   /* On the field a monster is worth its stats plus what its effect keeps doing there; cards like Battle Fader or Gorz
    are worth a lot in the hand and little once summoned. */
   fieldBonus: { 'Dark Armed Dragon': 1400, 'Stardust Dragon': 700, 'Brionac, Dragon of the Ice Barrier': 700, 'Dark End Dragon': 500, 'Blackwing - Gale the Whirlwind': 300,
