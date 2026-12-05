@@ -58,7 +58,7 @@ function chunks(head, lines) {
 function announcement(n) {
   const head = `<@&${ROLE}> **Learn Retro ${verLabel(n.v)}${BUILD ? ` v${BUILD}` : ''} is live!**\nPlay free at <https://play.learnretro.com>`;
   const lines = [];
-  if (n.pop?.length) lines.push('', '**Highlights**', ...n.pop.map(p => `- ${p}`));
+  if (n.pop?.length) lines.push('', '**Highlights**', ...n.pop.map(p => `- ${Array.isArray(p) ? `**${p[0]}** ${p[1]}` : p}`));
   lines.push('', '**Everything new**', ...n.items.map(it => `- ${text(it)}`));
   return { kind: 'announcement', v: n.v, parts: chunks(head, lines), files: n.items.map(shotFile).filter(Boolean), ping: true };
 }
