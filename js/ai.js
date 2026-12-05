@@ -655,11 +655,33 @@ function dmgStep(h, me, pr) {
   let best = 'pass', bv = tryKey('pass'); for (const o of os) { const v = tryKey(o.key); if (v > bv) { bv = v; best = o.key; } }
   E().act(h, [best]); return true;
 }
+/* Their cards I can see answer inside a line (oppVis, 2026-12-05, from the high-level duel videos' most common lessons): a line passed
+ every window of theirs, so a Necro Gardna in their Graveyard never stopped an attack and a face-up Stardust Dragon never negated a
+ destroy effect, and the computer counted lethal and committed into both. For a level with oppVis, a response window of theirs that
+ offers an activation of a card that is face-up on the field, in a Graveyard or banished (public cards, never their hand or Set cards)
+ tries passing and each of those on short copies and plays the one worst for me. Not nested (the copies pass), and not inside a
+ guessed-Trap line (TRAPPLAN answers those). */
+let OPPVIS = false, OPPNEST = false;
+function visOpt(h, o) {
+  const c = o.u && findCard(h, o.u); if (!c) return false;
+  if (E().onField(c)) return c.pos !== 'set';
+  return h.p.some(P => P.gy.includes(c) || P.ban.includes(c));
+}
+function oppVisible(h, me, pr) {
+  if (TRAPPLAN) return false;
+  const os = pr.opts.filter(o => /^a:/.test(o.key) && visOpt(h, o)); if (!os.length) return false;
+  OPPNEST = true;
+  const tryKey = k => { let c; try { c = E().clone(h); E().act(c, [k]); rollout(c, me, true); return evaluate(c, me); } catch (e) { return Infinity; } finally { drop(c); } };
+  let best = 'pass', bv;
+  try { bv = tryKey('pass'); for (const o of os) { const v = tryKey(o.key); if (v < bv) { bv = v; best = o.key; } } } finally { OPPNEST = false; }
+  E().act(h, [best]); return true;
+}
 function rollout(h, me, autoPass) { // play forward until the next free action or a real choice for `me`
   for (let n = 0; n < 60 && h.prompt; n++) {
     const pr = h.prompt;
     if (pr.type === 'idle') return;
     if (DMGSTEP && pr.type === 'respond' && pr.p === me && h.inDmg && dmgStep(h, me, pr)) continue;
+    if (OPPVIS && !OPPNEST && pr.type === 'respond' && pr.p !== me && oppVisible(h, me, pr)) continue;
     if (!autoPass && pr.p === me && pr.type === 'respond' && !(TRAPPLAN && TRAPPLAN.sprung)) return;
     E().act(h, TRAPPLAN && pr.type === 'respond' && pr.p !== me ? trapAnswer(h, pr, me) : defaultAnswer(h, pr));
   }
@@ -1024,7 +1046,7 @@ function cardLimit(name) {
   let b = 3; const id = trapId(name); if (id != null) { const d = E().data({ id }); if (d && d.b in LIMIT) b = LIMIT[d.b]; }
   return (LIMITS[k] = b);
 }
-function readGuess(g, me, TG) {
+function readGuess(g, me, TG, top) {
   const B = brainOf(E().format ? E().format() : 'edison'), seen = theirSeen(g, me), out = new Map();
   for (const [n, w] of (TG && TG.cards) || []) out.set(n, (out.get(n) || 0) + w);
   for (const d of B.deckTraps || []) if ((d.sig || []).some(n => seen.has(n))) for (const [n, w] of d.cards) out.set(n, (out.get(n) || 0) + w);
@@ -1034,13 +1056,13 @@ function readGuess(g, me, TG) {
   const share = before ? Math.min(1, after / before) : 1;
   // only the 5 likeliest Traps are played out (each guess is a line per checked play); the rest stay in q's share (2026-12-02: Goat's
   // 8-Trap list left no allowance for any check at all, so Jinzo first and Black Luster Soldier first tied, rubric G-SEQ-1)
-  cards.sort((a, b) => b[1] - a[1]); cards.length = Math.min(cards.length, 5);
+  cards.sort((a, b) => b[1] - a[1]); cards.length = Math.min(cards.length, top || 5); // guessTop: Edison's 6th guess is Starlight Road (2026-12-05)
   return cards.length ? { q: q * share, cards, share, gone } : { q: 0, cards: [], share: 0, gone };
 }
 /* Score every candidate the way level L sees it (no slips, no noise). Guesses at hidden cards: the first guess always;
  more guesses (samples) only for a line that drew or searched, the only lines where my Deck order changes the result. */
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; DMGSTEP = !!L.dmgStep; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const depth = pr.type === 'idle' ? L.depth : 0; const w2 = L.width2 || L.width;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
@@ -1048,7 +1070,7 @@ function scoreAll(g, me, L, cands) {
     if (DREW) for (let i = 1; i < L.samples; i++) { HIDE_SEED = (seed0 + i * 7919) >>> 0; v += sim(g, me, k, d, [], L.width, w2); n++; }
     HIDE_SEED = seed0; return v / n;
   };
-  const TG0 = brainOf(E().format ? E().format() : 'edison').trapGuess, BR = brainOf(E().format ? E().format() : 'edison'), RG = L.readSets && (BR.setGuess || TG0 || BR.deckTraps) ? readGuess(g, me, BR.setGuess || TG0) : null, TGm = RG ? (RG.cards.length ? RG : null) : TG0, TM = !!(L.trapSamples && TGm && g.p[1 - me].st.some(c => c && c.pos === 'set'));
+  const TG0 = brainOf(E().format ? E().format() : 'edison').trapGuess, BR = brainOf(E().format ? E().format() : 'edison'), RG = L.readSets && (BR.setGuess || TG0 || BR.deckTraps) ? readGuess(g, me, BR.setGuess || TG0, L.guessTop) : null, TGm = RG ? (RG.cards.length ? RG : null) : TG0, TM = !!(L.trapSamples && TGm && g.p[1 - me].st.some(c => c && c.pos === 'set'));
   // the board's Set-card worry (setRisk, Goat's terms) eases as their likely Traps run out: never below 40%, since other Traps exist (readSets)
   SETSHARE = RG ? 0.4 + 0.6 * RG.share : 1;
   /* Fixed thinking (2026-12-01): with `work` set, a decision plays at most `work` lines in its first pass and extra checks, and
