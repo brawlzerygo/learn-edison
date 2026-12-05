@@ -423,6 +423,17 @@ function evaluate(g, me) {
   if (moot) for (const c of [...g.p[0].m, ...g.p[1].m]) if (c && c.mods && c.mods.some(m => m.end)) { kept.push([c, c.mods]); c.mods = c.mods.filter(m => !m.end); }
   try { return evalCore(g, me); } finally { for (const [c, m] of kept) c.mods = m; }
 }
+/* A face-up card of theirs that builds up damage to burn me (Wave-Motion Cannon: 1000 for each of its controller's Standby Phases since it
+ was activated; or a card that inflicts damage per counter) is a clock, not a flat 500 (a Discord report, 2026-12-05, Goat Advanced,
+ Lockdown Burn: the computer's Spell/Trap removal hit another card while an active Wave-Motion Cannon was about to win). Worth the
+ damage it could deal in their next Main Phase, as Life Points, plus a lethal margin when that reaches mine. */
+const CBURN = /inflict (\d+) damage to your opponent for each (?:\w+ )?counter/i, SBURN = /(\d+) damage[^.]*Standby Phases|Standby Phases[^.]*x (\d+)/i;
+function counterBurn(g, c, myLp) {
+  const t = cardText(E().data(c)); let dmg = 0, m;
+  if ((m = SBURN.exec(t)) && c.turnIn != null) { const next = g.tp === c.ctrl ? g.turnNo : g.turnNo + 1; dmg = +(m[1] || m[2]) * Math.max(0, Math.floor((next - c.turnIn) / 2)); }
+  else if ((m = CBURN.exec(t))) dmg = +m[1] * (Object.values(c.ctr || {}).reduce((a, b) => a + (+b || 0), 0) + (/Standby Phase/i.test(t) ? 1 : 0));
+  return dmg ? Math.min(dmg, myLp) * 0.55 + (dmg >= myLp ? 2500 : 0) : 0;
+}
 function evalCore(g, me) {
   let s = 0; const BRN = brainOf(brainKey());
   // an empty Deck loses at its owner's next draw (a player's report, 2026-11-30: the CPU drew its last card with Jar of Greed)
@@ -439,7 +450,7 @@ function evalCore(g, me) {
     // their Set cards are mostly Traps; with my Trap lock face-up (Jinzo) only a Set Spell can still hurt me, so each counts for less
     // and Mystical Space Typhoon isn't spent on a dead Sakuretsu Armor (2026-12-01, Zack's Goat demo)
     const theirSet = p !== me && trapLock(g, me) ? 400 : 850;
-    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : 500;
+    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : 500 + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0);
     v += P.hand.length * (p === me ? 0 : 750);
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
     v += Math.min(P.gy.length, 10) * 15;
@@ -727,7 +738,7 @@ function defaultAnswer(g, pr) {
     // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
     // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
     // of my face-up attackers can destroy in battle counts extra as a target
-    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0);
+    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) : 0); // a burn clock (Wave-Motion Cannon) too
       order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || tv(b) - tv(a)); }
     // sending my own cards from the Deck to the Graveyard (Dark Grepher, Foolish Burial...): the ones worth most there (brain gyValue)
     // go first and a card the Graveyard fuels (Dark Armed Dragon) last; highest card value first had milled the Dark Armed Dragon itself
@@ -761,13 +772,21 @@ function candidates(g, pr) {
   if (pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) { const d = pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
   if (pr.type === 'pick') {
     let popts = pr.opts;
-    if (pr.hint === 'cost') { const keep = popts.filter(o => !isLive(findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
+    if (pr.hint === 'cost' || handDiscard(g, pr)) { const keep = popts.filter(o => !liveKeep(g, pr.p, findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
     if (pr.max === 1) return popts.map(o => [o.key]);
     const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
     rec(0, []); return out.length ? out : [defaultAnswer(g, pr)];
   }
   let opts = pr.opts;
+  // an ATK boost that ends this turn (Rush Recklessly) with no face-up monster of mine to boost could only boost theirs: never an option,
+  // at any level (R-1216, chainOrLose)
+  if ((pr.type === 'respond' || pr.type === 'idle') && !g.p[pr.p].m.some(c => c && c.pos !== 'set'))
+    opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && tempBoostOnly(findCard(g, o.u))));
+  // a hand card that banishes from their Graveyard (D.D. Crow) only when it hits something: a card with a Graveyard effect (Necro Gardna,
+  // Vayu, Plaguespreader), a boss worth reviving or a Chaos monster, or when it fuels my Dark Armed Dragon in hand (a Discord report, 2026-12-05, Edison Advanced: it
+  // banished Traps that did nothing there)
+  if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessGyBanish(g, pr.p, findCard(g, o.u))));
   if (pr.type === 'idle') { // a low-ATK Flip monster that can be Set is never Normal Summoned face-up (FLIP_SET_ATK)
     const setU = new Set(opts.filter(o => o.kind === 'set').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'ns' && setU.has(o.u) && o.label === 'Normal Summon' && weakFlip(g, o.u)));
@@ -879,6 +898,15 @@ function noteLive(g, me) {
   const L = LIVE.get(g); CUR_LIVE = L && L.turn === g.turnNo && L.me === me ? L : null;
 }
 function isLive(c) { return !!(CUR_LIVE && c && c.zone === 'hand' && CUR_LIVE.us.has(c.u)); }
+/* An effect's discard keeps live cards too (a player's report R-1218, 2026-12-05, Goat Tournament: Graceful Charity drew Pot of Greed
+ and the computer discarded it with Reinforcement of the Army). The rule above covered costs only, and a card just drawn wasn't in LIVE
+ yet. Now any discard from my hand keeps, while the rest can pay it: a LIVE card, or on my own turn in a Main Phase a draw Spell
+ (DRAW_FIRST) or a searching Spell, which are really more cards. */
+function liveKeep(g, me, c) {
+  if (isLive(c)) return true; if (!c || c.zone !== 'hand' || g.tp !== me || !/^main/.test(g.phase)) return false;
+  const d = E().data(c); return !!d && d.k === 'spell' && (d.sub == null || d.sub === 'Normal' || d.sub === 'Quick-Play') && (DRAW_FIRST.has(d.n) || rolesOf(d.n).has('searcher'));
+}
+const handDiscard = (g, pr) => /discard/i.test(pr.text || '') && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'hand' && c.owner === pr.p; });
 /* Learned from players (2026-11-30, Zack: "log this into the cpu decision making to improve its skill, so structurally the
  cpu will learn the game"). play/tools/learn.mjs replays every saved duel, finds the choices most players make the same
  way in the same kind of spot (at least 30 spots from at least 10 players, one answer 80% of the time or more; the bar in
@@ -1062,9 +1090,22 @@ function readGuess(g, me, TG, top) {
 }
 /* Score every candidate the way level L sees it (no slips, no noise). Guesses at hidden cards: the first guess always;
  more guesses (samples) only for a line that drew or searched, the only lines where my Deck order changes the result. */
+const STEAL = /take control/i;
+const GYBANISH = /banish 1 card from your opponent's (?:GY|Graveyard)|target 1 card in your opponent's (?:GY|Graveyard); banish|remove from play 1 card in your opponent's Graveyard/i;
+function pointlessGyBanish(g, me, c) {
+  if (!c || c.zone !== 'hand') return false; const d = E().data(c); if (!d || !GYBANISH.test(cardText(d))) return false;
+  const GV = brainOf(brainKey()).gyValue || {};
+  if (g.p[1 - me].gy.some(x => { const e = E().data(x); if (!e) return false; const R = rolesOf(e.n); return GV[e.n] || R.has('gy_effect') || R.has('recursion') || R.has('boss') || CHAOS.has(e.n); })) return false;
+  const F = (brainOf(brainKey()).gyFuel || {}).users || []; return !g.p[me].hand.some(x => F.includes(E().data(x).n));
+}
+function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && STEAL.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
 function scoreAll(g, me, L, cands) {
   EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
-  const pr = g.prompt; const depth = pr.type === 'idle' ? L.depth : 0; const w2 = L.width2 || L.width;
+  const pr = g.prompt; const w2 = L.width2 || L.width;
+  /* a monster I take control of (Mind Control, Snatch Steal, Creature Swap...) is worth what I do with it this turn: its effect (Chaos
+   Sorcerer's banish) comes at my next free action, which a pick scored at depth 0 never reached, so both targets tied (a player's
+   report R-1217, 2026-12-05, Goat Tournament: Mind Control took Breaker over Chaos Sorcerer). A steal pick looks one free action on. */
+  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal ? Math.max(1, L.depth || 0) : 0;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
     let v = sim(g, me, k, d, [], L.width, w2), n = 1;
@@ -1084,6 +1125,7 @@ function scoreAll(g, me, L, cands) {
   const scored = cands.map(k => {
     let v = score(k, depth) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards
+    if (steal) { const c = findCard(g, +String(k[0]).slice(1)); if (c) v += cardValue(g, c, true) * 0.001; } // a tie goes to the better monster
     if (pointlessAttackPos(g, me, k)) v -= 10; // a switch to Attack Position that does nothing (R-1044): just under the same line otherwise
     if (k[0] === 'end' || k[0] === 'endbp') v += 2;
     return { k, v };
@@ -1178,14 +1220,31 @@ function mustDo(g, me, cands, L) {
     if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) { MUSTWHY = 'chain'; return c; } }
   }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
+  if (pr.type === 'idle') { const k = stopClock(g, me, cands, L); if (k) { MUSTWHY = 'clock'; return k; } }
+  if (pr.type === 'pick' && pr.max === 1 && pr.hint === 'bad') { // and the removal's target is the clock
+    const o = pr.opts.find(o => { const c = findCard(g, o.u); return c && c.zone === 'st' && c.ctrl !== me && c.pos !== 'set' && counterBurn(g, c, g.p[me].lp) >= 2500; });
+    if (o) { MUSTWHY = 'clock'; return [o.key]; } }
   return null;
+}
+/* 4. Stop the clock (2026-12-05, a Discord report, Goat Advanced, Lockdown Burn): a face-up card of theirs that will deal lethal burn
+ damage in their next Main Phase (Wave-Motion Cannon, counterBurn) is removed now when one of my plays removes it, the best-scored such
+ play. Every player does it; Advanced's slips had left the Cannon standing. */
+function stopClock(g, me, cands, L) {
+  const lp = g.p[me].lp, clocks = g.p[1 - me].st.filter(c => c && c.pos !== 'set' && counterBurn(g, c, lp) >= 2500); if (!clocks.length) return null;
+  const outs = cands.filter(k => /^a:/.test(k[0])).filter(k => { try { const h = play(g, me, [k]); rollout(h, me, true); const ok = clocks.every(c => { const x = findCard(h, c.u); return !x || x.zone !== 'st'; }); drop(h); return ok; } catch (e) { return false; } });
+  if (!outs.length) return null; if (outs.length === 1) return outs[0];
+  const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
 }
 function chainOrLose(g, me, cands, L) {
   const mineSet = cands.filter(k => k[0].startsWith('a:')).map(k => ({ k, c: findCard(g, +k[0].split(':')[1]) }))
     .filter(x => x.c && x.c.zone === 'st' && x.c.pos === 'set' && x.c.ctrl === me);
   if (!mineSet.length) return null;
   let h; try { h = play(g, me, [['pass']]); rollout(h, me, true); } catch (e) { return null; }
-  const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set'); });
+  // an ATK boost that ends this turn (Rush Recklessly) only helps a face-up monster of mine: with none, its only target is theirs, so
+  // it's never used just to save it (a player's report R-1216, 2026-12-05, Goat Tournament: its own Heavy Storm was about to destroy
+  // the Set Rush Recklessly, and it boosted the player's Sangan, which only cut its Berserk Gorilla's damage by 700)
+  const mineUp = g.p[me].m.some(c => c && c.pos !== 'set');
+  const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set') && (mineUp || !tempBoostOnly(x.c)); });
   if (!doomed.length) return null;
   const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
   // the card is gone either way, so near ties go to using it: the score is read at the next free action, before a later phase, so a card
