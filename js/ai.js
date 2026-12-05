@@ -407,7 +407,8 @@ const FLIP_WORTH = 350, FLIP_SET_ATK = 1200;
 const isFlipMon = d => !!(d && (d.flip || /\bFlip\b/.test(d.ab || '')));
 // Edison too since 2026-12-01 (a player's report: the computer Set Spells for no reason, only for Heavy Storm to take them): a Set card
 // counted 0.9 against 0.8 in the hand, so Setting any Spell looked better than holding it
-function setShare(c, i) { const d = E().data(c); if (!goat()) return d.k === 'trap' || d.sub === 'Quick-Play' ? 0.9 : 0.5; return (d.k === 'trap' || d.sub === 'Quick-Play' ? 0.85 : 0.5) - (i >= 2 ? 0.08 * (i - 1) : 0); } // the 3rd Set card on is more Heavy Storm bait
+function setShare(c, i) { const d = E().data(c); if (!goat()) return (d.k === 'trap' || d.sub === 'Quick-Play' ? 0.9 : 0.5) - (SETCAP && i >= 2 ? 0.15 * (i - 1) : 0); // setCap (2026-12-05, strong players' habit): at most 2 Set cards, the rest wait for Heavy Storm
+  return (d.k === 'trap' || d.sub === 'Quick-Play' ? 0.85 : 0.5) - (i >= 2 ? 0.08 * (i - 1) : 0); } // the 3rd Set card on is more Heavy Storm bait
 function chaosFuel(g, p) { let l = 0, dk = 0; for (const c of g.p[p].gy) { const d = E().data(c); if (d.k === 'spell' || d.k === 'trap') continue; if (d.a === 'LIGHT') l++; else if (d.a === 'DARK') dk++; } return Math.min(l, dk); }
 // a Spell or Trap that only changes ATK until the end of the turn (no destroy, draw, negate, summon or other lasting effect)
 const TB_ATK = /ATK/, TB_TURN = /until the end of (this|the) turn|until the End Phase|during this turn|this turn/i,
@@ -514,7 +515,7 @@ function setRisk(g, me) {
   }
   return s;
 }
-let TRAPRISK = 1; let SETRISK = 0; let SETSHARE = 1;
+let TRAPRISK = 1; let SETRISK = 0; let SETSHARE = 1; let SETCAP = 0;
 /* cardPlus (edison-engine 2026-12-05): the brain's newer card terms (gyValue, gyFuel, setBonus, valuePlus) count only for a level that
  turns them on, so the locked live levels keep the values they were tuned with. Defaults to on for a level with strong (Edison Tournament). */
 let CARDPLUS = 0;
@@ -1062,7 +1063,7 @@ function readGuess(g, me, TG, top) {
 /* Score every candidate the way level L sees it (no slips, no noise). Guesses at hidden cards: the first guess always;
  more guesses (samples) only for a line that drew or searched, the only lines where my Deck order changes the result. */
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const depth = pr.type === 'idle' ? L.depth : 0; const w2 = L.width2 || L.width;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
