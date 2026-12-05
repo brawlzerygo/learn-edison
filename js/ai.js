@@ -617,8 +617,13 @@ function candidates(g, pr) {
     // and the other way round (Zack, 2026-11-30, Goat Beginner: the computer Set Breaker the Magical Warrior into his Set monster
     // and backrow): a monster players Set LEARN_FACEUP of the time or less is summoned face-up at every level, slips included,
     // unless their field could deal lethal next turn (stay alive: then the lookahead weighs both)
+    // no Attack Position summon into a bigger monster (a tester's report, 2026-12-04; R-1196 the same day): a face-up Normal Summon that
+    // their face-up monster outclasses, with nothing to gain this turn, becomes a Set. Decided first, so a monster players usually
+    // summon face-up (learned) or a floater is Set here too: Set, a floater still floats and no Life Points are lost. Guards AI28, AI29.
+    const outU = new Set(opts.filter(o => o.kind === 'ns' && opts.some(x => x.kind === 'set' && x.u === o.u) && outclassed(g, pr.p, o.u)).map(o => o.u));
+    opts = opts.filter(o => !(o.kind === 'ns' && outU.has(o.u)));
     const nsU = new Set(opts.filter(o => o.kind === 'ns' && o.label === 'Normal Summon').map(o => o.u));
-    if (!setSaves(g, pr.p)) opts = opts.filter(o => !(o.kind === 'set' && nsU.has(o.u) && strongFace(g, o.u)));
+    if (!setSaves(g, pr.p)) opts = opts.filter(o => !(o.kind === 'set' && nsU.has(o.u) && !outU.has(o.u) && strongFace(g, o.u)));
     // a monster worth its face-up effect (Jinzo, Spell Canceller, Thunder King Rai-Oh: floodgates, and negaters players use as
     // beaters) is never Set when it can be Summoned face-up, Tribute Summons included, at every level (Zack, 2026-12-01: "jinzo
     // should never be set"; guard AI12). Set, its effect does nothing.
@@ -628,9 +633,6 @@ function candidates(g, pr) {
     if (g.tp === pr.p && g.phase === 'main1' && opts.some(o => /^a:/.test(o.key) && drawSpell(g, o.u))) opts = opts.filter(o => o.kind !== 'ns' && o.kind !== 'set');
     const faceU = new Set(opts.filter(o => o.kind === 'ns').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'set' && faceU.has(o.u) && faceUpOnly(g, o.u)));
-    // no Attack Position summon into a bigger monster (a tester's report, 2026-12-04): a Normal Summon face-up that their face-up monster
-    // outclasses, with nothing to gain this turn, becomes a Set. Guard AI28.
-    opts = opts.filter(o => !(o.kind === 'ns' && opts.some(x => x.kind === 'set' && x.u === o.u) && outclassed(g, pr.p, o.u)));
   }
   if (pr.type === 'idle' && g.tp === pr.p) {
     /* a Spell that isn't a Quick-Play is Set only to save it from the hand-size discard (more than 6 cards), and never when it can be
@@ -679,10 +681,19 @@ function outclassed(g, me, u) {
   const c = findCard(g, u), d = c && E().data(c); if (!d) return false;
   const opp = g.p[1 - me].m.filter(Boolean), up = opp.filter(x => x.pos !== 'set'), A = parseInt(d.atk, 10) || 0;
   if (!up.some(x => (E().atk(g, x) || 0) > A)) return false;
-  const t = d.ps && !/^No /.test(d.ps) ? d.ps : d.tx || '', R = rolesOf(d.n);
-  if (/(?:when|if) this card is (?:Normal |Tribute )?Summoned/i.test(t) || /Tuner/.test(d.ab || '') || R.has('floater') || faceUpOnly(g, u) || strongFace(g, u)) return false;
-  if (g.phase === 'main1' && opp.some(x => x.pos === 'set' || (x.pos === 'def' ? (parseInt((E().data(x) || {}).def, 10) || 0) < A : (E().atk(g, x) || 0) < A))) return false;
+  const t = d.ps && !/^No /.test(d.ps) ? d.ps : d.tx || '';
+  // a face-up summon that does something now: a summon trigger, a Tuner with a Synchro to make this turn, a floodgate or negater
+  if (/(?:when|if) this card is (?:Normal |Tribute )?(?:or (?:Special |Flip )?)?Summoned|(?:when|if) this card is Normal or Special Summoned/i.test(t)) return false;
+  if (/Tuner/.test(d.ab || '') && synchroReach(g, me, d)) return false;
+  if (faceUpOnly(g, u)) return false;
+  // main1: it can attack something it beats (a face-up monster it outguns, or a Set monster when it has 1600+ ATK)
+  if (g.phase === 'main1' && opp.some(x => x.pos === 'set' ? A >= 1600 : x.pos === 'def' ? (parseInt((E().data(x) || {}).def, 10) || 0) < A : (E().atk(g, x) || 0) < A)) return false;
   return true;
+}
+// a Tuner on summon has a Synchro to make this turn: a Synchro in my Extra Deck whose Level is the Tuner's plus one face-up non-Tuner's I control
+function synchroReach(g, me, d) {
+  const lv = parseInt(d.lv, 10) || 0, mine = g.p[me].m.filter(x => x && x.pos !== 'set').map(x => E().data(x)).filter(x => x && !/Tuner/.test(x.ab || ''));
+  return g.p[me].extra.some(x => { const s = E().data(x); return s && /Synchro/.test(s.ab || '') && mine.some(m => (parseInt(m.lv, 10) || 0) + lv === (parseInt(s.lv, 10) || 0)); });
 }
 function faceUpOnly(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const R = rolesOf(d.n);
   return !R.has('wall') && (R.has('floodgate') || (R.has('negation') && (R.has('boss') || R.has('beatstick')))); }

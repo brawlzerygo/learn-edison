@@ -37,6 +37,7 @@ if [ "$1" = "--source" ]; then
   exit 0
 fi
 cd "$(dirname "$0")/.."
+ROOTDIR="$(pwd)"
 export GH_CONFIG_DIR="$HOME/.config/gh-brawlzerygo"
 OWNER=brawlzerygo
 REPO=learn-edison
@@ -130,6 +131,18 @@ fi
 # name from early commits). --force-with-lease refuses if GitHub has commits this copy hasn't seen. The brawlzerygo
 # checks above still apply.
 if [ "$REWRITE" = "1" ]; then push --force-with-lease -u "$REMOTE" main; else push -u "$REMOTE" main; fi
+
+# The live game just went out: move every In queue card on the Design Queue to Shipped (Zack, 2026-12-04: the ship step
+# must happen on every push, however a card got into the queue). notes/ is local only, so this is skipped where it isn't.
+if [ "$REPO" = "learn-retro-play" ] && [ -f "$ROOTDIR/notes/sessions/game-design/design-queue/app/ship.mjs" ]; then
+  node "$ROOTDIR/notes/sessions/game-design/design-queue/app/ship.mjs" --auto || echo "Couldn't update the Design Queue; run ship.mjs --ver by hand."
+fi
+
+# A game preview is up: list In queue cards not yet marked Ready to ship, so the builder marks what is in this preview
+# (ready.mjs) and nothing stays "In progress" once it's built (Zack, 2026-12-04).
+if [ "$REPO" = "learn-retro-play-preview" ] && [ -f "$ROOTDIR/notes/sessions/game-design/design-queue/index.html" ]; then
+  node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const n=[...s.matchAll(/^  (\{.*\}),$/gm)].map(m=>{try{return JSON.parse(m[1])}catch{return null}}).filter(x=>x&&x.lane==="queue"&&!x.ready);if(n.length)console.log("Design Queue: In queue cards not marked ready. If this preview has them, run: node notes/sessions/game-design/design-queue/app/ready.mjs "+n.map(x=>JSON.stringify(x.t)).join(" "))' "$ROOTDIR/notes/sessions/game-design/design-queue/index.html" || true
+fi
 
 # Keep the repo's GitHub description and website current on every publish (2026-11-24: learn-retro's had gone blank).
 site="https://$OWNER.github.io/$REPO/"; [ -f CNAME ] && site="https://$(head -n 1 CNAME | tr -d '[:space:]')/"
