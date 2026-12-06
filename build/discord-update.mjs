@@ -21,6 +21,9 @@ const ROLE = '1578127171334176949'; // Game Updates
 const NAME = 'Learn Retro Updates';
 const args = new Set(process.argv.slice(2));
 const DRY = args.has('--dry'), SEED = args.has('--seed');
+// Every posted message id goes in marketing/discord/message-ids.log, so a post can be fixed later with
+// DELETE or PATCH <webhook>/messages/<id> (the webhook may change its own posts).
+const logId = (r, what) => { try { fs.appendFileSync(path.join(ROOT, 'marketing/discord/message-ids.log'), `${new Date().toISOString()} ${what} ${r?.id}\n`); } catch {} };
 
 function env() {
   const out = {};
@@ -146,8 +149,9 @@ for (const p of posts) {
   for (let i = 0; i < p.parts.length; i++) {
     const r = await send(url, p.parts[i], [], p.ping && i === 0);
     if (i === 0) first = r;
+    logId(r, `${where} v${p.v} text ${i + 1}`);
   }
-  for (let i = 0; i < p.files.length; i += 10) await send(url, '', p.files.slice(i, i + 10), false);
+  for (let i = 0; i < p.files.length; i += 10) logId(await send(url, '', p.files.slice(i, i + 10), false), `${where} v${p.v} pictures ${p.files.slice(i, i + 10).map(f => path.basename(f)).join(' ')}`);
   console.log(`posted; pinged roles: ${JSON.stringify(first?.mention_roles || [])}`);
   if (!E.DISCORD_TEST_WEBHOOK) {
     const n = NOTES.find(x => x.v === p.v);
