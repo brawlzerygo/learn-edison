@@ -385,8 +385,9 @@ function cardValue(g, c, onField) {
   const A = onField ? E().atk(g, c) : parseInt(d.atk, 10) || 0, Df = onField ? E().def(g, c) : parseInt(d.def, 10) || 0;
   if (d.k === 'token') return 150 + A * 0.6 + Df * 0.2 + (G ? FB[n] || 0 : 0);
   let stats = 400 + A * 0.75 + Df * 0.15;
-  // a wall holds the field in Defense: there its DEF is what it's for
-  if (onField && c.pos !== 'atk' && rolesOf(n).has('wall')) stats += Df * 0.2;
+  // a wall holds the field in Defense: there its DEF is what it's for. Only when its DEF is higher than its ATK: Attack Position holds the
+  // field as well and threatens too, so Gorz (2700 ATK, 2500 DEF) came out in Defense Position (a Discord report, 2026-12-06, Edison)
+  if (onField && c.pos !== 'atk' && Df > A && rolesOf(n).has('wall')) stats += Df * 0.2;
   if (onField && c.pos === 'set' && !worksFaceDown(n)) return stats; // face-down: no face-up effect bonus (worksFaceDown)
   if (onField) return stats + (FB[n] != null ? FB[n] : roleFieldBonus(n, G, EVAL_ME != null && c.ctrl !== EVAL_ME)) * KNOW;
   let v = Math.max(know(VT[n] || 0), stats + (d.k === 'effect' ? 150 : 0));
@@ -765,6 +766,18 @@ function battleAnswer(g, t, me) {
   const T = t.pos === 'atk' ? E().atk(g, t) : t.pos === 'set' ? 1500 : E().def(g, t);
   return g.p[me].m.some(c => c && c.pos === 'atk' && c !== t && (E().atk(g, c) || 0) > T);
 }
+/* Sending my own cards from the Deck to the Graveyard by choice (Armageddon Knight, Dark Grepher, Foolish Burial): at every level only the
+ cards that do something there are candidates (the brain's gyValue, else a Graveyard-effect or recursion role), never a card the
+ Graveyard fuels (Dark Armed Dragon) while others are offered. The lookahead scored a card in the Graveyard at a flat 15, so every
+ choice tied and the computer's Vayu Turbo dumped Blackwing - Gale the Whirlwind, which does nothing there (a Discord report,
+ 2026-12-06, Edison). null: no change. */
+function dumpKeep(g, pr, popts) {
+  const cs = popts.map(o => [o, findCard(g, o.u)]); if (cs.length < 2 || !cs.every(([, c]) => c && c.zone === 'deck' && c.owner === pr.p) || !/to the (GY|Graveyard)/i.test(pr.text || '')) return null;
+  const B = brainOf(brainKey()), GV = B.gyValue || {}, U = (B.gyFuel || {}).users || [];
+  const worth = c => { const n = E().data(c).n, R = rolesOf(n); return U.includes(n) ? -1 : GV[n] || (R.has('gy_effect') || R.has('recursion') ? 300 : 0); };
+  let keep = cs.filter(([, c]) => worth(c) > 0); if (keep.length < pr.min) keep = cs.filter(([, c]) => worth(c) >= 0);
+  return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
+}
 function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return null; }
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
@@ -773,6 +786,7 @@ function candidates(g, pr) {
   if (pr.type === 'pick') {
     let popts = pr.opts;
     if (pr.hint === 'cost' || handDiscard(g, pr)) { const keep = popts.filter(o => !liveKeep(g, pr.p, findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
+    { const keep = dumpKeep(g, pr, popts); if (keep) popts = keep; }
     if (pr.max === 1) return popts.map(o => [o.key]);
     const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
