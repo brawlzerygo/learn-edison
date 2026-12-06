@@ -65,14 +65,15 @@ function announcement(n) {
 
 // a hotfix post carries the new What's new lines and the new Bug fixes lines (Zack, 2026-12-04: the v675 hotfix had only Bug fixes
 // lines and never reached Discord)
-const fixText = f => `${f.cards.join(', ')}: ${f.bug} ${f.fix}`;
+const lead = f => (f.cards || []).length ? `${f.cards.join(', ')}: ` : '';
+const fixText = f => `${lead(f)}${f.bug} ${f.fix}`;
 // Zack, 2026-12-04: "add the version in the noti... same category things can be grouped together so theyre not too long".
 // The header names the build (v677); fixes that share a group (bugfixes.js `group`, e.g. 'Phone layouts') become one line,
 // each fix shown short (`dc` if set, else its cards and the fix line).
 const fixLines = fixes => {
   const out = [], groups = new Map();
   for (const f of fixes) if (f.group) { if (!groups.has(f.group)) { groups.set(f.group, []); out.push(f.group); } groups.get(f.group).push(f); } else out.push(f);
-  return out.map(x => typeof x === 'string' ? `- ${x}: ${groups.get(x).map(f => f.dc || `${f.cards.join(', ')}, ${f.fix.replace(/\.$/, '').toLowerCase()}`).join('; ')}.` : `- ${x.cards.join(', ')}: ${x.dc || x.bug + ' ' + x.fix}`);
+  return out.map(x => typeof x === 'string' ? `- ${x}: ${groups.get(x).map(f => f.dc || `${lead(f)}${f.fix.replace(/\.$/, '')}`).join('; ')}.` : `- ${lead(x)}${x.dc || x.bug + ' ' + x.fix}`);
 };
 function hotfix(n, items, fixes = []) {
   const head = `**${verLabel(n.v)} update${BUILD ? ` v${BUILD}` : ''}**\nNow live at <https://play.learnretro.com>`;

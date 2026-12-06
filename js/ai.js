@@ -1105,7 +1105,10 @@ function scoreAll(g, me, L, cands) {
   /* a monster I take control of (Mind Control, Snatch Steal, Creature Swap...) is worth what I do with it this turn: its effect (Chaos
    Sorcerer's banish) comes at my next free action, which a pick scored at depth 0 never reached, so both targets tied (a player's
    report R-1217, 2026-12-05, Goat Tournament: Mind Control took Breaker over Chaos Sorcerer). A steal pick looks one free action on. */
-  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal ? Math.max(1, L.depth || 0) : 0;
+  // the same for my own monster's position in Main Phase 1 with the Battle Phase still to come: its effect (Brionac clearing their field) comes
+  // at my next free action, so a Defense Position summon looked safe and left nothing to attack with (a player's report R-1244, 2026-12-05)
+  const posMine = pr.type === 'choose' && pr.p === me && g.tp === me && g.phase === 'main1' && /which position\?$/.test(pr.text || '');
+  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal || posMine ? Math.max(1, L.depth || 0) : 0;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
     let v = sim(g, me, k, d, [], L.width, w2), n = 1;
@@ -1126,6 +1129,7 @@ function scoreAll(g, me, L, cands) {
     let v = score(k, depth) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards
     if (steal) { const c = findCard(g, +String(k[0]).slice(1)); if (c) v += cardValue(g, c, true) * 0.001; } // a tie goes to the better monster
+    v += lookPick(g, me, k); // a look at their hand takes their best card, not the blank stand-in the lookahead discards
     if (pointlessAttackPos(g, me, k)) v -= 10; // a switch to Attack Position that does nothing (R-1044): just under the same line otherwise
     if (k[0] === 'end' || k[0] === 'endbp') v += 2;
     return { k, v };
@@ -1174,7 +1178,9 @@ function scoreAll(g, me, L, cands) {
       /* the play it ends up picking has always been checked against their Set cards too (readSets, 2026-12-02): with a long guess list the
        allowance covered only the best play, so a checked Caius summon (marked down for Solemn and Bottomless) lost to an unchecked
        attack into a Set Mirror Force (rubric E-RES-3, edison-engine). Up to 3 more plays get checked while an unchecked one leads. */
-      if (L.readSets) for (let extraN = 0; extraN < 3; extraN++) { const top = scored.reduce((a, b) => (b.v > a.v ? b : a)); if (top.trapped) break; check(top); }
+      // every level with the Set-card check since 2026-12-05 (a player's report R-1254, Goat Tournament): the check only lowers a play, so an
+      // unchecked switch of Goblin Attack Force to 0-DEF Defense Position beat Ending the turn, which had been checked
+      for (let extraN = 0; extraN < 3; extraN++) { const top = scored.reduce((a, b) => (b.v > a.v ? b : a)); if (top.trapped) break; check(top); }
     }
   }
   SINFO = { b: nBeam && pr.type === 'idle' && scored.length > 1 ? Math.min(nBeam, scored.length) : 0, t: TRAPS_CHECKED, tg: TRAPS_CHECKED ? (TG.cards || []).map(c => c[0]) : [], gone: RG ? RG.gone : [], n: WORK - w0, ms: Date.now() - t0, cut: Date.now() >= DEADLINE || WORK >= WORK_END, d: depth };
@@ -1224,7 +1230,24 @@ function mustDo(g, me, cands, L) {
   if (pr.type === 'pick' && pr.max === 1 && pr.hint === 'bad') { // and the removal's target is the clock
     const o = pr.opts.find(o => { const c = findCard(g, o.u); return c && c.zone === 'st' && c.ctrl !== me && c.pos !== 'set' && counterBurn(g, c, g.p[me].lp) >= 2500; });
     if (o) { MUSTWHY = 'clock'; return [o.key]; } }
+  /* 5. A card I pick from their hand after looking at it (Spiritual Water Art - Aoi, Mind Crush, Confiscation) is their best one: the
+   lookahead swaps their hand for blank stand-ins, so every card tied and Aoi sent a plain monster over Mirror Force (2026-12-05, a
+   Discord suggestion about the Frog Monarch computer). Every player takes the best card they saw. */
+  if (pr.type === 'pick' && pr.p === me && pr.min <= 1 && pr.max === 1 && pr.opts.length > 1) {
+    const cs = pr.opts.map(o => [o, findCard(g, o.u)]);
+    if (cs.every(([, c]) => c && c.zone === 'hand' && c.owner !== me)) { cs.sort((a, b) => cardValue(g, b[1]) - cardValue(g, a[1])); MUSTWHY = 'look'; return [cs[0][0].key]; } }
   return null;
+}
+/* Look and discard (2026-12-05, a Discord suggestion: the Frog Monarch computer never used Spiritual Water Art - Aoi). The lookahead
+ swaps their hand for blank stand-ins, each worth a flat 750, so an effect that looks at their hand and sends a card from it (Aoi,
+ Confiscation) only ever took a blank card. After looking you take their best one, worth about a card more (LOOK_PICK), when they hold
+ at least 2 cards to choose from. In their Draw or Standby Phase it is worth LOOK_EARLY more: the lookahead never plays their turn,
+ so waiting looked free, but by their Main Phase the best card in their hand has been played. */
+const LOOKHAND = /look at (?:your opponent's|their) hand[^.]*(?:send|discard)/i, LOOK_PICK = 600, LOOK_EARLY = 400;
+function lookPick(g, me, keys) {
+  const k = String(keys[0]); if (!/^a:/.test(k) || g.p[1 - me].hand.length < 2) return 0;
+  const c = findCard(g, +k.split(':')[1]); if (!c || !LOOKHAND.test(cardText(E().data(c)))) return 0;
+  return LOOK_PICK + (g.tp !== me && (g.phase === 'draw' || g.phase === 'standby') ? LOOK_EARLY : 0);
 }
 /* 4. Stop the clock (2026-12-05, a Discord report, Goat Advanced, Lockdown Burn): a face-up card of theirs that will deal lethal burn
  damage in their next Main Phase (Wave-Motion Cannon, counterBurn) is removed now when one of my plays removes it, the best-scored such

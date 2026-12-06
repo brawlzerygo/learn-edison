@@ -83,6 +83,9 @@ for (const f of FORMATS) {
     if (notLive.length) console.warn(`Game files in ${f.dir} that aren't live yet stay out of this publish: ${notLive.join(', ')}`);
   }
   copyTree(f.root, list, path.join(OUT, f.dir), true);
+  // The pre-rendered home page (build/prerender.mjs writes it to build/home.html) replaces the bare shell as index.html.
+  const home = path.join(f.root, 'build/home.html');
+  if (fs.existsSync(home)) { const h = fs.readFileSync(home, 'utf8'); fs.writeFileSync(path.join(OUT, f.dir, 'index.html'), PREVIEW ? previewHTML(h, true) : addRewind(h)); }
   if (keep) for (const [n, buf] of keep) { const d = path.join(OUT, f.dir, n); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, buf); }
   counts.push(`${f.dir}: ${list.length} files${keep ? `, plus ${keep.length} live game files kept as they are` : ''}`);
 }

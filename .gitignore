@@ -55,3 +55,6 @@ notes/
 
 # Analytics dashboard mockups hold real Learn Retro stats: local only (2026-11-30, Zack: take them out of the public repo)
 /design/analytics-dashboard/
+
+# Pre-rendered home page (build/prerender.mjs), published by build/assemble.mjs
+build/home.html

@@ -64,7 +64,10 @@ try {
       return JSON.stringify({p:keyToPath(window.__KEY),t:document.title,d:document.querySelector('meta[name=description]').content,c:document.querySelector('link[rel=canonical]').href,h:document.getElementById('app').innerHTML})})()`));
     urls.push(SITE + p.p);
     if (MOUNT && p.p.startsWith(MOUNT + '/')) p.p = p.p.slice(MOUNT.length);
-    if (p.p === '/') { n++; continue; } // the home page is index.html itself: left as is, the app renders it
+    // The home page is index.html itself, which stays the bare shell (every page above is built from it). Its render goes
+    // to build/home.html, and build/assemble.mjs publishes that as the format's index.html, so search engines see the
+    // home page's text too (blog-seo, 2026-12-05: Google skipped /goat/ as thin when only the shell was there).
+    if (p.p === '/') { fs.writeFileSync(path.join(ROOT, 'build/home.html'), page(p)); n++; continue; }
     const rel = p.p.replace(/^\/|\/$/g, ''); const top = rel.split('/')[0];
     if (KEEP.has(top)) throw new Error(`Page ${p.p} would overwrite the ${top}/ folder`);
     fs.mkdirSync(path.join(ROOT, rel), { recursive: true });
