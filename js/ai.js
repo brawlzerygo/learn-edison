@@ -837,6 +837,9 @@ function candidates(g, pr) {
   // banished Traps that did nothing there)
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessGyBanish(g, pr.p, findCard(g, o.u))));
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessSwitch(g, pr.p, findCard(g, o.u))));
+  // a hand trap (Battle Fader, Kuriboh: the hand_trap role, 1000 ATK or less) is never Normal Summoned or Set (a Discord report, 2026-12-07,
+  // Edison: the computer summoned Battle Fader in Attack Position for no reason). Its job is in the hand; every player keeps it there.
+  if (pr.type === 'idle') opts = opts.filter(o => !((o.kind === 'ns' || o.kind === 'set') && o.u != null && idleHandTrap(findCard(g, o.u))));
   // lethal on board: never switch an attacker to Defense (a Discord report, 2026-12-06: the computer took the player's monster with Brain
   // Control and set it to Defense instead of attacking for the win). Their field is empty and my Attack Position monsters that can still
   // attack this turn deal at least their Life Points, so every player attacks.
@@ -1160,6 +1163,7 @@ function pointlessGyBanish(g, me, c) {
  an effect of theirs or at the start of their Battle Phase; on my turn, in Main Phase 1 or the Battle Phase when a monster of mine can
  then attack over it (Enemy Controller: or take it). Every level and the Hint. */
 const FLIPDOWN = /(?:target|select) 1 face-up monster(?:[^.]*(?:to|into) face-down Defense Position|; Set it)/i, SWITCHPOS = /change that target's battle position/i;
+function idleHandTrap(c) { const d = c && c.zone === 'hand' && E().data(c); return !!d && d.k !== 'spell' && d.k !== 'trap' && rolesOf(d.n).has('hand_trap') && (+d.atk || 0) <= 1000; }
 function lethalOnBoard(g, me) {
   if (g.p[1 - me].m.some(Boolean)) return false; const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
   return g.p[me].m.reduce((s, c) => s + (c && c.pos === 'atk' && !done.includes(c.u) ? E().atk(g, c) || 0 : 0), 0) >= g.p[1 - me].lp;
