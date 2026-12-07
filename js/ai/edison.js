@@ -12,7 +12,7 @@
   'Caius the Shadow Monarch': 1800, 'Stardust Dragon': 2800, 'Brionac, Dragon of the Ice Barrier': 2600,
 },
   /* Edison Tournament rebuild (edison-engine 2026-12-05, from 1,925 live Tournament duels vs players rated 1250+). valuePlus, gyValue,
-   gyFuel and setBonus count only for a level with cardPlus (on by default with strong: Edison Tournament), so the locked live levels
+   gyFuel and setBonus count only for a level with cardPlus (Edison Tournament, newLevels.tournament below), so the other live levels
    keep their values. Read by cardValue, evalCore and gyWorth in js/ai.js.
    valuePlus: Reckless Greed draws 2 now and costs the next 2 draws, which the lookahead never sees, so a Set copy at the Trap-role
    worth fired in 99% of its windows (strong players 4%: they hold it for the End Phase or a chain). Worth about the 2 cards it draws. */
@@ -126,7 +126,12 @@
      LOCKED 2026-12-03 on Zack's OK ("if it's close, we can lock it... let's get this out"): one rubric run instead of 3, and the runs vs
      old Advanced and old Tournament stopped early; the miss vs the new Advanced (47%, rule 65 to 85) matches Goat Tournament's approved
      miss. More tuning comes from real players' duels once it's live. */
+    /* cardPlus on (edison-engine 2026-12-07, a player's report R-1339): the Graveyard terms (gyValue, gyFuel, setBonus, valuePlus) were
+     meant for this level but only turned on with a `strong` key no level had, so live Tournament scored Dark Grepher's and Armageddon
+     Knight's mill at 15 a card: it Normal Summoned Grepher on turn 1 and held Armageddon Knight with Necro Gardna, Plaguespreader
+     Zombie and Dark Armed Dragon in the Deck. With it on it Normal Summons Armageddon Knight and mills Necro Gardna. Guard AI54.
+     Zack's go-ahead: Start building on the R-1339 card (2026-12-07). */
     tournament: { slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
-      trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1 },
+      trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1, cardPlus: 1 },
   },
 })
