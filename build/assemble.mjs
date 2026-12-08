@@ -24,7 +24,7 @@ const FORMATS = [
 const badge = '<a href="https://learnretro.com/" title="This is the preview site. Open the live site." style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#c2410c;color:#fff;font:700 12px/1 Verdana,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Preview</a>';
 // The "Rewind" look (Zack, 2026-11-29, live the same day): build/rewind/ is added to every Edison and Goat page and
 // copied to the site's root. The hub's index.html carries the same two tags itself. The blog keeps the older look.
-const rewind = '<link rel="stylesheet" href="/rewind.css?v=17">\n<script src="/rewind.js?v=7"></script>\n</head>';
+const rewind = '<link rel="stylesheet" href="/rewind.css?v=18">\n<script src="/rewind.js?v=7"></script>\n</head>';
 const addRewind = s => s.includes('/rewind.js') ? s : s.replace('</head>', () => rewind);
 // The preview's password screen (Zack, 2026-11-29): build/preview-gate/gate.js, copied to /preview-gate.js and loaded
 // first in every preview page. Live builds never get it. The build stops if the password's hash isn't set.

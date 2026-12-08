@@ -474,3 +474,13 @@ html[data-rw] .lrhead .lrdd-phone{display:none}
   html[data-rw] .lrhead .lrh-main{position:relative}
 }
 @media (prefers-reduced-motion:reduce){html[data-rw] .lrhead :is(.lrkey,.lrchev){transition:none}}
+/* Large monitors (Zack, 2026-12-07: "website needs to fit large monitors"). The hub, blog, privacy and terms pages
+   are laid out for a 1440 px laptop; on wider screens the whole page scales up in steps, so it fills a big monitor
+   the way it fills a laptop. Each step keeps the page at least about 1480 px wide inside, so no phone or tablet
+   layout kicks in, and short enough that the format cards and their buttons fit the first screen. Edison and Goat pages scale the same way, except the practice board and duel (.arena, .board), the deck pages
+   (.wk-main, locked sizes in DECK_PAGE_LOCKED.md), the Deck Builder and Build & buy, which size themselves. */
+@media (min-width:1700px){html:is([data-rw=hub],[data-rw=blog]),html:is([data-rw=edison],[data-rw=goat]):not(:has(.arena,.board,.wk-main,.builder,.buy)){zoom:1.15}}
+@media (min-width:1950px){html:is([data-rw=hub],[data-rw=blog]),html:is([data-rw=edison],[data-rw=goat]):not(:has(.arena,.board,.wk-main,.builder,.buy)){zoom:1.25}}
+@media (min-width:2300px){html:is([data-rw=hub],[data-rw=blog]),html:is([data-rw=edison],[data-rw=goat]):not(:has(.arena,.board,.wk-main,.builder,.buy)){zoom:1.35}}
+@media (min-width:2800px){html:is([data-rw=hub],[data-rw=blog]),html:is([data-rw=edison],[data-rw=goat]):not(:has(.arena,.board,.wk-main,.builder,.buy)){zoom:1.6}}
+@media (min-width:3400px){html:is([data-rw=hub],[data-rw=blog]),html:is([data-rw=edison],[data-rw=goat]):not(:has(.arena,.board,.wk-main,.builder,.buy)){zoom:1.8}}
