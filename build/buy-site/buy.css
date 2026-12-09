@@ -267,3 +267,51 @@ main.mz:has(#mkt),#app.mz:has(#mkt){max-width:none;padding:18px 18px 60px;margin
 /* Laptops 861-1439 px: tighter pills, smaller deck name, so nine controls and the cart fit on one row */
 @media(min-width:861px) and (max-width:1439px){.mz .mbrow{gap:6px}.mz .mpill{padding:0 9px;gap:6px;font-size:13px}.mz .mpill small{font-size:9px;letter-spacing:.04em}.mz .mpill .mdk{max-width:80px}.mz .mbdate{font-size:8.5px}.mz .mbdate b{font-size:12px}}
 @media(min-width:861px) and (max-width:1199px){.mz .mpill small{display:none}}
+
+/* Cart pinned top right (Zack, 2026-12-08): filters wrap in their own box, the cart keeps its column whatever the labels say */
+.mz .mbf{display:flex;flex-wrap:wrap;align-items:center;gap:inherit;min-width:0;flex:1}
+@media(min-width:861px){.mz .mkbar .mbrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;overflow:visible;padding:0}.mz .mkbar .mbrow>.mpw.r{margin:0;justify-self:end}.mz .mbf{gap:6px}}
+@media(max-width:860px){.mz .mbf{display:contents}}
+/* Price date beside the card count */
+.mz .mrow2 .mbdate{display:inline;margin:0 0 0 12px;padding-left:12px;border-left:1px solid var(--line);font:600 12.5px "Space Grotesk",sans-serif;letter-spacing:0;text-transform:none;color:var(--muted);order:0;text-align:left}
+
+/* Copies stepper on a tile, same size as the Add button */
+.mz .it .tq{display:grid;grid-template-columns:40px 1fr 40px;align-items:stretch;min-height:36px;border:1.5px solid var(--accent);border-radius:8px;overflow:hidden}
+.mz .it .tq button{border:0;background:var(--accent);color:#fff;font:700 18px/1 "Space Grotesk",sans-serif;cursor:pointer}
+.mz .it .tq button:hover{background:#c2410c}
+.mz .it .tq b{display:grid;place-items:center;font:700 11.5px "Space Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+@media(max-width:860px){.mz .it .tq{min-height:44px;grid-template-columns:44px 1fr 44px}}
+
+/* Round 4 (Zack, 2026-12-08) */
+.mz .it .mview{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.mz .it .mview img{display:block;width:100%}
+.mz .mchg{font:700 10.5px "Space Mono",monospace;font-style:normal;margin-right:6px;padding:1px 4px;border-radius:4px}
+.mz .mchg.up{color:#15803d;background:rgba(21,128,61,.1)}.mz .mchg.dn{color:#b91c1c;background:rgba(185,28,28,.08)}
+.mz .mvov{position:fixed;inset:0;z-index:80;background:rgba(22,17,14,.72);display:grid;place-items:center;padding:20px}
+.mz .mvbox{position:relative;display:grid;grid-template-columns:minmax(0,300px) minmax(0,380px);gap:24px;background:var(--surface);border-radius:16px;padding:24px;max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 30px 60px rgba(0,0,0,.4)}
+.mz .mvbox>img{width:100%;border-radius:10px}
+.mz .mvtx{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mz .mvtx small{font:700 10.5px "Space Mono",monospace;letter-spacing:.1em;color:var(--muted)}
+.mz .mvtx h2{margin:0;font-size:24px;line-height:1.15}
+.mz .mvk{margin:0;font:700 11px "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.mz .mvd{margin:0;font-size:14.5px;line-height:1.55;color:var(--ink)}
+.mz .mvp{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.mz .mvp b{font:700 20px "Space Grotesk",sans-serif;color:var(--ink)}
+.mz .mvtx .tq,.mz .mvtx .add{min-height:46px}
+.mz .mvx{position:absolute;top:8px;right:10px;width:40px;height:40px;border:0;background:none;font-size:28px;line-height:1;color:var(--muted);cursor:pointer}
+@media(max-width:700px){.mz .mvbox{grid-template-columns:1fr;padding:18px;gap:14px}.mz .mvbox>img{max-width:220px;justify-self:center}}
+.mz .mshare{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mz .mshared{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:rgba(21,128,61,.08);color:#15803d;font-size:14px}
+.mz .mshared .linkish{margin-left:8px}
+/* Banner logo on a dark tile, so it doesn't clash with the orange */
+.mz .fdbadge{background:#2c221c;border:1px solid #4a3c31}
+.mz .fdbadge img{width:58px;height:58px}
+@media(max-width:860px){.mz .fdbadge img{width:44px;height:44px}}
+/* QA fixes (2026-12-08): preview fits phones; tile price row has room for the change chip; stepper text on one line */
+.mz .mvbox{width:min(760px,calc(100vw - 20px));box-sizing:border-box}
+@media(max-width:700px){.mz .mvov{padding:10px}.mz .mvbox{grid-template-columns:minmax(0,1fr)}.mz .mvbox>img{max-width:200px}.mz .mvx{background:var(--surface);border-radius:50%}}
+.mz .it .pr:has(.mchg) .mcond{display:none}
+.mz .it .tq{grid-template-columns:32px minmax(0,1fr) 32px}
+.mz .it .tq b{white-space:nowrap;font-size:10.5px;letter-spacing:.02em}
+/* Count line wraps on phones (price date + Clear filters made it wider than the screen) */
+@media(max-width:860px){.mz .mrow2{flex-wrap:wrap;min-width:0}.mz .mrow2 .mcount{white-space:normal;min-width:0;flex:1 1 100%}.mz .mrow2 .mbdate{display:inline-block;margin:4px 0 0;padding:0;border:0}}

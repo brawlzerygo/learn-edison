@@ -30,7 +30,7 @@
   // condition is picked once here and shown on every card
   var CONDS = [['nm', 'Near Mint'], ['lp', 'Lightly Played'], ['mp', 'Moderately Played'], ['any', 'Any condition']];
   // Sort and format defaults (Zack, 2026-12-08: format dropdown with All as default; sort defaults to Most played)
-  var SORTS = [['played', 'Most played'], ['name', 'Name: A to Z'], ['plo', 'Price: low to high'], ['phi', 'Price: high to low']];
+  var SORTS = [['played', 'Most played'], ['name', 'Name: A to Z'], ['plo', 'Price: low to high'], ['phi', 'Price: high to low'], ['rise', 'Price went up'], ['drop', 'Price went down']];
   var FMTS = [['all', 'All formats'], ['goat', 'Goat'], ['edison', 'Edison']];
   // Cards a page (Zack, 2026-12-08: pages instead of Show more): about 48, rounded to whole rows of the grid so a page's
   // last row is always full ("fill the last row"); fit() measures the columns after each render and on resize
@@ -49,8 +49,18 @@
     tier: saved.v === 3 && TIERS.some(function (t) { return t.id === saved.tier; }) ? saved.tier : 'all',
     cond: saved.v === 3 && CONDS.some(function (c) { return c[0] === saved.cond; }) ? saved.cond : 'any',
     items: Array.isArray(saved.items) ? saved.items.filter(function (x) { return x && M[x.f] && x.q > 0; }) : [], pg: 0, sent: null, bar: !/[?&]side=1/.test(location.search), pop: null,
-    cap: CAPS.indexOf(saved.cap) > -1 ? saved.cap : 10, pick: {}, menu: null, side: false, deck: null, dq: '' };
+    cap: CAPS.indexOf(saved.cap) > -1 ? saved.cap : 10, pick: {}, menu: null, side: false, deck: null, dq: '', view: null, copied: false };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify({ v: 3, fmt: S.fmt, tier: S.tier, cap: S.cap, cond: S.cond, staples: S.staples, items: S.items })); } catch (e) {} };
+  // Shared cart (Zack, 2026-12-08: "share my cart sure"): ?cart=e73580471x2,g44095762x1 rebuilds a cart; it replaces this
+  // browser's cart, the address is cleaned, and a line says where it came from
+  (function () { var m = /[?&]cart=([^&#]+)/.exec(location.search); if (!m) return;
+    var its = decodeURIComponent(m[1]).split(',').map(function (t) { var x = /^([eg])(\d+)x(\d)$/.exec(t); return x ? { f: x[1] === 'e' ? 'edison' : 'goat', i: +x[2], q: +x[3] } : null; }).filter(function (x) { return x && x.q > 0; });
+    if (its.length) { S.items = its; S.shared = true; save(); }
+    try { history.replaceState(null, '', location.pathname); } catch (e) {} })();
+  var shareUrl = function () { return location.origin + '/buy/cards/?cart=' + S.items.map(function (x) { return (x.f === 'edison' ? 'e' : 'g') + x.i + 'x' + x.q; }).join(','); };
+  // Card text for the preview, one file per format, loaded the first time a card is opened
+  var TX = {};
+  var text = function (f, id) { if (!TX[f]) { TX[f] = fetch('/buy/cards/text-' + f + '.json?v=' + M.date).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) { TX[f] = j; render(); }); return null; } return TX[f].then ? null : (TX[f][id] || ['', '']); };
   var BY = { edison: {}, goat: {} };
   ['edison', 'goat'].forEach(function (f) { M[f].cards.forEach(function (c) { c.f = f; BY[f][c.i] = c; }); });
   var ALL = M.edison.cards.map(function (c) { var g = BY.goat[c.i]; return g && g.s > c.s ? Object.assign({}, c, { s: g.s }) : c; })
@@ -106,7 +116,8 @@
     var cur = S.pg, b = function (i, t, lab) { return '<button type="button" class="mpg' + (i === cur && !t ? ' on' : '') + '" data-pg="' + i + '"' + (i === cur && !t ? ' aria-current="page"' : '') + (lab ? ' aria-label="' + lab + '"' : '') + '>' + (t || (i + 1)) + '</button>'; };
     var out = cur > 0 ? b(cur - 1, '&lsaquo; Prev', 'Previous page') : '', last = -1;
     for (var i = 0; i < n; i++) {
-      if (i === 0 || i === n - 1 || Math.abs(i - cur) <= 1) { if (last > -1 && i - last > 1) out += '<span class="mpgx">…</span>'; out += b(i); last = i; }
+      var w0 = Math.max(0, Math.min(cur - 2, n - 5));
+      if (i === 0 || i === n - 1 || (i >= w0 && i < w0 + 5)) { if (last > -1 && i - last > 1) out += '<span class="mpgx">…</span>'; out += b(i); last = i; }
     }
     if (cur < n - 1) out += b(cur + 1, 'Next &rsaquo;', 'Next page');
     return '<nav class="mpager" aria-label="Pages">' + out + '</nav>';
@@ -120,6 +131,7 @@
     var pf = function (c) { var p = price(c.f, c, pk(c.f, c.i)); return p == null ? null : p; };
     if (S.sort === 'name') list.sort(function (a, b) { return a.n.localeCompare(b.n); });
     else if (S.sort === 'plo' || S.sort === 'phi') { var d = S.sort === 'plo' ? 1 : -1; list.sort(function (a, b) { var x = pf(a), y = pf(b); return x == null ? 1 : y == null ? -1 : d * (x - y); }); }
+    else if (S.sort === 'rise' || S.sort === 'drop') { var dd = S.sort === 'rise' ? -1 : 1; list = list.filter(function (c) { return S.sort === 'rise' ? c.ch > 0 : c.ch < 0; }).sort(function (a, b) { return dd * (a.ch - b.ch); }); }
     else list = list.slice().sort(function (a, b) { return b.s - a.s || a.n.localeCompare(b.n); });
     return list;
   }
@@ -137,12 +149,29 @@
         + '<button type="button" class="mopt' + (cur ? '' : ' on') + '" data-print="' + c.f + ':' + c.i + ':-1"><span>' + esc(T.name) + ' pick <small>' + esc(label(c)) + '</small></span>' + ct + '<b>' + money(price(c.f, c) || 0) + '</b></button>'
         + rows.map(function (o, j) { var on = cur && cur[1] === o.r[1] && cur[3] === o.r[3] && cur[0] === o.r[0]; return '<button type="button" class="mopt' + (on ? ' on' : '') + '" data-print="' + c.f + ':' + c.i + ':' + ps.indexOf(o.r) + '"><span>' + esc(o.r[3]) + ' <small>' + esc(o.r[1]) + '</small></span>' + ct + '<b>' + money(o.p) + '</b></button>'; }).join('') + '</div>';
     };
+    var since = function (c) { var d = M[c.f].since; return d ? fmtDate(d).replace(/, \d{4}$/, '') : 'last week'; };
+    var chg = function (c) { return c.ch ? '<em class="mchg ' + (c.ch > 0 ? 'up' : 'dn') + '" title="Cheapest copy, ' + (c.ch > 0 ? 'up' : 'down') + ' ' + Math.abs(c.ch) + '% since ' + since(c) + '">' + (c.ch > 0 ? '&#9650;' : '&#9660;') + Math.abs(c.ch) + '%</em>' : ''; };
+    var stepper = function (c, on) { return on ? '<div class="tq" role="group" aria-label="Copies of ' + esc(c.n) + '"><button type="button" data-minus="' + c.f + ':' + c.i + '" aria-label="One fewer">&minus;</button><b>' + on.q + ' in cart</b><button type="button" data-plus="' + c.f + ':' + c.i + '" aria-label="One more">+</button></div>'
+      : '<button type="button" class="btn primary add" data-add="' + c.f + ':' + c.i + '">+ Add to cart</button>'; };
+    // Card preview (Zack, 2026-12-08: "add preview to read card and add to cart from it"): the art large, its text, price and copies
+    var viewer = function () {
+      if (!S.view) return '';
+      var v = S.view.split(':'), c = BY[v[0]][+v[1]]; if (!c) return '';
+      var row = pk(c.f, c.i), p = price(c.f, c, row), t = text(c.f, c.i), on = inCart(c.f, c.i);
+      return '<div class="mvov" role="dialog" aria-modal="true" aria-label="' + esc(c.n) + '"><div class="mvbox"><button type="button" class="mvx" id="mvx" aria-label="Close">&times;</button>'
+        + '<img src="' + img(c.f, c.i) + '" alt="' + esc(c.n) + '">'
+        + '<div class="mvtx"><small>' + (c.f === 'edison' ? 'EDISON' : 'GOAT') + ' · IN ' + c.s + '% OF DECKS</small><h2>' + esc(c.n) + '</h2>'
+        + (t ? '<p class="mvk">' + esc(t[1]) + '</p><p class="mvd">' + esc(t[0]).replace(/\n/g, '<br>') + '</p>' : '<p class="note">Loading card text…</p>')
+        + '<div class="mvp"><span>' + esc(label(c, row)) + ' · ' + esc(condName()) + '</span><b>' + chg(c) + (p == null ? '–' : money(p)) + '</b></div>'
+        + stepper(c, on) + '</div></div></div>';
+    };
     var tile = function (c) {
-      var row = pk(c.f, c.i), p = price(c.f, c, row), on = !!inCart(c.f, c.i), open = S.menu === c.f + ':' + c.i;
-      return '<div class="it"><img loading="lazy" src="' + img(c.f, c.i) + '" alt=""><small>IN ' + c.s + '% OF DECKS</small><b title="' + esc(c.n) + '">' + esc(c.n) + '</b>'
+      var row = pk(c.f, c.i), p = price(c.f, c, row), on = inCart(c.f, c.i), open = S.menu === c.f + ':' + c.i;
+      return '<div class="it"><button type="button" class="mview" data-view="' + c.f + ':' + c.i + '" aria-label="Open ' + esc(c.n) + '"><img loading="lazy" src="' + img(c.f, c.i) + '" alt=""></button><small>IN ' + c.s + '% OF DECKS</small><b title="' + esc(c.n) + '">' + esc(c.n) + '</b>'
         + '<div class="mprint"><button type="button" class="msel" data-menu="' + c.f + ':' + c.i + '" aria-haspopup="listbox" aria-expanded="' + open + '">' + esc(label(c, row)) + '</button>' + (open ? menu(c) : '') + '</div>'
-        + '<div class="pr"><span class="mcond" title="Condition, set once for the whole cart">' + esc(condName()) + '</span><span>' + (p == null ? '–' : money(p)) + '</span></div>'
-        + '<button type="button" class="btn primary add' + (on ? ' in' : '') + '" data-add="' + c.f + ':' + c.i + '">' + (on ? '&#10003; In cart' : '+ Add') + '</button></div>';
+        + '<div class="pr"><span class="mcond" title="Condition, set once for the whole cart">' + esc(condName()) + '</span><span>' + chg(c) + (p == null ? '–' : money(p)) + '</span></div>'
+        // Copies (Zack, 2026-12-08: "need to be able to add multiple copies"): once in the cart, the button becomes a - N + stepper
+        + stepper(c, on) + '</div>';
     };
     var cl = function (o) {
       var p = price(o.x.f, o.c, o.x.pr);
@@ -162,7 +191,7 @@
       + ((S.kinds.length || S.rar.length) ? '<button type="button" class="linkish" id="mreset">Clear filters</button>' : '')
       + '</aside>';
     var cartIn = '<div class="mch"><h2>Your cart</h2><small>' + tot.n + ' ' + (tot.n === 1 ? 'CARD' : 'CARDS') + '</small></div>'
-      + (tot.its.length ? '<div class="mcl">' + tot.its.map(cl).join('') + '</div><button type="button" class="linkish" id="mclr" style="justify-self:start">Clear cart</button>' : '<p class="note" style="margin:0">Your cart is empty. Tap + Add on any card.</p>')
+      + (tot.its.length ? '<div class="mcl">' + tot.its.map(cl).join('') + '</div><div class="mshare"><button type="button" class="linkish" id="mclr">Clear cart</button><button type="button" class="linkish" id="mshare">' + (S.copied ? '&#10003; Link copied' : 'Copy a link to this cart') + '</button></div>' : '<p class="note" style="margin:0">Your cart is empty. Tap + Add on any card.</p>')
       + (tot.n ? '<div class="bline"><span>Card prices</span><b>' + money(tot.t) + '</b></div><div class="bline"><span>Shipping (est.)</span><b>' + money(tot.ship) + '</b></div><div class="btot"><span>Estimated total</span><b>' + money(tot.t + tot.ship) + '</b></div>' : '')
       + '<button type="button" class="btn primary bgo" id="mgo"' + (tot.n ? '' : ' disabled') + '>Send to TCGplayer &#8599;</button>'
       // Estimate line right under the Send button (Zack, 2026-12-08)
@@ -185,7 +214,7 @@
           + fs.map(function (f) { var ds = DECKS.filter(function (d) { return d.f === f && (!q || d.n.toLowerCase().indexOf(q) > -1); }); return ds.length ? '<p class="mdh">' + (f === 'edison' ? 'Edison' : 'Goat') + ' decks</p>' + ds.map(function (d) { var id = d.f + ':' + d.n, on = S.deck === id; return '<button type="button" class="mrad' + (on ? ' on' : '') + '" data-deck="' + esc(id) + '"><i></i>' + esc(d.n) + '<small>' + esc(d.t) + '</small></button>'; }).join('') : ''; }).join('') + '</div></div>';
       };
       var opts = function (list, cur, attr) { return '<div class="mf mchips">' + list.map(function (x) { var on = x[0] === cur; return '<button type="button" class="mrad' + (on ? ' on' : '') + '" ' + attr + '="' + x[0] + '" aria-pressed="' + on + '"><i></i>' + x[1] + '</button>'; }).join('') + '</div>'; };
-      var barH = '<div class="mbar"><div class="mbrow">'
+      var barH = '<div class="mbar"><div class="mbrow"><div class="mbf">'
         + pop('fmt', '<small>Format</small>' + (S.fmt === 'all' ? 'All' : fmtName(S.fmt)), S.fmt !== 'all', opts(FMTS, S.fmt, 'data-fmt'))
         + pop('deck', '<small>Deck</small><span class="mdk">' + (deckOf() ? esc(deckOf().n) : 'Any') + '</span>', !!deckOf(), deckMenu())
         + pop('build', '<small>Build</small>' + T.name + (S.tier === 'tournament' ? (S.cap ? ' · up to $' + S.cap : ' · no cap') : ''), true, sec(2))
@@ -193,14 +222,14 @@
         + pop('rar', esc(rarLab), S.rar.length, sec(4))
         + pop('cond', '<small>Condition</small>' + esc(condName()), true, sec(5).replace(/<small class="note">[^<]*<\/small>/, '').replace(/<button[^>]*id="mreset"[^>]*>[^<]*<\/button>/, ''))
         + pop('sort', '<small>Sort</small>' + SORTS.find(function (x) { return x[0] === S.sort; })[1].replace('Name: ', '').replace('Price: ', 'Price '), S.sort !== 'played', opts(SORTS, S.sort, 'data-sort'))
-        + '<span class="mbdate" title="TCGplayer prices, refreshed every day">Prices updated<b>' + fmtDate(M.date).replace(/, \d{4}$/, '') + '</b></span>'
+        + '</div>'
         + pop('cart', '<span class="mbcart"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>Cart <b>' + tot.n + '</b>' + (tot.n ? ' · ' + money(tot.t + tot.ship) : '') + '</span>', tot.n, '<div class="bpanel buysum mcart">' + cartIn + '</div>', true)
         + '</div></div>';
       var dk = deckOf();
       var head2 = dk ? list.length + ' cards in ' + dk.n + ' (' + (dk.f === 'edison' ? 'Edison' : 'Goat') + ')' : searching() ? list.length + ' matching ' + fname + ' cards' : list.length + ' ' + fname + (S.staples ? ' staples' : ' cards') + (pages > 1 ? ' · page ' + (S.pg + 1) + ' of ' + pages : '');
       host.innerHTML = '<div class="mkt mkbar">' + barH
-        + '<div class="mrow2"><p class="mcount">' + esc(head2) + (S.kinds.length || S.rar.length || S.staples || S.deck ? ' <button type="button" class="linkish mbclr" id="mreset">Clear filters</button>' : '') + '</p><input type="search" id="mq" placeholder="Search a card name" autocomplete="off" value="' + esc(S.q) + '">' + (dk ? '<button type="button" class="btn primary mdeckadd" id="mdeckadd">+ Add the whole deck</button>' : '') + '</div>'
-        + '<section class="mgrid">' + (list.length ? '<div class="mcards">' + list.slice(S.pg * PAGE, S.pg * PAGE + PAGE).map(tile).join('') + '</div>' + pager(pages) : '<p class="note">No ' + fname + ' card matches. Try clearing a filter.</p>') + '</section></div>';
+        + (S.shared ? '<p class="mshared">This cart came from a shared link. <button type="button" class="linkish" id="mshok">OK</button></p>' : '') + '<div class="mrow2"><p class="mcount">' + esc(head2) + '<span class="mbdate" title="TCGplayer prices, refreshed every day">Prices updated ' + fmtDate(M.date).replace(/, \d{4}$/, '') + '</span>' + (S.kinds.length || S.rar.length || S.staples || S.deck ? ' <button type="button" class="linkish mbclr" id="mreset">Clear filters</button>' : '') + '</p><input type="search" id="mq" placeholder="Search a card name" autocomplete="off" value="' + esc(S.q) + '">' + (dk ? '<button type="button" class="btn primary mdeckadd" id="mdeckadd">+ Add the whole deck</button>' : '') + '</div>'
+        + '<section class="mgrid">' + (list.length ? '<div class="mcards">' + list.slice(S.pg * PAGE, S.pg * PAGE + PAGE).map(tile).join('') + '</div>' + pager(pages) : '<p class="note">No ' + fname + ' card matches. Try clearing a filter.</p>') + '</section></div>' + viewer();
       if (focus === 'mq') { var q0 = document.getElementById('mq'); if (q0) { q0.focus(); try { q0.setSelectionRange(q0.value.length, q0.value.length); } catch (er) {} } }
       banner(); fit(); return;
     }
@@ -221,6 +250,7 @@
   var toggle = function (a, v) { var i = a.indexOf(v); if (i > -1) a.splice(i, 1); else a.push(v); };
   host.addEventListener('click', function (e) {
     var b = e.target.closest('button');
+    if (!b && S.view && e.target.classList.contains('mvov')) { S.view = null; render(); return; }
     if (!b) { if ((S.menu && !e.target.closest('.mmenu')) || (S.pop && !e.target.closest('.mpop'))) { if (!e.target.closest('.mmenu')) S.menu = null; if (!e.target.closest('.mpop')) S.pop = null; render(); } return; }
     if (S.pop && !b.closest('.mpop') && !b.dataset.pop) S.pop = null;
     if (b.dataset.pop) { S.pop = S.pop === b.dataset.pop ? null : b.dataset.pop; render(); return; }
@@ -236,7 +266,12 @@
     if (b.dataset.deck != null) { S.deck = b.dataset.deck || null; S.pg = 0; S.pop = null; render(); return; }
     if (b.id === 'mdeckadd') { var dk2 = deckOf(); if (dk2) { dk2.c.forEach(function (e) { var x = inCart(dk2.f, e[0]); if (x) x.q = Math.max(x.q, e[1]); else { var o2 = { f: dk2.f, i: e[0], q: e[1] }, r2 = pk(dk2.f, e[0]); if (r2) o2.pr = r2; S.items.push(o2); } }); save(); S.pop = 'cart'; render(); } return; }
     if (b.dataset.sort) { S.sort = b.dataset.sort; S.pg = 0; S.pop = null; render(); return; }
-    if (b.dataset.tier) { S.tier = b.dataset.tier; S.pick = {}; save(); render(); return; }
+    if (b.dataset.tier) { S.tier = b.dataset.tier; S.pick = {}; S.pop = null; save(); render(); return; }
+    if (b.dataset.view) { S.view = b.dataset.view; S.menu = null; S.pop = null; render(); var x0 = document.getElementById('mvx'); if (x0) x0.focus(); return; }
+    if (b.id === 'mvx') { S.view = null; render(); return; }
+    if (b.id === 'mshok') { S.shared = false; render(); return; }
+    if (b.id === 'mshare') { var u = shareUrl(), done = function () { S.copied = true; render(); setTimeout(function () { S.copied = false; render(); }, 2500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, function () { prompt('Copy this link', u); }); else prompt('Copy this link', u); return; }
     if (b.dataset.staples) { S.staples = !S.staples; S.q = ''; S.pg = 0; save(); render(); return; }
     if (b.dataset.kind) { toggle(S.kinds, b.dataset.kind); S.pg = 0; render(); return; }
     if (b.dataset.rar) { toggle(S.rar, +b.dataset.rar); S.pg = 0; render(); return; }
@@ -251,7 +286,7 @@
     if (b.id === 'mgo' || b.id === 'mgo2') { if (totals().n) nudge(); return; }
     render();
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (S.menu || S.pop)) { S.menu = null; S.pop = null; render(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (S.menu || S.pop || S.view)) { S.menu = null; S.pop = null; S.view = null; render(); } });
   document.addEventListener('click', function (e) { if (S.pop && e.target.isConnected && !host.contains(e.target)) { S.pop = null; render(); } });
   host.addEventListener('change', function (e) {
     var t = e.target;

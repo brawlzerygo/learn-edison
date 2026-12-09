@@ -30,6 +30,21 @@ const prPrice = (pr, tier) => { const m = [pr[4], pr[5]].filter(x => x != null);
 // shipping by order size, as buyShip in js/app.js (keep in step)
 const buyShip = (ids, v) => { const k = new Set(ids).size; if (!k) return 0; const pk = Math.max(1, Math.round(k * 0.65)), avg = v / pk; return pk * (avg < 5 ? 1.02 : avg < 8 ? 0.6 : 0.34); };
 const r2 = n => Math.round(n * 100) / 100;
+// Price change (Zack, 2026-12-08: "price change yes"): each card's cheapest price now against about a week ago, read from
+// the preview repo's history of <fmt>/data/prices.js (pushed with every price refresh); the oldest copy when there is no
+// week yet. Only moves of 5% or more on cards over a quarter are kept, so pennies don't show as big swings.
+const { execFileSync } = await import('node:child_process');
+function oldPrices(fmt) {
+  try {
+    const repo = path.join(ROOT, 'site-preview'), file = `${fmt}/data/prices.js`;
+    const log = execFileSync('git', ['-C', repo, 'log', '--format=%H %ad', '--date=short', '--', file], { encoding: 'utf8' }).trim().split('\n').filter(Boolean).map(l => l.split(' '));
+    if (!log.length) return null;
+    const cut = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    const pick = log.find(([, d]) => d <= cut) || log[log.length - 1];
+    const ctx = { window: {} }; vm.runInNewContext(execFileSync('git', ['-C', repo, 'show', `${pick[0]}:${file}`], { encoding: 'utf8', maxBuffer: 64 << 20 }), ctx);
+    return ctx.window[fmt.toUpperCase() + '_PRICES'] || null;
+  } catch (e) { return null; }
+}
 
 function format(fmt) {
   const dir = fmt === 'edison' ? '' : 'goat/', P = fmt.toUpperCase();
@@ -54,28 +69,31 @@ function format(fmt) {
   // deck share: a card counts once per deck that runs it anywhere (Main, Extra or Side), like the Staples page
   const runs = new Map(); for (const d of decks) for (const id of new Set([...d.main, ...(d.extra || []), ...(d.side || [])])) runs.set(id, (runs.get(id) || 0) + 1);
   const kind = r => r.k === 'spell' ? 's' : r.k === 'trap' ? 't' : r.k === 'synchro' || r.k === 'fusion' ? 'x' : 'm';
-  const list = [];
+  const list = [], old = oldPrices(fmt);
+  const change = id => { const a = old && old.p[id], b = prices.p[id]; if (!a || !b || a[0] == null || b[0] == null || a[0] < 0.25 || b[0] < 0.25) return 0; const c = Math.round(100 * (b[0] - a[0]) / a[0]); return Math.abs(c) >= 5 ? c : 0; };
   // Every card legal in the format (Zack, 2026-12-08: "need to add all legal cards in the format"): the whole card
   // list minus Forbidden cards and tokens, as long as TCGplayer sells it. Cards no deck runs get a 0% deck share.
   for (const r of cards) { const id = r.id, n = runs.get(id) || 0; if (r.k === 'token' || r.b === 'F' || !prices.p[id]) continue;
     list.push({ i: id, n: r.n, k: kind(r), s: Math.round(100 * n / decks.length), p: TIERS.map(t => { const v = price(id, t); return v == null ? null : r2(v); }), l: TIERS.map(t => line(r, t)), t: CAPS.map(c => { const v = price(id, 'tournament', c); const d = defPrint(id, 'tournament', c); return [v == null ? null : r2(v), line(r, 'tournament', c), d ? d[3] + ' · ' + d[1] : '']; }),
-      d: TIERS.map(t => { const d = defPrint(id, t); return d ? d[3] + ' · ' + d[1] : ''; }), rb: (prints[id] || []).reduce((m, pr) => m | (1 << rgrp(pr[3])), 0) }); }
+      d: TIERS.map(t => { const d = defPrint(id, t); return d ? d[3] + ' · ' + d[1] : ''; }), rb: (prints[id] || []).reduce((m, pr) => m | (1 << rgrp(pr[3])), 0), ch: change(id) }); }
   list.sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
   // "From $X": the cheapest deck at Budget prices with estimated shipping, the Budget tile's total on Build & buy (Main
   // Deck plus, in Edison, only the staple Extra Deck monsters). Since 2026-12-02 Tournament is the high-rarity build.
   let from = Infinity, fromDeck = '';
   for (const d of decks) { const ids = [...d.main, ...(d.extra || []).filter(id => fmt !== 'edison' || BUDGETX.has((byId.get(id) || {}).n))].filter(id => prices.p[id]); let t = 0; for (const id of ids) t += price(id, 'budget') || 0; t += buyShip(ids, t); if (t && t < from) { from = t; fromDeck = d.name; } }
   const dl = decks.map(d => { const q = new Map(); for (const id of [...d.main, ...(d.extra || [])]) if (prices.p[id]) q.set(id, (q.get(id) || 0) + 1); return { n: d.name, t: d.tier, c: [...q] }; });
-  return { list, dl, date: prices.date, decks: decks.length, from: Math.floor(from), fromDeck };
+  const text = {}; for (const r of cards) if (list.length && prices.p[r.id]) text[r.id] = [r.ps || r.tx || '', r.k + (r.sub ? ' · ' + r.sub : '')];
+  return { list, dl, text, since: old ? old.date : null, date: prices.date, decks: decks.length, from: Math.floor(from), fromDeck };
 }
 
 const E = format('edison'), G = format('goat');
 fs.mkdirSync(path.join(OUT, 'cards'), { recursive: true });
+for (const [f, X] of [['edison', E], ['goat', G]]) fs.writeFileSync(path.join(OUT, `cards/text-${f}.json`), JSON.stringify(X.text));
 const DATE = E.date > G.date ? E.date : G.date;
-fs.writeFileSync(path.join(OUT, 'cards/market.js'), `/* Built by build/build_market.mjs from each format's data/prices.js and data/prints/ (TCGplayer prices of ${DATE}). Per card: d [rarity · set] of each build's default print, rb rarity groups (bits: Common, Rare, Super, Ultra, Secret, Quarter Century, Starlight, other), i id, n name, k kind (m monster, s spell, t trap, x Extra Deck), s % of decks that run it, p [budget, tournament at $10, collector] USD, l the Mass Entry line per build, t [price, line, rarity · set] for Tournament at each cap in CAPS (5 to 30 by 5, none). */\nwindow.LR_MARKET=${JSON.stringify({ date: DATE, edison: { decks: E.decks, dl: E.dl, cards: E.list }, goat: { decks: G.decks, dl: G.dl, cards: G.list } })};\n`);
+fs.writeFileSync(path.join(OUT, 'cards/market.js'), `/* Built by build/build_market.mjs from each format's data/prices.js and data/prints/ (TCGplayer prices of ${DATE}). Per card: d [rarity · set] of each build's default print, rb rarity groups (bits: Common, Rare, Super, Ultra, Secret, Quarter Century, Starlight, other), i id, n name, k kind (m monster, s spell, t trap, x Extra Deck), s % of decks that run it, p [budget, tournament at $10, collector] USD, l the Mass Entry line per build, t [price, line, rarity · set] for Tournament at each cap in CAPS (5 to 30 by 5, none). */\nwindow.LR_MARKET=${JSON.stringify({ date: DATE, edison: { decks: E.decks, dl: E.dl, since: E.since, cards: E.list }, goat: { decks: G.decks, dl: G.dl, since: G.since, cards: G.list } })};\n`);
 
 // ---- page shell: the light Build & buy look (Edison's base and theme CSS) under the hub's header and footer ----
-const V = { base: 'gs', theme: 'f2', rw: 20, rwjs: 9, mon: 7, page: 37 };
+const V = { base: 'gs', theme: 'f2', rw: 20, rwjs: 9, mon: 7, page: 45 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function page({ url, title, desc, main, extraHead = '', tail = '' }) {
   return addBuy(`<!DOCTYPE html>
@@ -127,25 +145,30 @@ document.querySelectorAll('.tbg[data-f]').forEach(function(t){var u=pick[t.datas
 // FAQ written for search (Zack, 2026-12-08: "super seo rich about building cheap competitive yugioh decks... most likely
 // questions of people searching to build goat and edison decks"). Every answer stays true to what the site does and its data;
 // the prices come from this build, so they move with TCGplayer's daily prices. Also sent as FAQPage structured data.
+// Evergreen FAQ (Zack, 2026-12-08: "remove date stamps on FAQs that will get outdated quick, just long tail seo questions
+// and sensible answers"): no prices, dates or counts that change; live prices stay on the deck and card pages.
 const FAQ = [
-  ['How much does a competitive Goat format deck cost?', `Our cheapest Goat deck starts at about $${G.from} on the Budget build, shipping estimate included (${G.fromDeck}, at TCGplayer prices of ${DATE}). Every one of our ${G.decks} Goat decks shows its full price for Budget, Tournament and Collector builds before you buy, so you can compare decks by cost.`],
-  ['How much does a competitive Edison format deck cost?', `Our cheapest Edison deck starts at about $${E.from} on the Budget build, shipping estimate included (${E.fromDeck}, at TCGplayer prices of ${DATE}). Each of our ${E.decks} Edison decks shows its full price, Main Deck and Extra Deck, for every build before you buy.`],
-  ['What is the cheapest way to build a retro Yu-Gi-Oh! deck?', 'Pick the Budget build. It uses the cheapest English print of every card, usually a common or a recent reprint, so a full competitive Goat or Edison deck costs far less than buying the original 2005 or 2010 prints. Send the list to TCGplayer, then tap Optimize my cart to cut the number of sellers and the shipping. If you already own part of the deck, buy only the missing cards from the card marketplace.'],
-  ['Can I use reprints to play Goat or Edison format?', 'Goat and Edison are defined by their card pool and banlist, not by which printing you own, so a reprint of a legal card is the same card. Tournament organizers set their own rules, so check with your event if you are unsure.'],
-  ['What is Goat format in Yu-Gi-Oh!?', 'Goat format is Yu-Gi-Oh! played with the cards and banlist of April 2005. It is named after Scapegoat, a card that shows up in many of its decks. Learn Retro has a free Goat course, card search, banlist and deck lists, and you can duel the computer with any Goat deck before you buy it.'],
+  ['How much does a competitive Goat format Yu-Gi-Oh! deck cost?', 'It depends on the deck and the build. Most Goat format Yu-Gi-Oh! decks cost far less on the Budget build, which uses the cheapest reprints, than with the original 2005 prints. Every Goat deck on Learn Retro shows its full price for Budget, Tournament and Collector builds before you buy, so you can compare decks by cost.'],
+  ['How much does a competitive Edison format Yu-Gi-Oh! deck cost?', 'It depends on the deck and the build. Each Edison format Yu-Gi-Oh! deck on Learn Retro shows its full price, Main Deck and Extra Deck, for every build before you buy. The Budget build is the cheapest way in, since most Edison staples have been reprinted.'],
+  ['What is the cheapest way to build a retro Yu-Gi-Oh! deck?', 'Pick the Budget build. It uses the cheapest English print of every card, usually a common or a recent reprint, so a full competitive Goat or Edison Yu-Gi-Oh! deck costs far less than buying the original prints. If you already own part of the deck, buy only the missing Yu-Gi-Oh! cards from the card marketplace.'],
+  ['Can I use Yu-Gi-Oh! reprints to play Goat or Edison format?', 'Goat and Edison are defined by their card pool and banlist, not by which printing you own, so a reprint of a legal card is the same card. Yu-Gi-Oh! tournament organizers set their own rules, so check with your event if you are unsure.'],
+  ['What is Goat format in Yu-Gi-Oh!?', 'Goat format is Yu-Gi-Oh! played with the cards and banlist of April 2005. It is named after Scapegoat, a card that shows up in many of its decks. Learn Retro has a free Goat course, card search, banlist and deck lists.'],
   ['What is Edison format in Yu-Gi-Oh!?', 'Edison format is Yu-Gi-Oh! played with the cards and banlist of April 2010, the early Synchro era. It is named after the 2010 Shonen Jump Championship in Edison, New Jersey. Learn Retro has a free Edison course, card search, banlist and deck lists.'],
-  ['What are the best Goat and Edison decks to buy?', `We list ${G.decks} Goat decks and ${E.decks} Edison decks, grouped from the top competitive decks down to rogue and casual picks, each with its full card list and price. Not sure which to pick? Duel the computer with any of them for free at play.learnretro.com before you spend anything.`],
-  ['How many cards do I need for a Goat or Edison deck?', 'A Main Deck has 40 to 60 cards, with up to 3 copies of a card unless the banlist limits it, plus a Side Deck of up to 15 cards. Our deck lists show the exact cards and how many of each, and Build &amp; buy sends the whole list to TCGplayer at once.'],
-  ['Can I buy single cards for Goat or Edison?', `Yes. The card marketplace lists every card legal in each format that TCGplayer sells (${G.list.length} for Goat and ${E.list.length} for Edison), sorted by how many of our decks play it. Add the staples you need to one cart for both formats and send it to TCGplayer.`],
-  ['Does Learn Retro sell cards?', 'No. We build the list and send it to TCGplayer, where real sellers fill your order. TCGplayer sets the final prices and shipping.'],
-  ['Where do the prices come from?', "TCGplayer's price data, refreshed every day. The date is on every price we show. Prices on TCGplayer can change after that, so your cart may differ a little from our estimate."],
-  ['Which printings do I get?', "It depends on the build you pick. Budget gets the cheapest copy of each card, usually a common or a reprint. Tournament gets each card's flashiest modern print, like a Quarter Century Secret Rare, up to a price per card you choose ($10 unless you change it). Collector gets the original print of every card. You can also pick a different print for any single card."],
-  ['How do I pay less for shipping?', 'After Add to Cart, tap Optimize my cart. TCGplayer moves your cards to fewer sellers.'],
+  ['What are the best Goat and Edison Yu-Gi-Oh! decks to buy?', 'Learn Retro lists 100+ Goat and Edison Yu-Gi-Oh! decks, grouped from the top competitive decks down to rogue and casual picks, each with its full card list and price. Not sure which to pick? Duel the computer with any of them for free at play.learnretro.com before you spend anything.'],
+  ['What is a good Goat format deck for beginners?', 'A straightforward deck that uses the format\'s staple cards teaches you the most, since you will see those cards in every Goat format Yu-Gi-Oh! match. Try a few decks against the computer for free at play.learnretro.com, then buy the one you enjoy.'],
+  ['What is a good Edison format deck for beginners?', 'Pick a deck whose game plan you can follow turn by turn, then learn the Synchro staples it shares with the rest of the format. The free Edison course on Learn Retro walks through the top Edison Yu-Gi-Oh! decks, and you can play any of them against the computer first.'],
+  ['How many cards do I need for a Goat or Edison Yu-Gi-Oh! deck?', 'A Yu-Gi-Oh! Main Deck has 40 to 60 cards, with up to 3 copies of a card unless the banlist limits it, plus a Side Deck of up to 15 cards and an Extra Deck of up to 15. Our deck lists show the exact cards and how many of each, and Build &amp; buy sends the whole list to TCGplayer at once.'],
+  ['Can I buy single Yu-Gi-Oh! cards for Goat or Edison?', 'Yes. The card marketplace lists every Yu-Gi-Oh! card legal in each format that TCGplayer sells, sorted by how many decks play it. Add the staples you need to one cart for both formats and send it to TCGplayer.'],
+  ['Which Yu-Gi-Oh! staples should I buy first for retro formats?', 'Start with the cards most decks play, like the format\'s best Spell and Trap cards. The card marketplace sorts by Most played and has a Staples filter, so the cards that go in almost every Goat or Edison Yu-Gi-Oh! deck come first.'],
+  ['Does Learn Retro sell Yu-Gi-Oh! cards?', 'No. We build the list and send it to TCGplayer, where real sellers fill your order. TCGplayer sets the final prices and shipping.'],
+  ['Where do the prices come from?', "TCGplayer's price data, refreshed every day. Prices on TCGplayer can change after that, so your cart may differ a little from our estimate."],
+  ['Which Yu-Gi-Oh! card printings do I get?', "It depends on the build you pick. Budget gets the cheapest copy of each card, usually a common or a reprint. Tournament gets each card's flashiest modern print, up to a price per card you choose. Collector gets the original print of every card. You can also pick a different print for any single card."],
+  ['How do I pay less for shipping on Yu-Gi-Oh! cards?', 'Buy everything in one order. After Add to Cart on TCGplayer, use Optimize my cart, which moves your cards to fewer sellers.'],
 ];
 const faqLD = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 const buyMain = `<div class="pagehead"><div><h1>Buy retro <span class="nw">Yu-Gi-Oh!</span> decks and cards</h1><p class="blead">Your deck, in your hands. Pick any Goat or Edison deck, choose your build, and send the whole list to TCGplayer in one tap. Or fill the gaps with single cards.</p></div></div>
-<section class="fastdeck" aria-label="A full competitive deck in a few clicks"><span class="fdbadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="5.2" width="9.6" height="13.6" rx="1.6" transform="rotate(-12 8 12)"/><rect x="11.2" y="5.2" width="9.6" height="13.6" rx="1.6" transform="rotate(12 16 12)"/><rect x="7.2" y="3.6" width="9.6" height="13.6" rx="1.6" fill="#ff5b1f"/><path d="M12 7.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></svg></span>
-<div class="fdtx"><small class="fdk">New · Build &amp; buy</small><h2>A full competitive deck, in a few clicks</h2>
+<section class="fastdeck" aria-label="A full competitive deck in a few clicks"><span class="fdbadge" aria-hidden="true"><img src="/img/icon-t4-512.png" alt=""></span>
+<div class="fdtx"><small class="fdk">Build &amp; buy</small><h2>A full competitive deck, in a few clicks</h2>
 <ol class="fdsteps"><li><i>1</i>Pick a top deck</li><li><i>2</i>Pick your build</li><li><i>3</i>Send it to TCGplayer</li></ol></div>
 <div class="fdgo"><a class="btn primary fdg" href="/goat/buy/">Goat deck &rarr;</a><a class="btn primary fde" href="/edison/buy/">Edison deck &rarr;</a></div></section>
 <div class="doors">
@@ -157,7 +180,7 @@ const buyMain = `<div class="pagehead"><div><h1>Buy retro <span class="nw">Yu-Gi
 <div class="hst"><span class="hic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg></span><small>STEP 1</small><b>Pick a deck or cards</b><p>Start from a prebuilt deck, one you saved in the Deck Builder, or single cards.</p></div>
 <div class="hst"><span class="hic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span><small>STEP 2</small><b>Choose your build</b><p>Budget is the cheapest copy of each card. Tournament is the flashiest modern print of each card, up to a price cap you set. Collector is the original prints.</p></div>
 <div class="hst"><span class="hic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11h11L21 7H6.2"/></svg></span><small>STEP 3</small><b>Send it to TCGplayer</b><p>Every card lands in your TCGplayer cart. Tap Optimize my cart to save on shipping, then check out.</p></div></div></section>
-<section class="bpanel faqs"><h2 class="bh">Building cheap competitive Goat and Edison decks: questions</h2><div class="acc">
+<section class="bpanel faqs"><h2 class="bh">FAQs about building cheap competitive Goat and Edison Yu-Gi-Oh! decks</h2><div class="acc">
 ${FAQ.map(([q, a], i) => `<details${i ? '' : ' open'}><summary>${q}<i aria-hidden="true"></i></summary><p>${a}</p></details>`).join('\n')}</div>
 <p class="disc">Learn Retro may earn a small commission from TCGplayer when you buy through these links, at no extra cost to you.</p></section>`;
 fs.writeFileSync(path.join(OUT, 'index.html'), page({
