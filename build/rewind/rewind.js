@@ -37,6 +37,7 @@
     var app = document.getElementById('app');
     if (app) { lessonKeys(); new MutationObserver(lessonKeys).observe(app, { childList: true, subtree: true }); }
     hubHeader(); // the shared header's menus (hub, blog, privacy, roadmap)
+    oneMenu();
     if (fmt !== 'hub') return;
     var head = document.querySelector('header .wrap'), hero = document.querySelector('.hero h1');
     if (head && hero) { // the older hub header (before 2026-11-30)
@@ -52,6 +53,25 @@
       eye.textContent = '◀◀ Rewind to classic Yu-Gi-Oh!';
       hero.parentNode.insertBefore(eye, hero);
     }
+  }
+  // One phone menu on Edison and Goat pages (Zack, 2026-12-08: "yes merge them"). The format bar's menu button
+  // (#mburger) stays, since that bar sticks to the top; the main header's own phone button is hidden there, and its
+  // links (Formats, Build & buy, Blog, Community, Follow) are added under the format's sections in #mnav.
+  function oneMenu() {
+    var nav = document.getElementById('mnav'), src = document.getElementById('lrm-phone');
+    if (!nav || !src || nav.dataset.lrOne) return;
+    if (!nav.children.length) { addEventListener('load', oneMenu, { once: true }); return; }
+    nav.dataset.lrOne = '1';
+    var soc = nav.querySelector('.msoc'); if (soc) soc.remove();
+    var out = '', open = false;
+    [].forEach.call(src.children, function (el) {
+      if (el.classList.contains('lrm-hd')) { out += (open ? '</section>' : '') + '<section class="mlr"><h5>' + el.textContent + '</h5>'; open = true; return; }
+      if (el.tagName !== 'A') return;
+      var b = el.querySelector('b'), t = (b ? b.textContent : el.textContent).trim();
+      if (!open) { out += '<section class="mlr">'; open = true; }
+      out += '<a href="' + el.getAttribute('href') + '"' + (el.target ? ' target="' + el.target + '" rel="noopener"' : '') + '>' + t + '</a>';
+    });
+    nav.insertAdjacentHTML('beforeend', out + (open ? '</section>' : ''));
   }
   // The hub header's menus (Formats, Community, and the phone menu): one open at a time; a second tap, a tap
   // elsewhere or Esc closes it. Also fills "New on the blog" from the blog's feed.

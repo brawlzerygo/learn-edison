@@ -484,3 +484,15 @@ html[data-rw] .lrhead .lrdd-phone{display:none}
 @media (min-width:2300px){html:is([data-rw=hub],[data-rw=blog]),html:is([data-rw=edison],[data-rw=goat]):not(:has(.arena,.board,.wk-main,.builder,.buy)){zoom:1.35}}
 @media (min-width:2800px){html:is([data-rw=hub],[data-rw=blog]),html:is([data-rw=edison],[data-rw=goat]):not(:has(.arena,.board,.wk-main,.builder,.buy)){zoom:1.6}}
 @media (min-width:3400px){html:is([data-rw=hub],[data-rw=blog]),html:is([data-rw=edison],[data-rw=goat]):not(:has(.arena,.board,.wk-main,.builder,.buy)){zoom:1.8}}
+/* Edison and Goat: the main site header on top, the format's own bar under it (Zack, 2026-12-08: "a consistent header
+   across all pages... just have the goat/edison dropdowns added on their pages"). The bar drops its logo, socials and
+   stripes, since the main header above has them. */
+html:is([data-rw=edison],[data-rw=goat]):has(header.lrhead) .top::before{display:none}
+html:is([data-rw=edison],[data-rw=goat]):has(header.lrhead) .top .bhub,html:is([data-rw=edison],[data-rw=goat]):has(header.lrhead) .top .hsoc{display:none}
+html:is([data-rw=edison],[data-rw=goat]):has(header.lrhead) .top{background:#211914;border-bottom:1px solid #3a2e26}
+html:is([data-rw=edison],[data-rw=goat]):has(header.lrhead) .top .top-in{min-height:56px;padding-top:6px;padding-bottom:6px}
+html:is([data-rw=edison],[data-rw=goat]):has(header.lrhead) .top .brand{gap:0}
+html:is([data-rw=edison],[data-rw=goat]):has(header.lrhead) .top .fmtsw{margin-left:0;padding-left:0;border-left:0}
+/* One phone menu on Edison and Goat (Zack, 2026-12-08): the format bar's button is the only one; the main header shows the logo and Play */
+@media (max-width:760px){html:is([data-rw=edison],[data-rw=goat]):has(#mburger) .lrhead .lrdd-phone{display:none}}
+html:is([data-rw=edison],[data-rw=goat]) .mnav .mlr h5{color:#c2410c}

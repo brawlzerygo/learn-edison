@@ -96,11 +96,11 @@ const BUYFOOT = ['Decks and cards', 'Edison decks', 'Goat decks', 'Card marketpl
 const buyLinks = () => BUY.map(([h, t, sub]) => `<a href="${h}"><span><b>${t}</b><small>${sub}</small></span><span class="lrm-ar" aria-hidden="true">&rarr;</span></a>`).join('');
 export function addBuy(html) {
   let s = html;
-  const col = `<nav class="lrf-col lrf-buy" aria-label="Buy"><h2>Buy</h2>${BUY.map(([h], i) => `<a href="${h}">${BUYFOOT[i]}</a>`).join('')}</nav>`;
+  const col = `<nav class="lrf-col lrf-buy" aria-label="Build and buy"><h2>Build &amp; buy</h2>${BUY.map(([h], i) => `<a href="${h}">${BUYFOOT[i]}</a>`).join('')}</nav>`;
   if (!s.includes('lrf-buy')) s = s.replace('<nav class="lrf-col lrf-follow"', () => col + '<nav class="lrf-col lrf-follow"');
   if (!s.includes('lrm-buy')) {
-    s = s.replace('<a class="lrkey lrkey-pri" href="https://play.learnretro.com/">Play</a>', m => `<div class="lrdd"><button type="button" class="lrkey" aria-expanded="false" aria-controls="lrm-buy">Buy${chev}</button><div class="lrmenu" id="lrm-buy" hidden><div class="lrm-hd">Buy</div>${buyLinks()}</div></div>\n  ` + m);
-    s = s.replace(/(<div class="lrmenu lrmenu-phone" id="lrm-phone" hidden>[\s\S]*?)<div class="lrm-hd">Community<\/div>/, (m, a) => a + `<div class="lrm-hd">Buy</div>${buyLinks()}<div class="lrm-hd">Community</div>`);
+    s = s.replace('<a class="lrkey lrkey-pri" href="https://play.learnretro.com/">Play</a>', m => `<div class="lrdd"><button type="button" class="lrkey" aria-expanded="false" aria-controls="lrm-buy">Build &amp; buy${chev}</button><div class="lrmenu" id="lrm-buy" hidden><div class="lrm-hd">Build &amp; buy</div>${buyLinks()}</div></div>\n  ` + m);
+    s = s.replace(/(<div class="lrmenu lrmenu-phone" id="lrm-phone" hidden>[\s\S]*?)<div class="lrm-hd">Community<\/div>/, (m, a) => a + `<div class="lrm-hd">Build &amp; buy</div>${buyLinks()}<div class="lrm-hd">Community</div>`);
   }
   return s;
 }
@@ -118,6 +118,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   put('goat/index.html', FOOT, footer('goat'), 'footer');
   put('hub/index.html', FOOT, footer('hub'), 'footer');
   put('hub/index.html', /<header[\s\S]*?<\/header>/, hubHeader(), 'header');
+  // Edison and Goat carry the same main header, with their own section bar (header.top) under it (Zack, 2026-12-08:
+  // "implement a consistent header across all pages... just have the goat/edison dropdowns added on their pages").
+  for (const f of ['index.html', 'goat/index.html']) {
+    const p = path.join(ROOT, f); let s = fs.readFileSync(p, 'utf8');
+    s = s.replace(/<header class="lrhead">[\s\S]*?<\/header>\n?/, '');
+    s = s.replace('<header class="top">', () => hubHeader() + '\n<header class="top">');
+    fs.writeFileSync(p, s); console.log(`${f}: main header`);
+  }
   fs.writeFileSync(path.join(ROOT, 'hub/tools/footer.html'), footer('hub') + '\n'); console.log('hub/tools/footer.html');
   fs.writeFileSync(path.join(ROOT, 'hub/tools/header.html'), hubHeader() + '\n'); console.log('hub/tools/header.html');
 }

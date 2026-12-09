@@ -3,7 +3,7 @@
 // price refresh: `node build/build_market.mjs`. It writes build/buy-site/ (index.html, cards/index.html, cards/market.js);
 // build/assemble.mjs --preview copies that folder to /buy/. Preview only until the TCGplayer affiliate is approved.
 //
-// market.js holds, per format, every card that appears in at least one of our decks and that TCGplayer sells: its deck
+// market.js holds, per format, every legal card (not Forbidden) that TCGplayer sells: its deck
 // share, kind and, for each build (Budget, Tournament, Collector), the price and the exact Mass Entry line. Those come
 // from the same rules as Build & buy (prPrice/defPrint in js/app.js), so a card costs the same on both pages and lands in
 // the TCGplayer cart the same way.
@@ -18,6 +18,8 @@ const TIERS = ['budget', 'tournament', 'collector'];
 const CAPS = [5, 10, 15, 20, 25, 30, 0]; // the Tournament price caps, as in js/app.js (0 = no cap); $10 is the default
 const RTIER = [/Starlight/, /Ghost/, /Quarter Century/, /Platinum Secret/, /Prismatic (Secret|Ultimate|Collector)/, /Pharaoh/, /Secret/, /Ultimate/, /Gold/, /Ultra/];
 const rtier = r => { const i = RTIER.findIndex(x => x.test(r || '')); return i < 0 ? 99 : i; };
+// Rarity groups for the marketplace filter (Zack, 2026-12-08): rb on each card is a bit per group it has a print in. Keep in step with RGRP in buy-site/cards/app.js
+const rgrp = r => /Starlight/i.test(r) ? 6 : /Quarter Century/i.test(r) ? 5 : /Secret/i.test(r) ? 4 : /Ultra/i.test(r) && !/Ultimate/i.test(r) ? 3 : /Super/i.test(r) ? 2 : /Common|Short Print/i.test(r) ? 0 : /Gold|Ghost|Ultimate|Collector|Platinum Rare/i.test(r) ? 7 : 1;
 const HIRAR = /Ultra|Secret|Ultimate|Gold|Ghost|Starlight|Platinum|Collector|Pharaoh/i;
 const BUDGETX = new Set(['Stardust Dragon', 'Black Rose Dragon', 'Brionac, Dragon of the Ice Barrier', 'Goyo Guardian', 'Colossal Fighter', 'Ally of Justice Catastor', 'Chimeratech Fortress Dragon', 'Thought Ruler Archfiend', 'Red Dragon Archfiend']); // Edison's, as in js/app.js
 // Same as prPrice in js/app.js (keep in step)
@@ -51,8 +53,11 @@ function format(fmt) {
   const runs = new Map(); for (const d of decks) for (const id of new Set([...d.main, ...(d.extra || []), ...(d.side || [])])) runs.set(id, (runs.get(id) || 0) + 1);
   const kind = r => r.k === 'spell' ? 's' : r.k === 'trap' ? 't' : r.k === 'synchro' || r.k === 'fusion' ? 'x' : 'm';
   const list = [];
-  for (const [id, n] of runs) { const r = byId.get(id); if (!r || r.k === 'token' || !prices.p[id]) continue;
-    list.push({ i: id, n: r.n, k: kind(r), s: Math.round(100 * n / decks.length), p: TIERS.map(t => { const v = price(id, t); return v == null ? null : r2(v); }), l: TIERS.map(t => line(r, t)), t: CAPS.map(c => { const v = price(id, 'tournament', c); return [v == null ? null : r2(v), line(r, 'tournament', c)]; }) }); }
+  // Every card legal in the format (Zack, 2026-12-08: "need to add all legal cards in the format"): the whole card
+  // list minus Forbidden cards and tokens, as long as TCGplayer sells it. Cards no deck runs get a 0% deck share.
+  for (const r of cards) { const id = r.id, n = runs.get(id) || 0; if (r.k === 'token' || r.b === 'F' || !prices.p[id]) continue;
+    list.push({ i: id, n: r.n, k: kind(r), s: Math.round(100 * n / decks.length), p: TIERS.map(t => { const v = price(id, t); return v == null ? null : r2(v); }), l: TIERS.map(t => line(r, t)), t: CAPS.map(c => { const v = price(id, 'tournament', c); const d = defPrint(id, 'tournament', c); return [v == null ? null : r2(v), line(r, 'tournament', c), d ? d[3] + ' · ' + d[1] : '']; }),
+      d: TIERS.map(t => { const d = defPrint(id, t); return d ? d[3] + ' · ' + d[1] : ''; }), rb: (prints[id] || []).reduce((m, pr) => m | (1 << rgrp(pr[3])), 0) }); }
   list.sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
   // "From $X": the cheapest deck at Budget prices with estimated shipping, the Budget tile's total on Build & buy (Main
   // Deck plus, in Edison, only the staple Extra Deck monsters). Since 2026-12-02 Tournament is the high-rarity build.
@@ -64,10 +69,10 @@ function format(fmt) {
 const E = format('edison'), G = format('goat');
 fs.mkdirSync(path.join(OUT, 'cards'), { recursive: true });
 const DATE = E.date > G.date ? E.date : G.date;
-fs.writeFileSync(path.join(OUT, 'cards/market.js'), `/* Built by build/build_market.mjs from each format's data/prices.js and data/prints/ (TCGplayer prices of ${DATE}). Per card: i id, n name, k kind (m monster, s spell, t trap, x Extra Deck), s % of decks that run it, p [budget, tournament at $10, collector] USD, l the Mass Entry line per build, t [price, line] for Tournament at each cap in CAPS (5 to 30 by 5, none). */\nwindow.LR_MARKET=${JSON.stringify({ date: DATE, edison: { decks: E.decks, cards: E.list }, goat: { decks: G.decks, cards: G.list } })};\n`);
+fs.writeFileSync(path.join(OUT, 'cards/market.js'), `/* Built by build/build_market.mjs from each format's data/prices.js and data/prints/ (TCGplayer prices of ${DATE}). Per card: d [rarity · set] of each build's default print, rb rarity groups (bits: Common, Rare, Super, Ultra, Secret, Quarter Century, Starlight, other), i id, n name, k kind (m monster, s spell, t trap, x Extra Deck), s % of decks that run it, p [budget, tournament at $10, collector] USD, l the Mass Entry line per build, t [price, line, rarity · set] for Tournament at each cap in CAPS (5 to 30 by 5, none). */\nwindow.LR_MARKET=${JSON.stringify({ date: DATE, edison: { decks: E.decks, cards: E.list }, goat: { decks: G.decks, cards: G.list } })};\n`);
 
 // ---- page shell: the light Build & buy look (Edison's base and theme CSS) under the hub's header and footer ----
-const V = { base: 'gs', theme: 'f2', rw: 17, rwjs: 8, mon: 7, page: 11 };
+const V = { base: 'gs', theme: 'f2', rw: 20, rwjs: 9, mon: 7, page: 23 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function page({ url, title, desc, main, extraHead = '', tail = '' }) {
   return addBuy(`<!DOCTYPE html>
@@ -124,9 +129,13 @@ const FAQ = [
 ];
 const faqLD = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 const buyMain = `<div class="pagehead"><div><h1>Buy retro <span class="nw">Yu-Gi-Oh!</span> decks and cards</h1><p class="blead">Your deck, in your hands. Pick any Goat or Edison deck, choose your build, and send the whole list to TCGplayer in one tap. Or fill the gaps with single cards.</p></div></div>
+<section class="fastdeck" aria-label="A full competitive deck in a few clicks"><span class="fdbadge" aria-hidden="true"><b>3</b><small>steps</small></span>
+<div class="fdtx"><small class="fdk">New · Build &amp; buy</small><h2>A full competitive deck, in a few clicks</h2>
+<ol class="fdsteps"><li><i>1</i>Pick a top deck</li><li><i>2</i>Pick your build</li><li><i>3</i>Send it to TCGplayer</li></ol></div>
+<div class="fdgo"><a class="btn primary fdg" href="/goat/buy/">Goat deck &rarr;</a><a class="btn primary fde" href="/edison/buy/">Edison deck &rarr;</a></div></section>
 <div class="doors">
-<a class="btier door" href="/edison/buy/"><span class="tbg" data-f="edison" aria-hidden="true"></span>${fan([[73580471], [44508094], [65192027], [50321796], [9748752]], 'edison')}<span class="bn">Edison decks</span><span class="bp"><span class="from">From $${E.from}</span><em>50+ prebuilt decks from April 2010</em></span><ul><li>Budget, Tournament or Collector</li><li>The whole deck's price before you buy</li></ul><span class="btn primary">Build &amp; buy an Edison deck</span></a>
 <a class="btier door" style="--c:#1c8f47;--c2:#7bd39a" href="/goat/buy/"><span class="tbg" data-f="goat" aria-hidden="true"></span>${fan([[71413901], [9596126], [72989439], [73915051], [63519819]], 'goat')}<span class="bn">Goat decks</span><span class="bp"><span class="from">From $${G.from}</span><em>50+ prebuilt decks from April 2005</em></span><ul><li>Budget, Tournament or Collector</li><li>The whole deck's price before you buy</li></ul><span class="btn primary">Build &amp; buy a Goat deck</span></a>
+<a class="btier door" href="/edison/buy/"><span class="tbg" data-f="edison" aria-hidden="true"></span>${fan([[73580471], [44508094], [65192027], [50321796], [9748752]], 'edison')}<span class="bn">Edison decks</span><span class="bp"><span class="from">From $${E.from}</span><em>50+ prebuilt decks from April 2010</em></span><ul><li>Budget, Tournament or Collector</li><li>The whole deck's price before you buy</li></ul><span class="btn primary">Build &amp; buy an Edison deck</span></a>
 <a class="btier door" style="--c:#f59e0b;--c2:#ffd56b" href="/buy/cards/"><span class="tbg" data-f="market" aria-hidden="true"></span>${fan([[44095762, 'edison'], [63519819, 'goat'], [44508094, 'edison'], [9596126, 'goat'], [5318639, 'edison']])}<span class="bn">Card marketplace</span><span class="bp"><span class="from">Goat &amp; Edison</span><em>Staples and single cards</em></span><ul><li>Cards from both formats in one cart</li><li>Today's TCGplayer prices</li></ul><span class="btn primary">Shop single cards</span></a>
 </div>
 <section class="bpanel hiw"><h2 class="bh">How it works</h2><div class="hline">

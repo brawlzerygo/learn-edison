@@ -69,3 +69,153 @@
  .mz .hiw .hline::before{left:27px;right:auto;top:36px;bottom:36px;width:6px;height:auto;background:linear-gradient(90deg,#ff5b1f 0 2px,transparent 2px 4px,#f59e0b 4px 6px)}
  .mz .hiw .hst{grid-template-columns:60px minmax(0,1fr);text-align:left;justify-items:start;column-gap:14px;row-gap:3px}.mz .hiw .hst .hic{grid-row:span 3}}
 @media(prefers-reduced-motion:reduce){.mz .faqs summary i{transition:none}}
+/* Card marketplace layout (Zack, 2026-12-08: "the layout of B with the filters on the left but like the cart from A", edge to
+   edge, "people want to see a lot of cards at once, and want to sort"): filters left, cards in the middle, a slim cart right.
+   Mock-ups in design/mockups/market-layout-2026-12-08/. */
+main.mz:has(#mkt),#app.mz:has(#mkt){max-width:none;padding:18px 18px 60px;margin-left:12px;margin-right:12px}
+.mz .mkt{display:grid;grid-template-columns:232px minmax(0,1fr) 290px;gap:16px;align-items:start;margin-top:14px}
+.mz .mside{position:sticky;top:84px;max-height:calc(100vh - 96px);overflow-y:auto;display:grid;gap:16px;padding:14px}
+.mz .mf{display:grid;gap:3px}.mz .mf>label{font:700 11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.mz .mf select{width:100%;margin-top:6px}.mz .mf .note{font-size:12px;margin:6px 0 0;line-height:1.4}
+.mz .mseg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:8px;overflow:hidden}
+.mz .mseg button{font:700 12px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:9px 6px;background:var(--surface);color:var(--ink);border:0;cursor:pointer}
+.mz .mseg button+button{border-left:1.5px solid var(--line)}.mz .mseg button.on{background:var(--accent);color:#fff}
+.mz .mchk,.mz .mrad{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;padding:5px 2px;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer;text-align:left;border-radius:6px}
+.mz .mchk:hover,.mz .mrad:hover{background:rgba(0,0,0,.04)}
+.mz .mchk small,.mz .mrad small{margin-left:auto;color:var(--muted);font-size:12px}
+.mz .mchk i{width:16px;height:16px;border:1.5px solid #b9a88f;border-radius:4px;flex:none;display:grid;place-items:center}
+.mz .mchk.on i{background:var(--accent);border-color:var(--accent)}.mz .mchk.on i::after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.mz .mrad i{width:16px;height:16px;border:1.5px solid #b9a88f;border-radius:50%;flex:none;display:grid;place-items:center}
+.mz .mrad.on i{border-color:var(--accent)}.mz .mrad.on i::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.mz .mgrid{min-width:0}
+.mz .mtools{display:flex;gap:10px;align-items:center}.mz .mtools input{flex:1;min-width:0}.mz .mtools select{width:auto}
+.mz .mfbtn{display:none}
+.mz .mcount{margin:10px 0;color:var(--muted);font-size:14px}
+.mz .mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mz .mcards .it b{min-height:2.5em}
+.mz .mcards .it{min-width:0;grid-template-columns:minmax(0,1fr)}
+.mz .it .add{width:100%;justify-content:center}
+.mz .mprint{position:relative}
+.mz .msel{width:100%;text-align:left;font:inherit;font-size:12.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 24px 6px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;min-height:32px}
+.mz .msel::after{content:"";position:absolute;right:9px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
+.mz .mmenu{position:absolute;z-index:40;left:0;top:calc(100% + 4px);width:max(100%,290px);max-height:300px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 30px rgba(0,0,0,.2);padding:4px}
+.mz .mmenu .note{margin:8px;font-size:13px}
+.mz .mopt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:6px;padding:7px 8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-align:left}
+.mz .mopt small{color:var(--muted);font-size:11.5px;margin-left:3px}.mz .mopt b{font:700 12.5px "Space Mono",monospace;white-space:nowrap}
+.mz .mopt:hover{background:rgba(0,0,0,.05)}.mz .mopt.on{background:#fde9dc}
+.mz .it .pr .mcond{font:700 11px "Space Grotesk",sans-serif;color:#1c7a46;background:#e3f3e8;border-radius:5px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mz .mcart{padding:14px;gap:10px}.mz .mch{display:flex;justify-content:space-between;align-items:baseline}.mz .mch h2{font-size:18px}.mz .mch small{font:700 10.5px "Space Mono",monospace;letter-spacing:.1em;color:var(--muted)}
+.mz .mcl{display:grid;grid-template-columns:minmax(0,1fr);overflow-x:hidden;max-height:42vh;overflow-y:auto}
+.mz .mcart .cl{gap:8px;font-size:13.5px}.mz .mcart .cl .cn small{font-size:9.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1280px){.mz .mkt{grid-template-columns:210px minmax(0,1fr) 260px}.mz .mcards{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}}
+@media(max-width:1060px){.mz .mkt{grid-template-columns:minmax(0,1fr) 260px}.mz .mside{display:none;position:static;max-height:none;grid-column:1/-1}.mz .mside.open{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.mz .mfbtn{display:inline-flex}.mz .mkt>.mgrid{grid-column:1}}
+@media(max-width:860px){main.mz:has(#mkt),#app.mz:has(#mkt){padding:12px 10px 40px;margin-left:6px;margin-right:6px}.mz .mkt{grid-template-columns:minmax(0,1fr)}.mz .mcart{position:static;max-height:none}.mz .mcart .bgo{display:none}
+  .mz .mtools{flex-wrap:wrap}.mz .mtools input{flex-basis:100%}.mz .mtools .mfbtn,.mz .mtools select{flex:1}.mz .mcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mz .mside.open{grid-template-columns:1fr}
+  .mz .mmenu{width:min(290px,calc(100vw - 40px))}.mz .mcards .it:nth-child(2n) .mmenu{left:auto;right:0}}
+/* "Full deck in a few clicks" banner on /buy/ (Zack, 2026-12-08: "a visual indicator that will grab peoples attention") */
+.mz .fastdeck{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:22px;margin-top:18px;padding:24px 26px 22px;border-radius:14px;background:radial-gradient(520px 260px at 92% 0%,rgba(255,91,31,.35),transparent 70%),#16110e;color:#f3ead9;box-shadow:0 10px 30px rgba(22,17,14,.25)}
+.mz .fastdeck::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(#ff5b1f 0 3px,transparent 3px 5px,#f59e0b 5px 8px)}
+.mz .fdbadge{position:relative;display:grid;place-items:center;width:86px;height:86px;border-radius:50%;background:#ff5b1f;color:#fff;line-height:1;box-shadow:0 0 0 0 rgba(255,91,31,.55);animation:fdping 2.4s ease-out infinite}
+.mz .fdbadge b{font:800 40px/1 "Space Grotesk",sans-serif;margin-top:6px}.mz .fdbadge small{font:700 11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;margin-top:-14px}
+@keyframes fdping{0%{box-shadow:0 0 0 0 rgba(255,91,31,.55)}70%,100%{box-shadow:0 0 0 18px rgba(255,91,31,0)}}
+.mz .fdk{font:700 11px "Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#ffb07f}
+.mz .fastdeck h2{margin:4px 0 10px;font:800 clamp(24px,2.6vw,34px)/1.1 "Space Grotesk",sans-serif;color:#fff}
+.mz .fdsteps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;color:#e8dccb}
+.mz .fdsteps li{display:flex;align-items:center;gap:8px}.mz .fdsteps i{font:700 12px "Space Mono",monospace;font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#2c221c;border:1px solid #4a3c31;color:#ffb07f}
+.mz .fdsteps li+li::before{content:"\2192";color:#7d6c5c;margin-right:4px}
+.mz .fdgo{display:grid;gap:10px}.mz .fdgo .btn{justify-content:center;white-space:nowrap;min-width:170px}.mz .fdgo .fdg{--c:#1c8f47;--cd:#0f5c2c;background:#1c8f47;border-color:#1c8f47;box-shadow:0 4px 0 #0f5c2c}
+@media(prefers-reduced-motion:reduce){.mz .fdbadge{animation:none}}
+@media(max-width:860px){.mz .fastdeck{grid-template-columns:auto minmax(0,1fr);gap:14px 16px;padding:22px 16px 18px}.mz .fdbadge{width:64px;height:64px}.mz .fdbadge b{font-size:30px}.mz .fdbadge small{font-size:9px;margin-top:-10px}.mz .fdgo{grid-column:1/-1;grid-template-columns:1fr 1fr}.mz .fdgo .btn{min-width:0}.mz .fdsteps{flex-direction:column;gap:6px}.mz .fdsteps li+li::before{display:none}}
+/* Marketplace scale (Zack, 2026-12-08): filters fit the screen, 6+ cards a row, cart to scale */
+.mz .mkt{grid-template-columns:clamp(188px,13vw,228px) minmax(0,1fr) clamp(228px,16vw,280px);gap:14px}
+.mz .mside{gap:12px;padding:12px;top:76px;max-height:calc(100vh - 88px)}
+.mz .mf>label{font-size:10px;margin-bottom:2px}
+.mz .mseg button{padding:7px 4px;font-size:11px}
+.mz .mrad{font-size:13.5px;padding:3px 2px}.mz .mrad small{font-size:11px}
+.mz .mf select{margin-top:4px;min-height:34px;font-size:13px}.mz .mf .note{font-size:11.5px;margin-top:4px}
+.mz .mchips{display:flex;flex-wrap:wrap;gap:5px}.mz .mchips>label{flex-basis:100%}
+.mz .mchips .mchk{width:auto;gap:5px;padding:4px 9px;font-size:12.5px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface)}
+.mz .mchips .mchk i{display:none}.mz .mchips .mchk small{margin-left:0;font-size:10.5px}
+.mz .mchips .mchk.on{background:var(--accent);border-color:var(--accent);color:#fff}.mz .mchips .mchk.on small{color:rgba(255,255,255,.85)}
+.mz .mchips .mchk:hover{border-color:var(--accent)}
+.mz .mcards{grid-template-columns:repeat(auto-fill,minmax(clamp(118px,8.4vw,168px),1fr));gap:10px}
+.mz .mcards .it{padding:6px;gap:4px;border-radius:10px}
+.mz .mcards .it small{font-size:9px;letter-spacing:.05em}.mz .mcards .it b{font-size:12.5px;min-height:2.5em}
+.mz .mcards .msel{font-size:11.5px;min-height:28px;padding:4px 20px 4px 7px}
+.mz .mcards .it .pr span{font-size:12.5px}.mz .mcards .it .pr .mcond{font-size:10px;padding:2px 5px}
+.mz .mcards .it .add{min-height:32px;padding:5px 6px;font-size:11.5px}
+.mz .mcart{padding:12px;gap:8px;top:76px}.mz .mch h2{font-size:16px}
+.mz .mcart .note{font-size:12.5px;line-height:1.45}.mz .mcart .bline,.mz .mcart .btot{font-size:13.5px}
+.mz .mcart .btn{font-size:12px;min-height:38px;padding:8px 10px}
+.mz .mcart .cl{font-size:12.5px}
+@media(max-width:1060px){.mz .mkt{grid-template-columns:minmax(0,1fr) 250px}.mz .mside.open{display:flex;flex-direction:column}}
+@media(max-width:860px){.mz .mkt{grid-template-columns:minmax(0,1fr)}.mz .mcards{grid-template-columns:repeat(2,minmax(0,1fr))}.mz .mcards .it .add{min-height:44px;font-size:12.5px}.mz .mcards .msel{min-height:40px;font-size:13px}.mz .mchips .mchk{min-height:40px;padding:6px 12px;font-size:14px}.mz .mrad{min-height:44px;font-size:15px}.mz .mf select{min-height:44px;font-size:16px}}
+.mz .mside{gap:10px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+.mz .mside .mrad{min-height:0;padding:2px 2px}.mz .mside .mrad small{font-size:10.5px;white-space:nowrap}
+.mz .mside .mrad[data-tier=collector] small,.mz .mside .mrad[data-tier=tournament] small{display:none}
+.mz .mchips{gap:4px}
+.mz .mchips .mchk{padding:2px 8px;font-size:12px;min-height:24px;border-width:1px}
+.mz .mchips .mchk small{font-size:10px}
+@media(max-width:860px){.mz .mside .mrad{min-height:44px;font-size:15px}.mz .mside .mchips .mchk{min-height:40px;padding:6px 12px;font-size:14px}}
+.mz .mside .mf .note{display:none}.mz .mside{gap:9px}.mz .mside .mf>label{margin-bottom:1px}
+.mz .mcart .btn{white-space:nowrap;letter-spacing:.06em;font-size:11.5px}
+/* No scrollbars in the cart (Zack, 2026-12-08); the list still scrolls with the wheel or a swipe */
+.mz .mcart,.mz .mcl{scrollbar-width:none}.mz .mcart::-webkit-scrollbar,.mz .mcl::-webkit-scrollbar{display:none}
+/* Cart lines: the name on one line, set under it, then quantity and price (Zack, 2026-12-08) */
+.mz .mcart .cl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;padding:7px 0}
+.mz .mcart .cl .cn{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.mz .mcart .cl .qty button{width:22px;height:22px;font-size:12px;padding:0}.mz .mcart .cl .qty b{min-width:14px;text-align:center;font-size:12.5px}
+.mz .mcart .cl .p{justify-self:end;font-size:12.5px}
+.mz .mcl{max-height:max(150px,calc(100vh - 480px));-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:14px}
+@media(max-width:860px){.mz .mcl{max-height:none;-webkit-mask-image:none;mask-image:none;padding-bottom:0}.mz .mcart .cl .qty button{width:40px;height:40px}}
+/* Filters and cart pinned to the top while you scroll, no scrollbars (Zack, 2026-12-08) */
+.mz .mside,.mz .mcart{top:12px;max-height:calc(100vh - 24px);overflow-x:hidden;scrollbar-width:none}
+.mz .mside::-webkit-scrollbar{display:none}
+.mz .mcl{max-height:max(150px,calc(100vh - 420px))}
+.mz .mpager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:18px 0 6px}
+.mz .mpg{min-width:38px;height:38px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:700 12.5px "Space Mono",monospace;cursor:pointer}
+.mz .mpg:hover{border-color:var(--accent)}.mz .mpg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mz .mpgx{color:var(--muted);padding:0 2px}
+@media(max-width:860px){.mz .mside,.mz .mcart{max-height:none}.mz .mpg{min-width:44px;height:44px}}
+/* Price dropdown names the condition its prices are for (Zack, 2026-12-08) */
+.mz .mmenu .mmh{margin:4px 8px 6px;font:700 10px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mz .mopt .mct{font:700 10px "Space Grotesk",sans-serif;font-style:normal;color:#1c7a46;background:#e3f3e8;border-radius:4px;padding:1px 5px;margin-left:auto;white-space:nowrap}
+.mz .mopt span{min-width:0}
+/* Top-bar layout mock-up (?bar=1, Zack 2026-12-08): filter dropdowns and the cart in one sticky bar, cards full width.
+   Scales with the screen: pills and cards grow on big monitors, wrap on tablets, stack on phones. */
+.mz .mkt.mkbar{display:block}
+.mz .mbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:clamp(6px,.6vw,10px);padding:clamp(8px,.8vw,12px) clamp(10px,1vw,16px);margin:0 -18px;background:var(--bg,#fbf6ec);border-bottom:1px solid var(--line);box-shadow:0 8px 16px -14px rgba(0,0,0,.35)}
+.mz .mbseg{display:inline-grid;grid-template-columns:1fr 1fr;width:auto}.mz .mbseg button{padding:0 clamp(10px,1vw,16px);height:clamp(38px,2.6vw,44px)}
+.mz .mpw{position:relative}.mz .mpw.r{margin-left:auto}
+.mz .mpill{display:inline-flex;align-items:center;gap:8px;height:clamp(38px,2.6vw,44px);padding:0 clamp(10px,1vw,16px);border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:600 clamp(13px,.95vw,15px) "Space Grotesk",sans-serif;cursor:pointer;white-space:nowrap}
+.mz .mpill small{font:700 10px "Space Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mz .mpill:hover{border-color:#b9a88f}.mz .mpill.act{border-color:var(--accent);color:var(--accent)}.mz .mpill.open{box-shadow:0 0 0 3px rgba(232,86,28,.18)}
+.mz .mchev{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}.mz .mpill.open .mchev{transform:rotate(225deg)}
+.mz .mpw.r .mpill{background:#16110e;color:#f3ead9;border-color:#16110e}.mz .mpw.r .mpill.act{background:var(--accent);border-color:var(--accent);color:#fff}
+.mz .mbcart{display:inline-flex;align-items:center;gap:7px}.mz .mbcart b{font-family:"Space Mono",monospace}
+.mz .mbclr{font-size:14px;white-space:nowrap}
+.mz .mpop{position:absolute;left:0;top:calc(100% + 8px);z-index:45;width:clamp(260px,20vw,320px);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.22);padding:14px;max-height:min(70vh,560px);overflow-y:auto;scrollbar-width:none}
+.mz .mpop::-webkit-scrollbar{display:none}
+.mz .mpw.r .mpop{left:auto;right:0;width:clamp(300px,24vw,380px);padding:0}
+.mz .mpop .mcart{position:static;max-height:none;border:0;box-shadow:none;margin:0}
+.mz .mpop .mf>label{margin-bottom:6px}
+.mz .mrow2{display:flex;align-items:center;gap:10px;margin:14px 0 10px}.mz .mrow2 .mcount{margin:0 auto 0 0;white-space:nowrap}
+.mz .mrow2 input{width:clamp(220px,28vw,460px)}.mz .mrow2 select{width:auto}
+.mz .mkbar .mcards{grid-template-columns:repeat(auto-fill,minmax(clamp(128px,9vw,190px),1fr))}
+@media(max-width:860px){
+  .mz .mbar{margin:0 -10px;gap:6px}.mz .mpw.r{margin-left:0;order:-1;flex-basis:100%}.mz .mpw.r .mpill{width:100%;justify-content:space-between;height:44px}
+  .mz .mpill,.mz .mbseg button{height:44px}
+  .mz .mpw{position:static}.mz .mpop,.mz .mpw.r .mpop{left:10px;right:10px;width:auto;top:auto;margin-top:8px}
+  .mz .mrow2{flex-wrap:wrap}.mz .mrow2 .mcount{flex-basis:100%}.mz .mrow2 input{flex:1;width:auto}
+  .mz .mkbar .mcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mz .mbar{overflow-x:visible}
+}
+.mz .mbrow{display:flex;flex-wrap:wrap;align-items:center;gap:inherit;width:100%}
+@media(max-width:860px){
+  .mz .mbar{display:block;padding:8px 0}
+  .mz .mbrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 10px;-webkit-overflow-scrolling:touch}.mz .mbrow::-webkit-scrollbar{display:none}
+  .mz .mbrow>*{flex:none}
+  .mz .mpw.r{order:-1;flex-basis:auto;margin-left:0}.mz .mpw.r .mpill{width:auto}
+  .mz .mpop,.mz .mpw.r .mpop{position:absolute;left:10px;right:10px;top:100%;margin-top:4px;width:auto;max-height:70vh}
+}
+.mz .mmenu{scrollbar-width:none}.mz .mmenu::-webkit-scrollbar{display:none}
