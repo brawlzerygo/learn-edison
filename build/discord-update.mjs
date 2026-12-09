@@ -156,6 +156,15 @@ for (const p of posts) {
   }
   for (let i = 0; i < p.files.length; i += 10) logId(await send(url, '', p.files.slice(i, i + 10), false), `${where} v${p.v} pictures ${p.files.slice(i, i + 10).map(f => path.basename(f)).join(' ')}`);
   console.log(`posted; pinged roles: ${JSON.stringify(first?.mention_roles || [])}`);
+  // every live push wakes feature-requests (Scout) the same moment, so players who asked for or reported what just shipped get their
+  // "it's live" follow-up right away (Zack, 2026-12-09: "right when the update/hotfix goes out ... scout needs to send the follow up")
+  if (!E.DISCORD_TEST_WEBHOOK) try {
+    const it = { at: new Date().toISOString(), check: 'live', from: 'duel-simulator', build: 'v' + BUILD, ask: `Game build v${BUILD} just went live (${where}). Send Scout's "it's live" or "fixed" Discord replies now to every player whose request or bug report shipped in it, bug reports included (the Shipped cards for this push, What's new and Bug fixes lines). Then wait.mjs feature-requests --done.` };
+    fs.appendFileSync(path.join(ROOT, 'notes/sessions/checks/pending/feature-requests.jsonl'), JSON.stringify(it) + '\n');
+    // bug reporters too: bug-fixes answers the bug reports that shipped (v781's phase-trigger reporters were missed, Dec 9)
+    fs.appendFileSync(path.join(ROOT, 'notes/sessions/checks/pending/bug-fixes.jsonl'), JSON.stringify({ ...it, ask: `Game build v${BUILD} just went live (${where}). Send the "fixed in version 1.92 v${BUILD}, refresh the game" replies now in My reports in the game (feature-requests posts every Discord reply) to every player whose bug report shipped in it (Shipped cards and Bug fixes lines for this push). Then wait.mjs bug-fixes --done.` }) + '\n');
+    console.log('feature-requests and bug-fixes woken for player follow-ups');
+  } catch (e) { console.log('could not wake feature-requests: ' + e.message); }
   if (!E.DISCORD_TEST_WEBHOOK) {
     const n = NOTES.find(x => x.v === p.v);
     posted[p.v] = n.items.map(text); postedFixes[p.v] = fixesOf(p.v).map(fixText);
