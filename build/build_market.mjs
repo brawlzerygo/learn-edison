@@ -14,7 +14,8 @@ const OUT = path.join(ROOT, 'build/buy-site');
 
 const load = (file, name) => { const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx); return ctx.window[name]; };
 const TCGNAME = { 'Stardust Dragon Assault Mode': 'Stardust Dragon/Assault Mode', 'B. Skull Dragon (Archfiend)': 'B. Skull Dragon', 'Flying Kamakiri 1': 'Flying Kamakiri #1' };
-const TIERS = ['budget', 'tournament', 'collector'];
+// 'all' (Zack, 2026-12-08: an All builds option, the default): each card at its cheapest copy of any print
+const TIERS = ['budget', 'tournament', 'collector', 'all'];
 const CAPS = [5, 10, 15, 20, 25, 30, 0]; // the Tournament price caps, as in js/app.js (0 = no cap); $10 is the default
 const RTIER = [/Starlight/, /Ghost/, /Quarter Century/, /Platinum Secret/, /Prismatic (Secret|Ultimate|Collector)/, /Pharaoh/, /Secret/, /Ultimate/, /Gold/, /Ultra/];
 const rtier = r => { const i = RTIER.findIndex(x => x.test(r || '')); return i < 0 ? 99 : i; };
@@ -24,6 +25,7 @@ const HIRAR = /Ultra|Secret|Ultimate|Gold|Ghost|Starlight|Platinum|Collector|Pha
 const BUDGETX = new Set(['Stardust Dragon', 'Black Rose Dragon', 'Brionac, Dragon of the Ice Barrier', 'Goyo Guardian', 'Colossal Fighter', 'Ally of Justice Catastor', 'Chimeratech Fortress Dragon', 'Thought Ruler Archfiend', 'Red Dragon Archfiend']); // Edison's, as in js/app.js
 // Same as prPrice in js/app.js (keep in step)
 const prPrice = (pr, tier) => { const m = [pr[4], pr[5]].filter(x => x != null); const best = m.length ? Math.min(...m) : pr[6];
+  if (tier === 'all') { const xs = [pr[4], pr[5], pr[6]].filter(x => x != null); return xs.length ? Math.min(...xs) : null; }
   return tier === 'budget' ? (pr[6] != null && best != null ? (pr[6] + best) / 2 : (pr[6] ?? best)) : tier === 'collector' ? (pr[5] ?? pr[4] ?? pr[6]) : (best != null && pr[6] != null ? Math.max(best, pr[6]) : best ?? pr[6]); };
 // shipping by order size, as buyShip in js/app.js (keep in step)
 const buyShip = (ids, v) => { const k = new Set(ids).size; if (!k) return 0; const pk = Math.max(1, Math.round(k * 0.65)), avg = v / pk; return pk * (avg < 5 ? 1.02 : avg < 8 ? 0.6 : 0.34); };
@@ -35,7 +37,7 @@ function format(fmt) {
   const sets = load(dir + 'data/sets.js', P + '_SETS') || {}, prices = load(dir + 'data/prices.js', P + '_PRICES');
   const prints = {}; for (let b = 0; b < 64; b++) { const f = path.join(ROOT, dir + `data/prints/${b}.json`); if (fs.existsSync(f)) Object.assign(prints, JSON.parse(fs.readFileSync(f, 'utf8'))); }
   const byId = new Map(cards.map(c => [c.id, c]));
-  const buyPrice = (id, tier) => { const a = prices.p[id]; if (!a) return null; return tier === 'budget' ? a[0] : tier === 'collector' ? (a[2] != null ? a[2] : a[1]) : a[1]; };
+  const buyPrice = (id, tier) => { const a = prices.p[id]; if (!a) return null; return tier === 'budget' || tier === 'all' ? a[0] : tier === 'collector' ? (a[2] != null ? a[2] : a[1]) : a[1]; };
   // Same rules as defPrint in js/app.js (keep in step): Budget the cheapest print; Tournament the highest rarity
   // under the cap, outside the original set; Collector the original set's print
   const defPrint = (id, tier, cap = 10) => { const rows = prints[id]; if (!rows || !rows.length) return null;
@@ -43,7 +45,7 @@ function format(fmt) {
       for (const pr of rows) { if (pr[1] !== c) continue; const p = prPrice(pr, tier); if (p != null && p < bp) { bp = p; best = pr; } } return best; }
     const s = sets[id], orig = s ? String(s[0]).toUpperCase() : null;
     const cand = rows.filter(pr => pr[1] && prPrice(pr, tier) != null), cheap = (a, b) => prPrice(a, tier) - prPrice(b, tier), first = (xs, f) => xs.slice().sort(f)[0] || null;
-    if (tier === 'budget') return first(cand, cheap);
+    if (tier === 'budget' || tier === 'all') return first(cand, cheap);
     const modern = cand.filter(pr => pr[1] !== orig && HIRAR.test(pr[3]));
     return first(modern.filter(pr => !cap || prPrice(pr, tier) <= cap), (a, b) => rtier(a[3]) - rtier(b[3]) || cheap(a, b)) || first(modern, cheap) || first(cand, cheap); };
   const tcgName = r => (prices.n || {})[r.id] || TCGNAME[r.n] || r.n;
@@ -63,16 +65,17 @@ function format(fmt) {
   // Deck plus, in Edison, only the staple Extra Deck monsters). Since 2026-12-02 Tournament is the high-rarity build.
   let from = Infinity, fromDeck = '';
   for (const d of decks) { const ids = [...d.main, ...(d.extra || []).filter(id => fmt !== 'edison' || BUDGETX.has((byId.get(id) || {}).n))].filter(id => prices.p[id]); let t = 0; for (const id of ids) t += price(id, 'budget') || 0; t += buyShip(ids, t); if (t && t < from) { from = t; fromDeck = d.name; } }
-  return { list, date: prices.date, decks: decks.length, from: Math.floor(from), fromDeck };
+  const dl = decks.map(d => { const q = new Map(); for (const id of [...d.main, ...(d.extra || [])]) if (prices.p[id]) q.set(id, (q.get(id) || 0) + 1); return { n: d.name, t: d.tier, c: [...q] }; });
+  return { list, dl, date: prices.date, decks: decks.length, from: Math.floor(from), fromDeck };
 }
 
 const E = format('edison'), G = format('goat');
 fs.mkdirSync(path.join(OUT, 'cards'), { recursive: true });
 const DATE = E.date > G.date ? E.date : G.date;
-fs.writeFileSync(path.join(OUT, 'cards/market.js'), `/* Built by build/build_market.mjs from each format's data/prices.js and data/prints/ (TCGplayer prices of ${DATE}). Per card: d [rarity · set] of each build's default print, rb rarity groups (bits: Common, Rare, Super, Ultra, Secret, Quarter Century, Starlight, other), i id, n name, k kind (m monster, s spell, t trap, x Extra Deck), s % of decks that run it, p [budget, tournament at $10, collector] USD, l the Mass Entry line per build, t [price, line, rarity · set] for Tournament at each cap in CAPS (5 to 30 by 5, none). */\nwindow.LR_MARKET=${JSON.stringify({ date: DATE, edison: { decks: E.decks, cards: E.list }, goat: { decks: G.decks, cards: G.list } })};\n`);
+fs.writeFileSync(path.join(OUT, 'cards/market.js'), `/* Built by build/build_market.mjs from each format's data/prices.js and data/prints/ (TCGplayer prices of ${DATE}). Per card: d [rarity · set] of each build's default print, rb rarity groups (bits: Common, Rare, Super, Ultra, Secret, Quarter Century, Starlight, other), i id, n name, k kind (m monster, s spell, t trap, x Extra Deck), s % of decks that run it, p [budget, tournament at $10, collector] USD, l the Mass Entry line per build, t [price, line, rarity · set] for Tournament at each cap in CAPS (5 to 30 by 5, none). */\nwindow.LR_MARKET=${JSON.stringify({ date: DATE, edison: { decks: E.decks, dl: E.dl, cards: E.list }, goat: { decks: G.decks, dl: G.dl, cards: G.list } })};\n`);
 
 // ---- page shell: the light Build & buy look (Edison's base and theme CSS) under the hub's header and footer ----
-const V = { base: 'gs', theme: 'f2', rw: 20, rwjs: 9, mon: 7, page: 32 };
+const V = { base: 'gs', theme: 'f2', rw: 20, rwjs: 9, mon: 7, page: 37 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function page({ url, title, desc, main, extraHead = '', tail = '' }) {
   return addBuy(`<!DOCTYPE html>
@@ -163,7 +166,9 @@ fs.writeFileSync(path.join(OUT, 'index.html'), page({
   main: buyMain, extraHead: `<script type="application/ld+json">${JSON.stringify(faqLD)}</script>\n`, tail: TILE_JS,
 }));
 
-const mktMain = `<div class="pagehead"><div><h1>Card marketplace</h1><p class="blead">Staples and single cards for Goat and Edison at today's TCGplayer prices. Add what you need, then send your cart to TCGplayer in one tap.</p></div></div>
+// Page header C (Zack, 2026-12-08: "i like C but need to find a more sensible place for the back button"): the logo tile,
+// and the way back to Build & buy as the breadcrumb right above the title
+const mktMain = `<div class="pagehead"><div><div class="hmC"><span class="tile" aria-hidden="true"><img src="/img/icon-t4-512.png" alt=""></span><div><p class="crumb"><a class="hback" href="/buy/">&larr; Build &amp; buy</a><span>/ Card marketplace</span></p><h1>Card marketplace</h1></div></div><p class="blead">Staples and single cards for Goat and Edison at today's TCGplayer prices. Add what you need, then send your cart to TCGplayer in one tap.</p></div></div>
 <div id="mkt"><p class="note">Loading cards…</p></div>`;
 fs.writeFileSync(path.join(OUT, 'cards/index.html'), page({
   url: '/buy/cards/', title: 'Buy Goat and Edison Yu-Gi-Oh! Singles and Staples | Learn Retro',

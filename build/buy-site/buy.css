@@ -228,3 +228,42 @@ main.mz:has(#mkt),#app.mz:has(#mkt){max-width:none;padding:18px 18px 60px;margin
 /* Every tile the same size (Zack, 2026-12-08: "if they have longer names can cut them off/make text smaller"): the name is
    two lines at most, a touch smaller, cut with an ellipsis (full name on hover) */
 .mkt .it>b{font-size:12.5px;line-height:1.25;height:2.5em;min-height:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+
+/* Marketplace round 3 (Zack, 2026-12-08). Show and Rarity are stacked checkbox lists inside their dropdowns */
+.mz .mpop .mchips{display:grid;gap:2px}
+.mz .mpop .mchips .mchk{width:100%;border:0;border-radius:6px;background:none;padding:7px 6px;font-size:14px;gap:10px;min-height:0;color:var(--ink)}
+.mz .mpop .mchips .mchk i{display:grid}
+.mz .mpop .mchips .mchk small{margin-left:auto;font-size:12px;color:var(--muted)}
+.mz .mpop .mchips .mchk.on{background:rgba(255,91,31,.08);color:var(--ink)}.mz .mpop .mchips .mchk.on small{color:var(--muted)}
+.mz .mpop .mchips .mchk:hover{background:rgba(0,0,0,.04)}
+.mz .mpop .mrad{padding:7px 6px}
+/* Dropdowns that scroll show the brand scrollbar */
+.mz .mpop{scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}.mz .mpop::-webkit-scrollbar{display:block;width:8px}.mz .mpop::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:8px;border:2px solid var(--surface)}
+/* Deck dropdown: search plus a scrolling list grouped by format */
+.mz .mdeck input{width:100%;margin:0 0 8px}
+.mz .mdl{max-height:min(52vh,420px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding-right:4px}
+.mz .mdl::-webkit-scrollbar{width:8px}.mz .mdl::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:8px}
+.mz .mdh{margin:10px 6px 4px;font:700 10px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mz .mdeckadd{white-space:nowrap}
+/* Price date beside the cart */
+.mz .mbdate{margin-left:auto;display:grid;text-align:right;font:700 9.5px/1.3 "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.mz .mbdate b{font:600 13px "Space Grotesk",sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+.mz .mbdate+.mpw.r{margin-left:0}
+@media(max-width:860px){.mz .mbdate{order:-1;margin:0;text-align:left;padding:0 4px}}
+/* Page header C: logo tile, back link as the breadcrumb, title */
+.mz .hmC{display:flex;align-items:center;gap:18px}
+.mz .hmC .tile{width:64px;height:64px;border-radius:16px;background:#16110e;display:grid;place-items:center;flex:none}
+.mz .hmC .tile img{width:46px;height:46px}
+.mz .hmC .crumb{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mz .hmC .hback{color:#fff;background:#16110e;border-radius:7px;padding:6px 10px;text-decoration:none;box-shadow:0 2px 0 #000}
+.mz .hmC .hback:hover{background:#2c221c}
+.mz .hmC h1{margin:0}
+.mz .hmC+.blead{margin-top:12px}
+@media(max-width:860px){.mz .hmC{gap:12px}.mz .hmC .tile{width:52px;height:52px;border-radius:13px}.mz .hmC .tile img{width:38px;height:38px}.mz .hmC .hback{min-height:36px;display:inline-flex;align-items:center}}
+
+/* Keep the filter bar one row: long deck names are cut, Clear filters sits beside the count */
+.mz .mpill .mdk{display:inline-block;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.mz .mrow2 .mbclr{margin-left:10px;font-size:14px}
+/* Laptops 861-1439 px: tighter pills, smaller deck name, so nine controls and the cart fit on one row */
+@media(min-width:861px) and (max-width:1439px){.mz .mbrow{gap:6px}.mz .mpill{padding:0 9px;gap:6px;font-size:13px}.mz .mpill small{font-size:9px;letter-spacing:.04em}.mz .mpill .mdk{max-width:80px}.mz .mbdate{font-size:8.5px}.mz .mbdate b{font-size:12px}}
+@media(min-width:861px) and (max-width:1199px){.mz .mpill small{display:none}}
