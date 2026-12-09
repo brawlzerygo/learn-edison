@@ -421,8 +421,14 @@ const TB_ATK = /ATK/, TB_TURN = /until the end of (this|the) turn|until the End 
   TB_OTHER = /destroy|draw|negat|Special Summon|banish|remove .*from play|return|discard|add |cannot be destroyed|damage|Tribute|control/i;
 function tempBoostOnly(c) { const d = c && E().data(c); if (!d || (d.k !== 'spell' && d.k !== 'trap')) return false;
   const t = d.ps && !/^No /.test(d.ps) ? d.ps : d.tx || ''; return TB_ATK.test(t) && TB_TURN.test(t) && !TB_OTHER.test(t); }
+/* A lost position still plays like a player (players' reports R-1414, R-1419 and R-1420, 2026-12-09, Edison Advanced): with lethal coming,
+ every choice scored as a loss, the scores differed by less than the level's wobble, and the computer picked at random: Mystical Space
+ Typhoon on its own Set Skill Drain, a second Skill Drain for 1000 LP, Solemn Judgment on its own Royal Oppression. When every choice
+ loses, decide scores them again with IGNORE_END set, which scores the lost board as a board, so it keeps its cards and Life Points
+ and hopes for a mistake. */
+let IGNORE_END = false;
 function evaluate(g, me) {
-  if (g.winner != null) return g.winner === me ? 1e7 : g.winner === -1 ? 0 : -1e7;
+  if (g.winner != null && !(IGNORE_END && g.winner !== me)) return g.winner === me ? 1e7 : g.winner === -1 ? 0 : -1e7;
   // a boost that ends this turn is worth nothing when no battle is left in it for me to use it in: the opponent's turn outside the
   // Battle Phase, or any End Phase (a player's report, 2026-11-30: the CPU used Rush Recklessly in the player's Draw Phase)
   const moot = g.phase === 'end' || (g.tp !== me && g.phase !== 'battle'), kept = [];
@@ -805,11 +811,24 @@ function defaultAnswer(g, pr) {
       const B = brainOf(brainKey()), GV = B.gyValue || {}, U = (B.gyFuel || {}).users || [];
       const gv = c => { const n = E().data(c).n; return (GV[n] || 0) - (U.includes(n) ? 1e4 : 0) - val(c) * 0.01; };
       order = cards.slice().sort((a, b) => gv(b) - gv(a)); }
+    /* a target with no hint from the engine (Book of Moon's "Choose a target"): read the card being activated, the top chain link. A
+     harmful effect of mine goes on their cards first, a helpful one on mine (a player's report R-1416, 2026-12-09, Edison Advanced: the
+     lookahead pictured Book of Moon on the computer's own Thunder King Rai-Oh, its highest-valued card, so using Book on the attacking
+     Giant Orc scored below passing and Rai-Oh was destroyed in battle) */
+    else if (/target/i.test(pr.text || '') && targetIntent(g, pr)) { const want = targetIntent(g, pr) === 'bad' ? 0 : 1;
+      order = cards.slice().sort((a, b) => ((mine(b) === !!want) - (mine(a) === !!want)) || val(b) - val(a)); }
     else order = cards.slice().sort((a, b) => val(b) - val(a));
     const n = pr.hint === 'cost' ? pr.min : pr.max;
     return order.slice(0, Math.max(pr.min, n)).map(c => 'u' + c.u);
   }
   return [pr.opts[0].key];
+}
+// whether the card being activated (the top chain link, mine) harms or helps what it targets; null when the text doesn't say or it isn't mine
+const HARM = /face-down|\bSet (it|that|them)\b|destroy|banish|remove .{0,30}from play|return .{0,40}to the (owner's )?hand|negate|take control|change .{0,40}(battle )?position|cannot attack|can't attack|send .{0,30}to the (GY|Graveyard)|shuffle .{0,30}into the Deck|loses? \d+ ATK/i,
+  HELP = /gains? \d+ ATK|cannot be destroyed|can't be destroyed|increase .{0,20}ATK|equip only to a monster you control/i;
+function targetIntent(g, pr) {
+  const L = g.chain && g.chain[g.chain.length - 1], c = L && L.c; if (!c || L.p !== pr.p) return null;
+  const t = cardText(E().data(c)); return HARM.test(t) ? 'bad' : HELP.test(t) ? 'good' : null;
 }
 // a face-up monster of mine that stops Trap Cards from being activated (Jinzo)
 const TRAPLOCK = /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i;
@@ -1538,7 +1557,11 @@ function scoreAll(g, me, L, cands) {
   // the same for my own monster's position in Main Phase 1 with the Battle Phase still to come: its effect (Brionac clearing their field) comes
   // at my next free action, so a Defense Position summon looked safe and left nothing to attack with (a player's report R-1244, 2026-12-05)
   const posMine = pr.type === 'choose' && pr.p === me && g.tp === me && g.phase === 'main1' && /which position\?$/.test(pr.text || '');
-  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal || posMine ? Math.max(1, L.depth || 0) : 0;
+  /* the same for a monster I Special Summon by picking it (Instant Fusion's Fusion, a recruit from the Deck): what it's for comes at my next
+   free action, so at depth 0 every choice tied (a player's report R-1417, 2026-12-09, Edison Advanced: Instant Fusion took Elemental HERO
+   Mariner over Darkfire Dragon, the Dragon that Red-Eyes Darkness Metal Dragon in hand needed). A summon pick looks one free action on. */
+  const ssPick = pr.type === 'pick' && pr.p === me && g.tp === me && /Special Summon/i.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.owner === me && c.zone !== 'm' && c.zone !== 'st'; });
+  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal || posMine || ssPick ? Math.max(1, L.depth || 0) : 0;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
     let v = sim(g, me, k, d, [], L.width, w2), n = 1;
@@ -1822,6 +1845,26 @@ function pointlessAttackPos(g, me, k) {
   if (paperLethal(g, me, switchOpts(g, me).map(x => x[1]))) return false;   // the switch is part of lethal (Discord 2026-12-08, Necro Gardna; AI66)
   return !opp.some(t => t.pos === 'set' ? A >= 1800 : A > (t.pos === 'atk' ? E().atk(g, t) : E().def(g, t)));
 }
+/* An effect of my face-up monster while its effects are negated (a player's report R-1418, 2026-12-09, Edison Advanced: under the player's
+ Skill Drain, Dark Armed Dragon banished Armageddon Knight from the Graveyard and its effect was negated). The cost is paid and nothing
+ happens, which the lookahead saw, but only by the 15 points of the banished card, inside Advanced's wobble. The engine marks such a
+ monster c.negated (YGOPro's disabled status), so the activation is struck off at every level, slips included. */
+function negatedAct(g, me, k) {
+  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]);
+  return !!(c && c.zone === 'm' && c.ctrl === me && c.pos !== 'set' && c.negated);
+}
+/* A second copy of a Continuous card that already works for the whole field (a player's report R-1419, 2026-12-09, Edison Advanced: the
+ computer flipped its Set Skill Drain for 1000 LP while the player's face-up Skill Drain already negated every monster). The copy adds
+ nothing while the first stays, and kept Set it is the backup if that one goes, so the activation is struck off at every level. Only
+ field-wide cards (Skill Drain, Royal Oppression, Imperial Order, Gravity Bind, Dimensional Fissure...): one that targets or helps only
+ its controller is left alone. */
+const FIELDWIDE = /on the field|Neither player|Either player|Any (card|monster)|Monsters can't|All face-up/i, OWNSIDE = /target|You can|you control|your opponent controls|your LP|Increase your/i;
+function dupFieldCard(g, me, k) {
+  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
+  const d = E().data(c) || {}; if (!/Continuous/i.test(d.sub || d.t || '') || !['spell', 'trap'].includes(d.k)) return false;
+  const t = cardText(d); if (!FIELDWIDE.test(t) || OWNSIDE.test(t)) return false;
+  return g.p.some(P => [...P.st, ...(P.fz ? [].concat(P.fz) : [])].some(x => x && x !== c && x.pos !== 'set' && E().data(x).n === d.n));
+}
 function throwAway(g, me, k) {
   if (!k || !/^atk:/.test(k[0])) return false; const o = (g.prompt.opts || []).find(x => x.key === k[0]); if (!o || o.t == null) return false;
   const a = findCard(g, o.u), t = findCard(g, o.t); if (!a || !t || t.pos === 'set') return false;
@@ -1867,7 +1910,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   try {
   MUSTWHY = null; SINFO = null;
   const prep = prepare(g, me, L); if (prep.fixed) { why = { w: prep.cands.length === 1 ? 'one' : prep.must ? 'must' : 'deck', m: prep.must ? MUSTWHY : undefined }; return (why.k = prep.fixed); }
-  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k)); if (!cands.length) cands.push(...prep.cands);
+  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !dupFieldCard(g, me, k)); if (!cands.length) cands.push(...prep.cands);
   const f = prep.cands.length - cands.length;
   // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
@@ -1883,8 +1926,9 @@ AI.decide = function (g, me, level = 'intermediate') {
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) { why = { w: 'miss' }; return (why.k = ['pass']); } // didn't see the response
   /* a level that plays its own Damage Step effects (dmgStep) lets the scores judge an attack into a bigger monster: Injection Fairy Lily's
    attack on Vorse Raider looked like a throw-away attack and was struck off before her 3000 ATK boost was counted (rubric E-RES-6) */
-  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k)) : cands;
-  const scored = scoreAll(g, me, L, pool.length ? pool : cands);
+  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !dupFieldCard(g, me, k)) : cands;
+  let scored = scoreAll(g, me, L, pool.length ? pool : cands);
+  if (scored.length > 1 && scored.every(s => s.v <= -5e6)) { IGNORE_END = true; try { scored = scoreAll(g, me, L, pool.length ? pool : cands); } finally { IGNORE_END = false; } }
   let best = null, bestV = -Infinity;
   for (const s of scored) { const v = s.v + (s.v > 5e6 ? 0 : (Math.random() - 0.5) * L.noise); if (v > bestV) { bestV = v; best = s.k; } } // no wobble between won lines (it chained Solemn to its own Brain Control on the way to a win)
   // AI67: a free attack waits on the board, so ending the turn without a Battle Phase is never the pick (Main Phase plays still go first)
