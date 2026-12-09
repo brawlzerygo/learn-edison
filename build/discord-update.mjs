@@ -35,7 +35,8 @@ function env() {
   return { ...out, ...process.env };
 }
 
-const BUILD = (fs.readFileSync(path.join(SITE, 'index.html'), 'utf8').match(/\?v=(\d+)/) || [])[1];
+// DC_BUILD names the hotfix when quick follow-ups keep its number (Zack, 2026-12-08: "we should still be on like 766")
+const BUILD = process.env.DC_BUILD || (fs.readFileSync(path.join(SITE, 'index.html'), 'utf8').match(/\?v=(\d+)/) || [])[1];
 const verLabel = v => 'v' + (v / 100).toFixed(2);
 const text = it => typeof it === 'string' ? it : it.t;
 function shotFile(it) {
