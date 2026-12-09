@@ -124,7 +124,9 @@ const top = Math.max(0, ...Object.keys(posted).map(Number));
 const posts = [];
 for (const n of [...NOTES].reverse()) {
   if (n.v < top) continue;
-  if (!posted[n.v]) posts.push(announcement(n));
+  // a new version's own Bug fixes go to #hotfixes right after its announcement (Zack, 2026-12-08: "i dont see hotfix msg" after 1.92, whose
+  // announcement carried only the new features)
+  if (!posted[n.v]) { posts.push(announcement(n)); if (fixesOf(n.v).length) posts.push(hotfix(n, [], fixesOf(n.v))); }
   else {
     const seen = new Set(posted[n.v]);
     const fresh = n.items.filter(it => !seen.has(text(it)));
