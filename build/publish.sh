@@ -127,6 +127,11 @@ else
   git add -A
 fi
 [ -n "$PUSHONLY" ] || git diff --cached --quiet || git commit -q -m "${1:-Update the site}"
+# the game's push stamp (Zack, 2026-12-08): open games compare it to show New version ready, even when the cache number didn't change
+if [ "$REPO" = "learn-retro-play" ] || [ "$REPO" = "learn-retro-play-preview" ]; then
+  B=$(date +%s); perl -0pi -e 's/\n<meta name="lr-build" content="\d+">//; s/<meta charset="utf-8">/<meta charset="utf-8">\n<meta name="lr-build" content="'"$B"'">/' index.html
+  git add index.html && git commit -q -m "Build stamp $B"
+fi
 # PUSHONLY=1: no build, no new commit, only push what this repo already has (with REWRITE=1 after a history scrub, 2026-11-30).
 # REWRITE=1: a one-time force push after rewriting this repo's own history (Zack, 2026-11-24: scrubbing the Mac's
 # name from early commits). --force-with-lease refuses if GitHub has commits this copy hasn't seen. The brawlzerygo
