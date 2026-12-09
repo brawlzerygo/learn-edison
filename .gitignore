@@ -58,3 +58,7 @@ notes/
 
 # Pre-rendered home page (build/prerender.mjs), published by build/assemble.mjs
 build/home.html
+
+# Impeccable design tool settings (local only)
+.impeccable/
+PRODUCT.md

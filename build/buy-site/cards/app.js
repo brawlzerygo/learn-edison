@@ -27,19 +27,34 @@
   // Condition: TCGplayer's Mass Entry takes one set of conditions for the whole cart (ticked on its page), so the
   // condition is picked once here and shown on every card
   var CONDS = [['nm', 'Near Mint'], ['lp', 'Lightly Played'], ['mp', 'Moderately Played'], ['any', 'Any condition']];
-  var SORTS = [['played', 'Most played'], ['plo', 'Price: low to high'], ['phi', 'Price: high to low'], ['name', 'Name: A to Z']];
-  var PAGE = 48; // cards a page (Zack, 2026-12-08: pages instead of Show more)
+  // Sort and format defaults (Zack, 2026-12-08: format dropdown with All as default; sort defaults to Most played)
+  var SORTS = [['played', 'Most played'], ['name', 'Name: A to Z'], ['plo', 'Price: low to high'], ['phi', 'Price: high to low']];
+  var FMTS = [['all', 'All formats'], ['goat', 'Goat'], ['edison', 'Edison']];
+  // Cards a page (Zack, 2026-12-08: pages instead of Show more): about 48, rounded to whole rows of the grid so a page's
+  // last row is always full ("fill the last row"); fit() measures the columns after each render and on resize
+  var PAGE = 48;
+  function fit() {
+    var g = host.querySelector('.mcards'); if (!g) return;
+    var n = getComputedStyle(g).gridTemplateColumns.split(' ').length || 1, p = n * Math.ceil(48 / n);
+    if (p !== PAGE) { var first = S.pg * PAGE; PAGE = p; S.pg = Math.floor(first / PAGE); render(); }
+  }
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(fit, 150); });
   var CAPS = [5, 10, 15, 20, 25, 30, 0];
   var get = function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   var saved = get();
-  var S = { fmt: saved.fmt === 'goat' ? 'goat' : 'edison', staples: saved.staples !== false, kinds: [], rar: [], q: '', sort: 'played',
-    tier: TIERS.some(function (t) { return t.id === saved.tier; }) ? saved.tier : 'tournament',
-    cond: CONDS.some(function (c) { return c[0] === saved.cond; }) ? saved.cond : null,
-    items: Array.isArray(saved.items) ? saved.items.filter(function (x) { return x && M[x.f] && x.q > 0; }) : [], pg: 0, sent: null, bar: /[?&]bar=1/.test(location.search), pop: null,
+  var S = { fmt: 'all', staples: saved.staples !== false, kinds: [], rar: [], q: '', sort: 'played',
+    // Defaults (Zack, 2026-12-08): Budget build, Any condition. Saves from before that (no v: 2) keep only the cart
+    tier: saved.v === 2 && TIERS.some(function (t) { return t.id === saved.tier; }) ? saved.tier : 'budget',
+    cond: saved.v === 2 && CONDS.some(function (c) { return c[0] === saved.cond; }) ? saved.cond : 'any',
+    items: Array.isArray(saved.items) ? saved.items.filter(function (x) { return x && M[x.f] && x.q > 0; }) : [], pg: 0, sent: null, bar: !/[?&]side=1/.test(location.search), pop: null,
     cap: CAPS.indexOf(saved.cap) > -1 ? saved.cap : 10, pick: {}, menu: null, side: false };
-  var save = function () { try { localStorage.setItem(KEY, JSON.stringify({ fmt: S.fmt, tier: S.tier, cap: S.cap, cond: S.cond, staples: S.staples, items: S.items })); } catch (e) {} };
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, fmt: S.fmt, tier: S.tier, cap: S.cap, cond: S.cond, staples: S.staples, items: S.items })); } catch (e) {} };
   var BY = { edison: {}, goat: {} };
-  ['edison', 'goat'].forEach(function (f) { M[f].cards.forEach(function (c) { BY[f][c.i] = c; }); });
+  ['edison', 'goat'].forEach(function (f) { M[f].cards.forEach(function (c) { c.f = f; BY[f][c.i] = c; }); });
+  var ALL = M.edison.cards.map(function (c) { var g = BY.goat[c.i]; return g && g.s > c.s ? Object.assign({}, c, { s: g.s }) : c; })
+    .concat(M.goat.cards.filter(function (c) { return !BY.edison[c.i]; }));
+  var cardsOf = function () { return S.fmt === 'all' ? ALL : M[S.fmt].cards; };
+  var fmtName = function (f) { return f === 'all' ? 'Goat and Edison' : f === 'edison' ? 'Edison' : 'Goat'; };
   var ti = function () { return TIERS.findIndex(function (t) { return t.id === S.tier; }); };
   var cond = function () { return S.cond || TIERS[ti()].cond; };
   var condName = function () { var c = cond(); return c === 'lp' && !S.cond ? 'Lightly or Moderately Played' : CONDS.find(function (x) { return x[0] === c; })[1]; };
@@ -76,7 +91,7 @@
   var searching = function () { return S.q.trim().length >= 2; };
   function base() {
     var q = S.q.trim().toLowerCase();
-    return M[S.fmt].cards.filter(function (c) { return searching() ? c.n.toLowerCase().indexOf(q) > -1 : !S.staples || c.s >= 25; });
+    return cardsOf().filter(function (c) { return searching() ? c.n.toLowerCase().indexOf(q) > -1 : !S.staples || c.s >= 25; });
   }
   // Numbered pages: Prev, 1 … 4 5 6 … 76, Next
   function pager(n) {
@@ -96,32 +111,32 @@
       if (S.rar.length && !S.rar.some(function (g) { return c.rb & (1 << g); })) return false;
       return true;
     });
-    var pf = function (c) { var p = price(S.fmt, c, pk(S.fmt, c.i)); return p == null ? null : p; };
+    var pf = function (c) { var p = price(c.f, c, pk(c.f, c.i)); return p == null ? null : p; };
     if (S.sort === 'name') list.sort(function (a, b) { return a.n.localeCompare(b.n); });
     else if (S.sort === 'plo' || S.sort === 'phi') { var d = S.sort === 'plo' ? 1 : -1; list.sort(function (a, b) { var x = pf(a), y = pf(b); return x == null ? 1 : y == null ? -1 : d * (x - y); }); }
     else list = list.slice().sort(function (a, b) { return b.s - a.s || a.n.localeCompare(b.n); });
     return list;
   }
   function render() {
-    var k = ti(), T = TIERS[k], tot = totals(), list = shown(), pages = Math.max(1, Math.ceil(list.length / PAGE)), fname = S.fmt === 'edison' ? 'Edison' : 'Goat';
+    var k = ti(), T = TIERS[k], tot = totals(), list = shown(), pages = Math.max(1, Math.ceil(list.length / PAGE)), fname = fmtName(S.fmt);
     var all = base(), count = function (fn) { return all.filter(fn).length; };
     var focus = document.activeElement && document.activeElement.id;
     var menu = function (c) {
-      var ps = prints(S.fmt, c.i), cur = pk(S.fmt, c.i);
-      if (!ps) { need(S.fmt, c.i); return '<div class="mmenu" role="listbox"><p class="note">Loading prints…</p></div>'; }
+      var ps = prints(c.f, c.i), cur = pk(c.f, c.i);
+      if (!ps) { need(c.f, c.i); return '<div class="mmenu" role="listbox"><p class="note">Loading prints…</p></div>'; }
       var rows = ps.map(function (r) { return { r: r, p: prPrice(r, S.tier) }; }).filter(function (o) { return o.p != null; }).sort(function (a, b) { return a.p - b.p; });
       var ct = '<em class="mct">' + esc(condName()) + '</em>';
       return '<div class="mmenu" role="listbox" aria-label="Prints of ' + esc(c.n) + '">'
         + '<p class="mmh">Prices for ' + esc(condName()) + ' copies</p>'
-        + '<button type="button" class="mopt' + (cur ? '' : ' on') + '" data-print="' + c.i + ':-1"><span>' + esc(T.name) + ' pick <small>' + esc(label(c)) + '</small></span>' + ct + '<b>' + money(price(S.fmt, c) || 0) + '</b></button>'
-        + rows.map(function (o, j) { var on = cur && cur[1] === o.r[1] && cur[3] === o.r[3] && cur[0] === o.r[0]; return '<button type="button" class="mopt' + (on ? ' on' : '') + '" data-print="' + c.i + ':' + ps.indexOf(o.r) + '"><span>' + esc(o.r[3]) + ' <small>' + esc(o.r[1]) + '</small></span>' + ct + '<b>' + money(o.p) + '</b></button>'; }).join('') + '</div>';
+        + '<button type="button" class="mopt' + (cur ? '' : ' on') + '" data-print="' + c.f + ':' + c.i + ':-1"><span>' + esc(T.name) + ' pick <small>' + esc(label(c)) + '</small></span>' + ct + '<b>' + money(price(c.f, c) || 0) + '</b></button>'
+        + rows.map(function (o, j) { var on = cur && cur[1] === o.r[1] && cur[3] === o.r[3] && cur[0] === o.r[0]; return '<button type="button" class="mopt' + (on ? ' on' : '') + '" data-print="' + c.f + ':' + c.i + ':' + ps.indexOf(o.r) + '"><span>' + esc(o.r[3]) + ' <small>' + esc(o.r[1]) + '</small></span>' + ct + '<b>' + money(o.p) + '</b></button>'; }).join('') + '</div>';
     };
     var tile = function (c) {
-      var row = pk(S.fmt, c.i), p = price(S.fmt, c, row), on = !!inCart(S.fmt, c.i), open = S.menu === S.fmt + ':' + c.i;
-      return '<div class="it"><img loading="lazy" src="' + img(S.fmt, c.i) + '" alt=""><small>IN ' + c.s + '% OF DECKS</small><b>' + esc(c.n) + '</b>'
-        + '<div class="mprint"><button type="button" class="msel" data-menu="' + c.i + '" aria-haspopup="listbox" aria-expanded="' + open + '">' + esc(label(c, row)) + '</button>' + (open ? menu(c) : '') + '</div>'
+      var row = pk(c.f, c.i), p = price(c.f, c, row), on = !!inCart(c.f, c.i), open = S.menu === c.f + ':' + c.i;
+      return '<div class="it"><img loading="lazy" src="' + img(c.f, c.i) + '" alt=""><small>IN ' + c.s + '% OF DECKS</small><b title="' + esc(c.n) + '">' + esc(c.n) + '</b>'
+        + '<div class="mprint"><button type="button" class="msel" data-menu="' + c.f + ':' + c.i + '" aria-haspopup="listbox" aria-expanded="' + open + '">' + esc(label(c, row)) + '</button>' + (open ? menu(c) : '') + '</div>'
         + '<div class="pr"><span class="mcond" title="Condition, set once for the whole cart">' + esc(condName()) + '</span><span>' + (p == null ? '–' : money(p)) + '</span></div>'
-        + '<button type="button" class="btn primary add' + (on ? ' in' : '') + '" data-add="' + c.i + '">' + (on ? '&#10003; In cart' : '+ Add') + '</button></div>';
+        + '<button type="button" class="btn primary add' + (on ? ' in' : '') + '" data-add="' + c.f + ':' + c.i + '">' + (on ? '&#10003; In cart' : '+ Add') + '</button></div>';
     };
     var cl = function (o) {
       var p = price(o.x.f, o.c, o.x.pr);
@@ -131,10 +146,10 @@
     };
     var chk = function (on, data, text, n) { return '<button type="button" class="mchk' + (on ? ' on' : '') + '" ' + data + ' aria-pressed="' + on + '"><i></i>' + text + (n != null ? '<small>' + n + '</small>' : '') + '</button>'; };
     var side = '<aside class="bpanel mside' + (S.side ? ' open' : '') + '" id="mside">'
-      + '<div class="mf"><label>Format</label><div class="mseg">' + ['goat', 'edison'].map(function (f) { return '<button type="button" class="' + (S.fmt === f ? 'on' : '') + '" data-fmt="' + f + '" aria-pressed="' + (S.fmt === f) + '">' + (f === 'edison' ? 'Edison' : 'Goat') + '</button>'; }).join('') + '</div></div>'
+      + '<div class="mf"><label>Format</label><div class="mseg">' + FMTS.map(function (f) { return '<button type="button" class="' + (S.fmt === f[0] ? 'on' : '') + '" data-fmt="' + f[0] + '" aria-pressed="' + (S.fmt === f[0]) + '">' + (f[0] === 'all' ? 'All' : f[1]) + '</button>'; }).join('') + '</div></div>'
       + '<div class="mf"><label>Build</label>' + TIERS.map(function (t) { var on = t.id === S.tier; return '<button type="button" class="mrad' + (on ? ' on' : '') + '" data-tier="' + t.id + '" aria-pressed="' + on + '"><i></i>' + t.name + '<small>' + (t.id === 'tournament' ? (S.cap ? 'up to $' + S.cap : 'no cap') : t.hint) + '</small></button>'; }).join('')
       + (S.tier === 'tournament' ? '<select id="mcap" aria-label="Tournament: highest rarity up to">' + CAPS.map(function (c) { return '<option value="' + c + '"' + (c === S.cap ? ' selected' : '') + '>' + (c ? 'Up to $' + c + ' each' : 'No price cap') + '</option>'; }).join('') + '</select>' : '') + '</div>'
-      + '<div class="mf mchips"><label>Show</label>' + chk(!S.staples && !S.kinds.length && !searching(), 'data-all="1"', 'All', M[S.fmt].cards.length) + chk(S.staples && !searching(), 'data-staples="1"', 'Staples only', M[S.fmt].cards.filter(function (c) { return c.s >= 25; }).length)
+      + '<div class="mf mchips"><label>Show</label>' + chk(!S.staples && !S.kinds.length && !searching(), 'data-all="1"', 'All', cardsOf().length) + chk(S.staples && !searching(), 'data-staples="1"', 'Staples only', cardsOf().filter(function (c) { return c.s >= 25; }).length)
       + KINDS.map(function (x) { return chk(S.kinds.indexOf(x[0]) > -1, 'data-kind="' + x[0] + '"', x[1], count(function (c) { return c.k === x[0]; })); }).join('') + '</div>'
       + '<div class="mf mchips"><label>Rarity</label>' + RGRP.map(function (g, i) { return chk(S.rar.indexOf(i) > -1, 'data-rar="' + i + '"', g, count(function (c) { return c.rb & (1 << i); })); }).join('') + '</div>'
       + '<div class="mf"><label for="mcond">Condition · whole cart</label><select id="mcond">' + CONDS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === cond() ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select><small class="note">For the whole cart.</small></div>'
@@ -143,12 +158,11 @@
     var cartIn = '<div class="mch"><h2>Your cart</h2><small>' + tot.n + ' ' + (tot.n === 1 ? 'CARD' : 'CARDS') + '</small></div>'
       + (tot.its.length ? '<div class="mcl">' + tot.its.map(cl).join('') + '</div><button type="button" class="linkish" id="mclr" style="justify-self:start">Clear cart</button>' : '<p class="note" style="margin:0">Your cart is empty. Tap + Add on any card.</p>')
       + (tot.n ? '<div class="bline"><span>Card prices</span><b>' + money(tot.t) + '</b></div><div class="bline"><span>Shipping (est.)</span><b>' + money(tot.ship) + '</b></div><div class="btot"><span>Estimated total</span><b>' + money(tot.t + tot.ship) + '</b></div>' : '')
-      + '<button type="button" class="btn primary bgo" id="mgo"' + (tot.n ? '' : ' disabled') + '>1. Send to TCGplayer &#8599;</button>'
-      + (tot.n ? '<a class="btn bopt" data-out href="' + tcgOut('https://www.tcgplayer.com/cart/optimizer') + '" target="_blank" rel="noopener sponsored">2. Optimize my cart &#8599;</a>' : '')
-      + '<p class="note" style="margin:0;font-size:12.5px">On TCGplayer, tick ' + esc(condName()) + ', then Add to Cart. Optimize moves your cards to fewer sellers.</p>'
+      + '<button type="button" class="btn primary bgo" id="mgo"' + (tot.n ? '' : ' disabled') + '>Send to TCGplayer &#8599;</button>'
+      + '<p class="note" style="margin:0;font-size:12.5px">On TCGplayer, tick ' + esc(condName()) + ', then Add to Cart.</p>'
       + '<p class="note" style="margin:0;font-size:12.5px">' + AFF_NOTE + '</p>'
-      + '<p class="note" style="margin:0;font-size:12.5px"><b>Estimate only.</b> TCGplayer prices from ' + fmtDate(M.date) + '. Your cart may differ, even after Optimize.</p>';
-    // Top-bar layout (mock-up for Zack, 2026-12-08, preview only with ?bar=1): filters as dropdown buttons across the
+      + '<p class="note" style="margin:0;font-size:12.5px"><b>Estimate only.</b> TCGplayer prices from ' + fmtDate(M.date) + '. Your cart may differ.</p>';
+    // Top-bar layout (Zack picked it 2026-12-08: the default; ?side=1 shows the old side filters): filters as dropdown buttons across the
     // top like TCGplayer's search page, the cart at the right end of the same bar, cards full width underneath.
     if (S.bar) {
       var nf = S.kinds.length + S.rar.length + (S.staples ? 1 : 0);
@@ -157,21 +171,23 @@
       var rarLab = S.rar.length === 1 ? RGRP[S.rar[0]] : S.rar.length ? 'Rarity · ' + S.rar.length : 'Rarity';
       var mf = side.replace(/^<aside[^>]*>/, '').replace(/<\/aside>$/, '').split('<div class="mf');
       var sec = function (n) { return '<div class="mf' + mf[n]; };
-      var barH = '<div class="mbar"><div class="mbrow"><div class="mseg mbseg">' + ['goat', 'edison'].map(function (f) { return '<button type="button" class="' + (S.fmt === f ? 'on' : '') + '" data-fmt="' + f + '">' + (f === 'edison' ? 'Edison' : 'Goat') + '</button>'; }).join('') + '</div>'
+      var opts = function (list, cur, attr) { return '<div class="mf mchips">' + list.map(function (x) { var on = x[0] === cur; return '<button type="button" class="mrad' + (on ? ' on' : '') + '" ' + attr + '="' + x[0] + '" aria-pressed="' + on + '"><i></i>' + x[1] + '</button>'; }).join('') + '</div>'; };
+      var barH = '<div class="mbar"><div class="mbrow">'
+        + pop('fmt', '<small>Format</small>' + (S.fmt === 'all' ? 'All' : fmtName(S.fmt)), S.fmt !== 'all', opts(FMTS, S.fmt, 'data-fmt'))
         + pop('build', '<small>Build</small>' + T.name + (S.tier === 'tournament' ? (S.cap ? ' · up to $' + S.cap : ' · no cap') : ''), true, sec(2))
         + pop('show', '<small>Show</small>' + esc(showLab), S.staples || S.kinds.length, sec(3))
         + pop('rar', esc(rarLab), S.rar.length, sec(4))
         + pop('cond', '<small>Condition</small>' + esc(condName()), true, sec(5).replace(/<small class="note">[^<]*<\/small>/, '').replace(/<button[^>]*id="mreset"[^>]*>[^<]*<\/button>/, ''))
+        + pop('sort', '<small>Sort</small>' + SORTS.find(function (x) { return x[0] === S.sort; })[1].replace('Name: ', '').replace('Price: ', 'Price '), S.sort !== 'played', opts(SORTS, S.sort, 'data-sort'))
         + (S.kinds.length || S.rar.length || S.staples ? '<button type="button" class="linkish mbclr" id="mreset">Clear filters</button>' : '')
         + pop('cart', '<span class="mbcart"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>Cart <b>' + tot.n + '</b>' + (tot.n ? ' · ' + money(tot.t + tot.ship) : '') + '</span>', tot.n, '<div class="bpanel buysum mcart">' + cartIn + '</div>', true)
         + '</div></div>';
       var head2 = searching() ? list.length + ' matching ' + fname + ' cards' : list.length + ' ' + fname + (S.staples ? ' staples' : ' cards') + (pages > 1 ? ' · page ' + (S.pg + 1) + ' of ' + pages : '');
       host.innerHTML = '<div class="mkt mkbar">' + barH
-        + '<div class="mrow2"><p class="mcount">' + esc(head2) + '</p><input type="search" id="mq" placeholder="Search a card name" autocomplete="off" value="' + esc(S.q) + '">'
-        + '<select id="msort" aria-label="Sort">' + SORTS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === S.sort ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>'
+        + '<div class="mrow2"><p class="mcount">' + esc(head2) + '</p><input type="search" id="mq" placeholder="Search a card name" autocomplete="off" value="' + esc(S.q) + '"></div>'
         + '<section class="mgrid">' + (list.length ? '<div class="mcards">' + list.slice(S.pg * PAGE, S.pg * PAGE + PAGE).map(tile).join('') + '</div>' + pager(pages) : '<p class="note">No ' + fname + ' card matches. Try clearing a filter.</p>') + '</section></div>';
       if (focus === 'mq') { var q0 = document.getElementById('mq'); if (q0) { q0.focus(); try { q0.setSelectionRange(q0.value.length, q0.value.length); } catch (er) {} } }
-      banner(); return;
+      banner(); fit(); return;
     }
     var heading = searching() ? list.length + ' matching ' + fname + ' cards' : list.length + ' ' + fname + (S.staples ? ' staples' : ' cards') + (pages > 1 ? ' · page ' + (S.pg + 1) + ' of ' + pages : '');
     host.innerHTML = '<div class="mkt">' + side
@@ -183,9 +199,9 @@
         : '<p class="note">No ' + fname + ' card matches. Try clearing a filter.</p>')
       + '</section>'
       + '<aside class="bpanel buysum mcart">' + cartIn + '</aside></div>'
-      + '<div class="buybar"><div><b>' + (tot.n ? money(tot.t + tot.ship) : tot.n + ' cards') + '</b><small>' + (tot.n ? 'est. · ' + tot.n + ' cards · ' + T.name : T.name) + '</small></div><button type="button" class="btn primary" id="mgo2"' + (tot.n ? '' : ' disabled') + '>1. Send to TCGplayer &#8599;</button></div>';
+      + '<div class="buybar"><div><b>' + (tot.n ? money(tot.t + tot.ship) : tot.n + ' cards') + '</b><small>' + (tot.n ? 'est. · ' + tot.n + ' cards · ' + T.name : T.name) + '</small></div><button type="button" class="btn primary" id="mgo2"' + (tot.n ? '' : ' disabled') + '>Send to TCGplayer &#8599;</button></div>';
     if (focus === 'mq') { var q = document.getElementById('mq'); if (q) { q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (er) {} } }
-    banner();
+    banner(); fit();
   }
   var toggle = function (a, v) { var i = a.indexOf(v); if (i > -1) a.splice(i, 1); else a.push(v); };
   host.addEventListener('click', function (e) {
@@ -193,20 +209,21 @@
     if (!b) { if ((S.menu && !e.target.closest('.mmenu')) || (S.pop && !e.target.closest('.mpop'))) { if (!e.target.closest('.mmenu')) S.menu = null; if (!e.target.closest('.mpop')) S.pop = null; render(); } return; }
     if (S.pop && !b.closest('.mpop') && !b.dataset.pop) S.pop = null;
     if (b.dataset.pop) { S.pop = S.pop === b.dataset.pop ? null : b.dataset.pop; render(); return; }
-    if (b.dataset.menu) { var key = S.fmt + ':' + b.dataset.menu; S.menu = S.menu === key ? null : key; render(); return; }
+    if (b.dataset.menu) { var key = b.dataset.menu; S.menu = S.menu === key ? null : key; render(); return; }
     if (b.dataset.print) {
-      var a = b.dataset.print.split(':'), id = +a[0], j = +a[1], ps = prints(S.fmt, id) || [], row = j < 0 ? null : ps[j], kk = S.fmt + ':' + id;
+      var a = b.dataset.print.split(':'), pf0 = a[0], id = +a[1], j = +a[2], ps = prints(pf0, id) || [], row = j < 0 ? null : ps[j], kk = pf0 + ':' + id;
       if (row) S.pick[kk] = row; else delete S.pick[kk];
-      var it = inCart(S.fmt, id); if (it) { if (row) it.pr = row; else delete it.pr; save(); }
+      var it = inCart(pf0, id); if (it) { if (row) it.pr = row; else delete it.pr; save(); }
       S.menu = null; render(); return;
     }
     if (S.menu) S.menu = null;
-    if (b.dataset.fmt) { S.fmt = b.dataset.fmt; S.pg = 0; save(); render(); return; }
+    if (b.dataset.fmt) { S.fmt = b.dataset.fmt; S.pg = 0; S.pop = null; save(); render(); return; }
+    if (b.dataset.sort) { S.sort = b.dataset.sort; S.pg = 0; S.pop = null; render(); return; }
     if (b.dataset.tier) { S.tier = b.dataset.tier; S.pick = {}; save(); render(); return; }
     if (b.dataset.staples) { S.staples = !S.staples; S.q = ''; S.pg = 0; save(); render(); return; }
     if (b.dataset.kind) { toggle(S.kinds, b.dataset.kind); S.pg = 0; render(); return; }
     if (b.dataset.rar) { toggle(S.rar, +b.dataset.rar); S.pg = 0; render(); return; }
-    if (b.dataset.add) { var id2 = +b.dataset.add, it2 = inCart(S.fmt, id2); if (it2) S.items = S.items.filter(function (x) { return x !== it2; }); else { var o = { f: S.fmt, i: id2, q: 1 }, r = pk(S.fmt, id2); if (r) o.pr = r; S.items.push(o); } save(); render(); return; }
+    if (b.dataset.add) { var ad = b.dataset.add.split(':'), af = ad[0], id2 = +ad[1], it2 = inCart(af, id2); if (it2) S.items = S.items.filter(function (x) { return x !== it2; }); else { var o = { f: af, i: id2, q: 1 }, r = pk(af, id2); if (r) o.pr = r; S.items.push(o); } save(); render(); return; }
     var pm = b.dataset.plus || b.dataset.minus;
     if (pm) { var p2 = pm.split(':'), x = inCart(p2[0], +p2[1]); if (x) { x.q = Math.max(0, Math.min(9, x.q + (b.dataset.plus ? 1 : -1))); S.items = S.items.filter(function (y) { return y.q > 0; }); save(); render(); } return; }
     if (b.id === 'mfbtn') { S.side = !S.side; render(); return; }
@@ -222,7 +239,7 @@
   host.addEventListener('change', function (e) {
     var t = e.target;
     if (t.id === 'mcap') { S.cap = +t.value; save(); render(); }
-    if (t.id === 'mcond') { S.cond = t.value === TIERS[ti()].cond ? null : t.value; save(); render(); }
+    if (t.id === 'mcond') { S.cond = t.value; save(); render(); }
     if (t.id === 'msort') { S.sort = t.value; render(); }
   });
   var qt;
