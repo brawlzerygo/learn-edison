@@ -2486,7 +2486,7 @@ function buyCount(){return BUY.items.reduce((s,x)=>s+x.n,0)}
 // z: 'm' for the Main and Extra Deck, 's' for the Side Deck (Zack, 2026-12-01: "separate the side deck from the main deck").
 function buyAdd(id,n=1,z='m'){const r=BYID.get(+id);if(!r)return;const it=BUY.items.find(x=>x.id===r.id&&x.z===z);if(it)it.n=Math.min(9,it.n+n);else BUY.items.push({id:r.id,n:Math.min(9,n),pr:null,z});buysave()}
 const bkey=it=>it.z+it.id,bfind=k=>BUY.items.find(x=>bkey(x)===k);
-function buyLoad(ids,from,src){BUY.items=[];for(const id of ids)buyAdd(id);BUY.from=from;BUY.src=src||(from?'d:'+from:'');BUY.edited=false;BUY.max=null;buysave()}
+function buyLoad(ids,from,src){BUY.items=[];for(const id of ids)buyAdd(id);BUY.from=from;BUY.src=src||(from?'d:'+from:'');BUY.edited=false;BUY.max=null;BUY.picked=false;buysave()}
 // TCGplayer spells a few names differently; one unknown line stops its whole Add to Cart. Every card in the 55 decks was
 // checked against Mass Entry on 2026-12-01 (plain and Collector); these were the only names it didn't know.
 // TCGplayer's name for a card: build_prices.py matches names TCGplayer writes differently ("A" Cell, no "(Archfiend)") and ships them in prices.js as n
@@ -2629,9 +2629,9 @@ function renderBuy(){
        // The Side Deck offer (Zack, 2026-12-01: mock-up A): three of its cards, the count and the extra cost, one Add button.
        return `<div class="bsda"><span class="bsdfan">${u.slice(0,3).map(r=>`<span class="artcrop"><img src="${artURL(r)}" alt=""></span>`).join('')}</span><span><b>Side Deck</b><small>${sd.length} cards${havePrices&&c?` · +${money(c)}`:''}</small></span><button type="button" class="bsdadd" id="buyside">+ Add</button></div>`})():''}</section>
     <h2 class="bh bnumh"><span class="bstepn">2</span>Pick your build</h2>
-    <div class="btiers${dealMs<1600?' bdeal':''}" style="--dt:${Math.round(dealMs)}ms">${BUYTIERS.map((t,ti)=>`<button type="button" style="--t:${ti}" class="btier${t.id===BUY.tier?' on':''}" data-tier="${t.id}" aria-pressed="${t.id===BUY.tier}">
+    <div class="btiers${dealMs<1600?' bdeal':''}" style="--dt:${Math.round(dealMs)}ms">${BUYTIERS.map((t,ti)=>`<button type="button" style="--t:${ti}" class="btier${BUY.picked&&t.id===BUY.tier?' on':''}" data-tier="${t.id}" aria-pressed="${!!BUY.picked&&t.id===BUY.tier}">
       <span class="tbg" aria-hidden="true"${tileArt[t.id]?` style="--art:url(${new URL(tileArt[t.id],document.baseURI).href})"`:''}></span><span class="bn">${t.name}</span>${fan(t)}<span class="bp">${n&&havePrices?`<b>${money(buyTotal(itsT(t.id),t.id).t+buyShip(itsT(t.id),t.id))}</b><small>est. with shipping</small>`:n?'':'<i class="bpe">Pick a deck to see the price</i>'}<em>${t.tag}</em></span><ul>${t.lines.map(l=>`<li>${l}</li>`).join('')}</ul></button>`).join('')}</div>
-    ${ftHTML()}
+    ${BUY.picked?ftHTML():''}
     <section class="bpanel"><div class="bfield bsearch"><label for="buyq">Add a card</label><input type="search" id="buyq" placeholder="Search a card name" autocomplete="off"><div class="bres2" id="buyres" role="listbox" aria-label="Matching cards"></div></div></section>
     <section class="bpanel"><div class="bhead"><h2>Your deck <span>${nAll} ${nAll===1?'card':'cards'}</span></h2>${nAll?'<button type="button" class="linkish" id="buyclr">Clear deck</button>':''}</div>
      ${nAll?`<p class="note" style="margin:0;font-size:13.5px">Your build sets every card. Tap a card's print to pick a different set or rarity for just that card.</p>`+parts.map(([h,f])=>{const a=items.filter(x=>x.it.z!=='s'&&f(x.r));return a.length?`<h3>${h} (${a.reduce((s,x)=>s+x.it.n,0)})</h3>${a.map(row).join('')}`:''}).join('')
@@ -2643,17 +2643,17 @@ function renderBuy(){
        :`<p class="note" style="margin:0">Your deck is empty. Pick a deck above or search for a card to add it.</p>`}</section>
    </div>
    <aside class="bpanel buysum"><h2>Summary</h2>
-    <div class="bline"><span>Cards</span><b>${n}</b></div><div class="bline"><span>Build</span><b>${T.name}</b></div>
-    ${havePrices&&n?`<div class="bline"><span>Card prices</span><b>${money(tot.t)}</b></div><div class="bline"><span>Shipping (est.)</span><b>${money(buyShip(its,BUY.tier))}</b></div><div class="btot"><span>Estimated total</span><b>${money(tot.t+buyShip(its,BUY.tier))}</b></div>${tot.miss?`<p class="note" style="margin:0;font-size:13px">${tot.miss} ${tot.miss===1?'card isn\'t':'cards aren\'t'} sold on TCGplayer, so ${tot.miss===1?'it stays':'they stay'} off your cart.</p>`:''}`:''}
+    <div class="bline"><span>Cards</span><b>${n}</b></div><div class="bline"><span>Build</span><b>${BUY.picked?T.name:'Not picked yet'}</b></div>
+    ${n&&!BUY.picked?'<p class="note" style="margin:0;font-size:13.5px">Pick your build in step 2 to see your total.</p>':''}${havePrices&&n&&BUY.picked?`<div class="bline"><span>Card prices</span><b>${money(tot.t)}</b></div><div class="bline"><span>Shipping (est.)</span><b>${money(buyShip(its,BUY.tier))}</b></div><div class="btot"><span>Estimated total</span><b>${money(tot.t+buyShip(its,BUY.tier))}</b></div>${tot.miss?`<p class="note" style="margin:0;font-size:13px">${tot.miss} ${tot.miss===1?'card isn\'t':'cards aren\'t'} sold on TCGplayer, so ${tot.miss===1?'it stays':'they stay'} off your cart.</p>`:''}`:''}
     <p class="bcapo"><em>Save on shipping</em>After Add to Cart, tap <b>Optimize my cart</b>. TCGplayer moves your cards to fewer sellers.</p>
-    <button type="button" class="btn primary bgo" id="buygo"${n?'':' disabled'}>1. Send to TCGplayer ↗</button>
+    <button type="button" class="btn primary bgo" id="buygo"${n&&BUY.picked?'':' disabled'}>1. Send to TCGplayer ↗</button>
     <p class="bcap bcapgo">On TCGplayer, tick ${esc(condText())}, then tap Add to Cart.</p>
-    ${n?`<a class="btn bopt" data-out href="${tcgOut('https://www.tcgplayer.com/cart/optimizer')}" target="_blank" rel="noopener">2. Optimize my cart ↗</a>`:''}
+    ${n&&BUY.picked?`<a class="btn bopt" data-out href="${tcgOut('https://www.tcgplayer.com/cart/optimizer')}" target="_blank" rel="noopener">2. Optimize my cart ↗</a>`:''}
     <p class="note" style="margin:0;font-size:13px">${col&&BUY.cmode==='rare'?'Tip: Near Mint is the usual pick for rare prints.':T.tip}</p>
     <p class="note affsum" style="margin:0;font-size:12.5px">${AFF_NOTE}</p>
     <p class="note" style="margin:0;font-size:12.5px"><b>Estimate only.</b> ${havePrices?`TCGplayer prices from ${fmtDate(window.EDISON_PRICES.date)}. `:''}Your cart may differ, even after Optimize.</p></aside>
   </div>
-  <div class="buybar"><div><b>${havePrices&&n?money(tot.t+buyShip(its,BUY.tier)):`${n} ${n===1?'card':'cards'}`}</b><small>${havePrices&&n?`est. · ${n} cards · ${T.name}`:T.name}</small></div><button type="button" class="btn primary" id="buygo2"${n?'':' disabled'}>1. Send to TCGplayer ↗</button></div>`;
+  <div class="buybar"><div><b>${havePrices&&n&&BUY.picked?money(tot.t+buyShip(its,BUY.tier)):`${n} ${n===1?'card':'cards'}`}</b><small>${!BUY.picked?'Pick your build':havePrices&&n?`est. · ${n} cards · ${T.name}`:T.name}</small></div><button type="button" class="btn primary" id="buygo2"${n&&BUY.picked?'':' disabled'}>1. Send to TCGplayer ↗</button></div>`;
   const $=id=>document.getElementById(id);
   // deck picker: open, choose, close on a tap elsewhere or Esc
   const pbtn=$('dpbtn'),pop=$('dpop');
@@ -2677,7 +2677,7 @@ function renderBuy(){
   q.onfocus=()=>{if(!res.innerHTML)q.oninput()};
   if(!window.__bqClose){window.__bqClose=1;document.addEventListener('pointerdown',e=>{const r=document.getElementById('buyres');if(r&&r.innerHTML&&!e.target.closest('.bsearch'))r.innerHTML=''});
     document.addEventListener('keydown',e=>{const r=document.getElementById('buyres');if(e.key==='Escape'&&r)r.innerHTML=''})}
-  app.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{BUY.tier=b.dataset.tier;buysave();renderBuy()});
+  app.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{BUY.tier=b.dataset.tier;BUY.picked=true;buysave();renderBuy()});
   ftWire();
   app.querySelector('.buy').onclick=e=>{
     const pb=e.target.closest('[data-bprint]');if(pb){buyPrintMenu(pb.dataset.bprint);return}
@@ -2689,7 +2689,7 @@ function renderBuy(){
   if($('buyfullx'))$('buyfullx').onclick=()=>{BUY.fullx=!BUY.fullx;renderBuy()};
   if($('buyside'))$('buyside').onclick=()=>{for(const id of from.side)buyAdd(id,1,'s');BUY.edited=true;buysave();renderBuy()};
   if($('buysidex'))$('buysidex').onclick=()=>{BUY.items=BUY.items.filter(x=>x.z!=='s');buysave();renderBuy()};
-  const open=()=>{if(buyCount())buyNudge()};
+  const open=()=>{if(buyCount()&&BUY.picked)buyNudge()};
   $('buygo').onclick=open;$('buygo2').onclick=open;buyBanner();
 }
 // One card's print menu: every English print TCGplayer lists, cheapest first, with its set, rarity and price.
