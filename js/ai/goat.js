@@ -80,7 +80,7 @@
      LOCKED Dec 2 (game-engine: passes every lock rule Zack approved, no extra OK needed). */
     /* Set-card reading on (Zack, 2026-12-02: "yes turn it on for goat advanced"): lean check vs live, rubric 100 checked / 84 all (same),
      82% vs new Intermediate (live 77%), speed the same. It counts their used Traps and reads their deck's own Traps. */
-    advanced: { slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 , readSets: 1 },
+    advanced: { habits: 1, strong: 1, cardPlus: 0, slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 , readSets: 1 },
     /* new-tournament (goat-engine, Dec 2): the old Tournament's settings (no slips, one move of look-ahead, checks its best plays
      against guesses at Set cards), measured on game-engine's Dec 2 fix to the extra checks' allowance. Version B1: rubric 100 on the
      8 checked positions and 94 on all 19 on 3 runs alone, 96 on a recheck after locking (misses only drafts: G-CA-3, sometimes G-SEQ-2). 100 duels each: 52% vs new
@@ -91,7 +91,7 @@
      Dec 2, shipping ahead of Edison: budget 1200 -> 10000, so the time limit (twice the budget, now 20 s) is only a safety net and
      a slow phone finishes its Set-card checks instead of cutting them. Thinking stays fixed by work: 120. Zack: "if its longer but
      that means better decision making thats totally fine - players are used to playing humans and waiting much longer than that". */
-    tournament: { slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
+    tournament: { habits: 1, strong: 1, cardPlus: 0, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
   },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
