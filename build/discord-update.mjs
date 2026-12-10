@@ -37,7 +37,7 @@ function env() {
 
 // DC_BUILD names the hotfix when quick follow-ups keep its number (Zack, 2026-12-08: "we should still be on like 766")
 const BUILD = process.env.DC_BUILD || (fs.readFileSync(path.join(SITE, 'index.html'), 'utf8').match(/\?v=(\d+)/) || [])[1];
-const verLabel = v => 'v' + (v / 100).toFixed(2);
+const verLabel = v => Number.isInteger(v) ? 'v' + (v / 100).toFixed(2) : 'v' + (Math.floor(v) / 100).toFixed(2) + '.' + Math.round((v % 1) * 10);   // 192.1 -> v1.92.1, like notes.js
 const text = it => typeof it === 'string' ? it : it.t;
 function shotFile(it) {
   if (typeof it === 'string' || !it.shot) return null;
@@ -104,7 +104,9 @@ async function send(url, content, files, ping) {
   throw new Error('Discord kept rate-limiting the post');
 }
 
-const { NOTES } = await import(pathToFileURL(path.join(SITE, 'js/notes.js')).href);
+const NM = await import(pathToFileURL(path.join(SITE, 'js/notes.js')).href), { NOTES } = NM;
+// versions game.js adds on top of NOTES at load (1.92 N192, 1.92.1 N1921): add them here too, or a point version posts as a hotfix (2026-12-10)
+for (const k of ['N192', 'N1921']) if (NM[k] && NOTES[0].v < NM[k].v) NOTES.unshift(NM[k]);
 const { BUGFIXES } = await import(pathToFileURL(path.join(SITE, 'js/bugfixes.js')).href);
 const fixesOf = v => (BUGFIXES.find(b => b.v === v) || { items: [] }).items;
 const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { versions: {} };
