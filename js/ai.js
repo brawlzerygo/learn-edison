@@ -510,8 +510,14 @@ let EXPOSE = 0;
 function exposure(g, me) {
   if (!EXPOSE || g.winner != null) return 0;
   const their = g.p[1 - me].m.filter(c => c && c.pos === 'atk').map(c => E().atk(g, c)).filter(a => a > 0).sort((a, b) => b - a);
-  const free = their.length - g.p[me].m.filter(Boolean).length; if (free <= 0) return 0;
+  const free = their.length - g.p[me].m.filter(Boolean).length;
   const lp = g.p[me].lp; let dmg = 0; for (let i = 0; i < free; i++) dmg += their[i];
+  /* and the battle damage through my weaker Attack Position monsters (a player's report R-1433, 2026-12-09, Edison Advanced: Sangan stayed
+   in Attack Position in front of a 3000 ATK Beast King Barbaros, and the switch to Defense, which saves 2000 LP and loses nothing, scored
+   below ending the turn): their biggest attackers left after the direct ones, each against my weakest face-up Attack Position monster */
+  const pool = their.slice(Math.max(0, free)), weak = g.p[me].m.filter(c => c && c.pos === 'atk').map(c => E().atk(g, c) || 0).sort((a, b) => a - b);
+  for (const A of weak) { if (!pool.length || pool[0] <= A) break; dmg += pool.shift() - A; }
+  if (dmg <= 0) return 0;
   return EXPOSE * (Math.min(dmg, lp) * 0.3 + (dmg >= lp ? 1500 : 0));
 }
 /* Chimeratech Fortress Dragon bait (a Discord report, 2026-12-07, Edison: "sim leaving cyber and a machine onboard is a mistake, that
@@ -636,7 +642,9 @@ let QUIESCE = false; // score every line at the end of the turn (finishTurn; Adv
 function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   WORK++;
   let h; if (TRAPPLAN) TRAPPLAN.sprung = false;
-  try { h = play(g, me, [...pre, keys]); trapGone(h, me); rollout(h, me, true); trapGone(h, me); } catch (e) { return -1e6; }
+  try { h = play(g, me, [...pre, keys]); trapGone(h, me); rollout(h, me, true, true); trapGone(h, me); } catch (e) { return -1e6; }
+  const mix = h.prompt && mixPicks(h, h.prompt, me);
+  if (mix) { const at = h.history.slice(g.history.length); drop(h); let best = -Infinity; for (const m of mix) best = Math.max(best, sim(g, me, m, depth, at, width, width2)); return best; }
   const mine = h.prompt && h.prompt.p === me && h.prompt.type === 'idle' && h.tp === me && h.turnNo === g.turnNo, stillBattle = mine && h.phase === 'battle';
   const line = mine ? h.history.slice(g.history.length) : null, opts = mine && depth > 0 ? candidates(h, h.prompt).filter(k => k[0] !== 'end').slice(0, width) : [];
   let v;
@@ -751,13 +759,26 @@ function oppVisible(h, me, pr) {
   try { bv = tryKey('pass'); for (const o of os) { const v = tryKey(o.key); if (v < bv) { bv = v; best = o.key; } } } finally { OPPNEST = false; }
   E().act(h, [best]); return true;
 }
-function rollout(h, me, autoPass) { // play forward until the next free action or a real choice for `me`
+/* Their yes/no choices (a player's report R-1455, 2026-12-09, Edison Tournament). The lookahead answered every one "yes" for them, so it
+ pictured them paying 800 LP for Krebons to negate an attack that only cost the computer 700 (Cloudian - Acid Cloud, which can't be
+ destroyed in battle, attacking a bigger Krebons) and attacked for nothing. They take whichever answer is worse for me, each played
+ to the next free action. Not nested: inside that check their later yes/no choices are "yes" as before. */
+let YN_IN = false;
+function theirYesNo(h, me) {
+  YN_IN = true; const v = {};
+  try { for (const a of ['y', 'n']) { let c; try { c = E().clone(h); E().act(c, [a]); rollout(c, me, true); v[a] = evaluate(c, me); } catch (e) { v[a] = Infinity; } if (c) drop(c); } }
+  finally { YN_IN = false; }
+  return [v.n < v.y ? 'n' : 'y'];
+}
+function rollout(h, me, autoPass, stopMix) { // play forward until the next free action or a real choice for `me`
   for (let n = 0; n < 60 && h.prompt; n++) {
     const pr = h.prompt;
     if (pr.type === 'idle') return;
+    if (stopMix && mixPicks(h, pr, me)) return; // sim tries each mix itself
     if (DMGSTEP && pr.type === 'respond' && pr.p === me && h.inDmg && dmgStep(h, me, pr)) continue;
     if (OPPVIS && !OPPNEST && pr.type === 'respond' && pr.p !== me && oppVisible(h, me, pr)) continue;
     if (!autoPass && pr.p === me && pr.type === 'respond' && !(TRAPPLAN && TRAPPLAN.sprung)) return;
+    if (pr.type === 'yesno' && pr.p !== me && !YN_IN) { E().act(h, theirYesNo(h, me)); continue; }
     E().act(h, TRAPPLAN && pr.type === 'respond' && pr.p !== me ? trapAnswer(h, pr, me) : defaultAnswer(h, pr));
   }
 }
@@ -785,6 +806,21 @@ function trapAnswer(h, pr, me) {
     TRAPPLAN.sprung = true; return [o.key]; // from here on the line plays itself out (I don't answer their Trap)
   }
   return defaultAnswer(h, pr);
+}
+/* A summon of 2 or more cards at once from my own Deck, hand or Graveyard (a player's report, 2026-12-09, Edison: Rescue Cat). The
+ default pick takes the highest-valued cards, so the lookahead pictured Rescue Cat bringing two Gladiator Beast Samnites that die in
+ the End Phase, scored the Cat below doing nothing and never used it; the real play is Samnite plus Test Tiger, which tags into a
+ Gladiator Beast that stays. sim plays each mix of the best few names instead (at most 6 lines). Returns the answers, or null. */
+function mixPicks(g, pr, me) {
+  if (pr.type !== 'pick' || pr.p !== me || g.tp !== me || pr.declare || pr.hint === 'cost' || pr.hint === 'bad' || !(pr.max >= 2) || pr.min !== pr.max) return null;
+  if (!/Special Summon/i.test(pr.text || '')) return null;
+  const cards = pr.opts.map(o => findCard(g, o.u)); if (cards.some(c => !c || c.owner !== me || c.zone === 'm' || c.zone === 'st')) return null;
+  const byName = new Map(); for (const c of cards) { const n = E().data(c).n; if (!byName.has(n)) byName.set(n, []); byName.get(n).push(c); }
+  if (byName.size < 2) return null;
+  const val = c => cardValue(g, c, false), names = [...byName.keys()].sort((a, b) => val(byName.get(b)[0]) - val(byName.get(a)[0])).slice(0, 4);
+  const out = [], k = pr.max, pick = (i, left, acc) => { if (out.length >= 6) return; if (!left) { out.push(acc.map(c => 'u' + c.u)); return; } if (i >= names.length) return;
+    const cs = byName.get(names[i]); for (let t = Math.min(left, cs.length); t >= 0; t--) pick(i + 1, left - t, acc.concat(cs.slice(0, t))); };
+  pick(0, k, []); return out.length > 1 ? out : null;
 }
 function defaultAnswer(g, pr) {
   if (pr.type === 'respond') return ['pass'];
