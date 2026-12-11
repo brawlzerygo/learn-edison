@@ -1137,6 +1137,9 @@ function weakFlip(g, u) {
   const A = parseInt(d.atk, 10) || 0, Df = parseInt(d.def, 10) || 0;
   if (isFlipMon(d) && A < FLIP_SET_ATK) return true;
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
+  // a low-ATK monster that can't be destroyed by battle (Spirit Reaper) is Set unless it can attack directly this turn (a player's report
+  // R-1544, Goat, 2026-12-11: face-up it took damage it didn't need to; players Set it 77% of the time). Guard AI93.
+  if (A < FLIP_SET_ATK && /cannot be destroyed by battle/i.test(cardText(d)) && !(g.tp === c.owner && g.phase === 'main1' && canBattle(g) && !g.p[1 - c.owner].m.some(Boolean))) return true;
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
 // plain draw Spells only: they just draw (a discard or banish cost at most), so seeing the cards first is always free

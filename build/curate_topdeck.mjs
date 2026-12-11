@@ -26,7 +26,7 @@ const POSTER = { 'Blackwing': 'Blackwing - Gale the Whirlwind', 'Vayu Turbo': 'B
   'Gladiator Beasts': 'Gladiator Beast Gyzarus', 'Diva Hero': 'Elemental HERO Stratos', 'Lightsworn': 'Judgment Dragon', 'Jinzo OTK': 'Jinzo',
   'Twilightsworn': 'Lyla, Lightsworn Sorceress', 'Machina Gadget': 'Green Gadget', 'KristyaSworn': 'Archlord Kristya',
   'Ancient Gear Machina': 'Ancient Gear Gadjiltron Dragon', 'Frog Monarch': 'Raiza the Storm Monarch', 'Poly Frogs': 'Des Frog',
-  'Zombie Turbo': 'Goblin Zombie', 'Hybrid Blackwings': 'Dark Grepher', 'Quickdraw Machina Hero': 'Quickdraw Synchron', 'Hero': 'Elemental HERO Ocean', 'Plants': 'Lonefire Blossom',
+  'Zombie Turbo': 'Goblin Zombie', 'Hybrid Blackwings': 'Dark Grepher', 'Quickdraw Machina Hero': 'Quickdraw Synchron', 'Hero Beat': 'Elemental HERO Ocean', 'Plants': 'Lonefire Blossom',
   'Disaster Dragon': 'Red-Eyes Darkness Metal Dragon', 'Quickdraw Machina': 'Machina Fortress', 'GK': "Gravekeeper's Commandant",
   // the 90-day additions (game-engine, 2026-12-03): each deck's own signature monster, no two decks the same picture
   'Frog OTK': 'Des Frog', 'GigaVise': 'Gigaplant', 'Valhalla Fairy': 'Hecatrice', 'Quickdraw Dandy': 'Dandylion', 'Machina Hero': 'Machina Gearframe', 'Machina Cat': 'Rescue Cat',
@@ -50,12 +50,15 @@ const TIER = { 'Vayu Turbo': 'Top 5', 'Blackwing': 'Top 5', 'Frog OTK': 'Top 5',
   // Daniel's follow-up calls, queued by Zack 2026-12-04: Lightsworn, Zombie Turbo, Frog Monarch, GigaVise and Wu Wings up to Competitive;
   // Gemini, DEI/HRC Dragons and Anti-Meta up from Casual to Rogue (Diva Hero, Ancient Gear Machina and Machina stay Rogue)
   'Lightsworn': 'Competitive', 'GigaVise': 'Competitive', 'Zombie Turbo': 'Competitive', 'Frog Monarch': 'Competitive', 'Wu Wings': 'Competitive',
-  'Gemini': 'Rogue', 'DEI/HRC Dragons': 'Rogue', 'Anti-Meta': 'Rogue' };
+  'Gemini': 'Rogue', 'DEI/HRC Dragons': 'Rogue', 'Anti-Meta': 'Rogue',
+  // a Discord #deck-suggestions post, built on Zack's Start building 2026-12-11: Diva Hero (6.4% of the meta), Machina Gadget (53.8% wins, a 2nd place)
+  // and Machina (the Machina Fortress control deck) up to Competitive. Quickdraw Dandy ("maybe") stays Rogue: best finish 24th, no top cuts
+  'Diva Hero': 'Competitive', 'Machina Gadget': 'Competitive', 'Machina': 'Competitive' };
 // that list's order, kept within each tier (it leads the tier; the rest follow by meta share)
 const RANK = ['Vayu Turbo', 'Blackwing', 'Frog OTK', 'Gladiator Beasts', 'Hero Frog', 'Twilightsworn', 'Jinzo OTK', 'Dragon Turbo', 'Hybrid Blackwings',
   'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch', 'Wu Wings'];
 const MAXV = 5;   // Zack, 2026-12-03: "let's for right now cap the deck versions at 5"
-const PICKED = new Set(['Frog OTK', 'Dragon Turbo', 'Hybrid Blackwings', 'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch', 'Wu Wings', 'Gemini', 'DEI/HRC Dragons', 'Anti-Meta']);
+const PICKED = new Set(['Frog OTK', 'Dragon Turbo', 'Hybrid Blackwings', 'Lightsworn', 'GigaVise', 'Zombie Turbo', 'Frog Monarch', 'Wu Wings', 'Gemini', 'DEI/HRC Dragons', 'Anti-Meta', 'Diva Hero', 'Machina Gadget', 'Machina']);
 const FIRST = Object.fromEntries(RANK.map((n, i) => [n, 100 - i]));   // the game and site sort a higher `first` higher within a tier   // tiers Zack set himself: their lists use the open rule (won games), not the placing bar
 const count = L => { const m = new Map(); for (const x of L) m.set(x, (m.get(x) || 0) + 1); return m; };
 const overlap = (a, b) => { const A = count(a), B = count(b); let s = 0; for (const [k, v] of A) s += Math.min(v, B.get(k) || 0); return s / Math.max(a.length, b.length); };
@@ -66,7 +69,7 @@ const placedWell = l => { const [w, lo] = (l.record || '0-0').split('-').map(Num
 const SIG = { 'Blackwing': /^Blackwing - /, 'Vayu Turbo': /Vayu the Emblem of Honor/, 'Hero Frog': /Frog|^Elemental HERO /, 'Gladiator Beasts': /^Gladiator Beast /,
   'Diva Hero': /^Elemental HERO |Destiny HERO - Diamond Dude|Diva/, 'Lightsworn': /Lightsworn/,  'Twilightsworn': /Lightsworn/,
   'Twilight': /Lightsworn|Chaos Sorcerer|Black Luster|Dark Armed/, 'Ancient Gear Machina': /^Ancient Gear |^Machina /, 'Machina Gadget': /^Machina |Gadget/, 'Poly Frogs': /Frog/,
-  'Frog Monarch': /Frog/, 'Frog OTK': /Frog/, 'GigaVise': /Gigaplant|Vise|Plant/, 'Hero': /^Elemental HERO |^Destiny HERO /, 'Plants': /Plant|Lonefire|Spore|Glow-Up/,
+  'Frog Monarch': /Frog/, 'Frog OTK': /Frog/, 'GigaVise': /Gigaplant|Vise|Plant/, 'Hero Beat': /^Elemental HERO |^Destiny HERO /, 'Plants': /Plant|Lonefire|Spore|Glow-Up/,
   'Disaster Dragon': /Dragon/, 'Instant Zombie': /Zombie|Mezuki|Goblin Zombie/, 'KristyaSworn': /Kristya|Lightsworn|Honest/, 'Quickdraw Dandy': /^Quickdraw Synchron$|Dandylion/,
   'Quickdraw Machina Hero': /^Quickdraw Synchron$/, 'Zombie Turbo': /Zombie|Mezuki/, 'Hybrid Blackwings': /^Blackwing - /, 'Zombies': /Zombie|Mezuki/, 'Dragon Turbo': /Dragon/, 'Machina Cat': /^Machina |Rescue Cat/,
   'GK': /^Gravekeeper's /, 'Quickdraw Machina': /^Quickdraw Synchron$/, 'Six Samurai': /Six Samurai|Shien|Shi En/, 'Machina Hero': /^Machina |HERO/, 'X-Saber': /Saber/, 'Machina': /^Machina /, 'Jinzo OTK': /Jinzo/,
@@ -78,7 +81,8 @@ const isArch = (arch, l) => { const re = SIG[arch]; return !re || l.main.some(id
 // TopDeck's names that don't match the deck (edison-engine read the lists, 2026-12-03): its "Quickdraw Vayu" runs no Quickdraw Synchron
 // and no Blackwing engine; it is Vayu Turbo, the name our site's deck guides use
 const RENAME = { 'Quickdraw Vayu': 'Vayu Turbo', 'Six samurai': 'Six Samurai', 'Wuwings': 'Wu Wings', 'Counter Trap dragon': 'Counter Trap Dragon',
-  'QuickDraw Plasma': 'Quickdraw Plasma', 'Anti-meta': 'Anti-Meta', 'DEI Dragons': 'DEI/HRC Dragons' };
+  'QuickDraw Plasma': 'Quickdraw Plasma', 'Anti-meta': 'Anti-Meta', 'DEI Dragons': 'DEI/HRC Dragons',
+  'Hero': 'Hero Beat' };   // TopDeck's "Hero" is HERO Beat (Neos Alius, Miracle Fusion, Captain Gold), our Starter deck's name (Discord #deck-suggestions, 2026-12-11)
 // the same deck filed under two names on TopDeck: joined (their lists and counts added together) before anything else
 const MERGE = { 'Poly Frogs': 'Frog OTK', 'Zombie Tele-DAD': 'Zombie Turbo', 'Zombies': 'Zombie Turbo', 'Instant Zombie': 'Zombie Turbo', 'Zombie Monarch': 'Zombie Turbo', 'Twilight': 'Twilightsworn', 'twilight': 'Twilightsworn', 'Vayu': 'Quickdraw Vayu', 'Forgs': 'Frog OTK', 'Fraiser Frogs': 'Frog OTK',
   'Machina Jinzo': 'Jinzo OTK', 'Jizzno': 'Jinzo OTK', 'Jinzo Otk Italia': 'Jinzo OTK', 'Gigaplant': 'GigaVise', 'Aliens': 'Volcanic Alien', 'Dark Valhalla': 'Valhalla Fairy',

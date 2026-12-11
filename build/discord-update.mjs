@@ -106,7 +106,7 @@ async function send(url, content, files, ping) {
 
 const NM = await import(pathToFileURL(path.join(SITE, 'js/notes.js')).href), { NOTES } = NM;
 // versions game.js adds on top of NOTES at load (1.92 N192, 1.92.1 N1921): add them here too, or a point version posts as a hotfix (2026-12-10)
-for (const k of ['N192', 'N1921']) if (NM[k] && NOTES[0].v < NM[k].v) NOTES.unshift(NM[k]);
+for (const k of ['N192', 'N1921', 'N193']) if (NM[k] && NOTES[0].v < NM[k].v) NOTES.unshift(NM[k]);
 const { BUGFIXES } = await import(pathToFileURL(path.join(SITE, 'js/bugfixes.js')).href);
 const fixesOf = v => (BUGFIXES.find(b => b.v === v) || { items: [] }).items;
 const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { versions: {} };
