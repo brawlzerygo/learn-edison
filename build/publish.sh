@@ -130,7 +130,11 @@ fi
 # the game's push stamp (Zack, 2026-12-08): open games compare it to show New version ready, even when the cache number didn't change
 if [ "$REPO" = "learn-retro-play" ] || [ "$REPO" = "learn-retro-play-preview" ]; then
   B=$(date +%s); perl -0pi -e 's/\n<meta name="lr-build" content="\d+">//; s/<meta charset="utf-8">/<meta charset="utf-8">\n<meta name="lr-build" content="'"$B"'">/' index.html
-  git add index.html && git commit -q -m "Build stamp $B"
+  # every game file's address carries this push's stamp too (Zack, 2026-12-12: "there should not be any risk that they're on a previous
+  # version"): ?v=789 becomes ?v=789&b=<stamp> in every page, script and style, so a push that keeps its cache number still loads new files
+  # after Restart; before, the page came fresh but its scripts came from the browser's 10-minute copy, so the old game showed and no banner
+  grep -rlE '[?]v=[0-9]+' --include='*.html' --include='*.js' --include='*.css' --include='*.webmanifest' --exclude-dir=.git --exclude-dir=vendor . | while IFS= read -r f; do perl -pi -e 's/\?v=(\d+)(?:&b=\d+)?/?v=$1&b='"$B"'/g' "$f"; done
+  git add -A && git commit -q -m "Build stamp $B"
 fi
 # PUSHONLY=1: no build, no new commit, only push what this repo already has (with REWRITE=1 after a history scrub, 2026-11-30).
 # REWRITE=1: a one-time force push after rewriting this repo's own history (Zack, 2026-11-24: scrubbing the Mac's
