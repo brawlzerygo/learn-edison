@@ -83,17 +83,24 @@ function format(fmt) {
   for (const d of decks) { const ids = [...d.main, ...(d.extra || []).filter(id => fmt !== 'edison' || BUDGETX.has((byId.get(id) || {}).n))].filter(id => prices.p[id]); let t = 0; for (const id of ids) t += price(id, 'budget') || 0; t += buyShip(ids, t); if (t && t < from) { from = t; fromDeck = d.name; } }
   const dl = decks.map(d => { const q = new Map(); for (const id of [...d.main, ...(d.extra || [])]) if (prices.p[id]) q.set(id, (q.get(id) || 0) + 1); return { n: d.name, t: d.tier, c: [...q] }; });
   const text = {}; for (const r of cards) if (list.length && prices.p[r.id]) text[r.id] = [r.ps || r.tx || '', r.k + (r.sub ? ' · ' + r.sub : '')];
-  return { list, dl, text, since: old ? old.date : null, date: prices.date, decks: decks.length, from: Math.floor(from), fromDeck };
+  return { list, dl, text, since: old ? old.date : null, date: prices.date, decks: decks.length, from: Math.floor(from), fromDeck, cards };
 }
 
 const E = format('edison'), G = format('goat');
+// Each format's card prices for its deck and card pages (website-dev, 2026-12-11, Zack: "Yes, both" to a price box on every
+// deck and card page): [Budget, Tournament at the $10 cap, Collector] per card, the same numbers as the marketplace and
+// Build & buy's default builds. The pages add up a deck from these, with the same shipping estimate.
+for (const [F, dir, V] of [[E, '', 'EDISON_COST'], [G, 'goat/', 'GOAT_COST']]) {
+  const c = {}; for (const x of F.list) c[x.i] = x.p.slice(0, 3);
+  fs.writeFileSync(path.join(ROOT, dir + 'data/cost.js'), `/* Built by build/build_market.mjs (TCGplayer prices of ${F.date}): per card [Budget, Tournament, Collector] in USD, the marketplace's default prints. */\nwindow.${V}={date:${JSON.stringify(F.date)},p:${JSON.stringify(c)}};\n`);
+}
 fs.mkdirSync(path.join(OUT, 'cards'), { recursive: true });
 for (const [f, X] of [['edison', E], ['goat', G]]) fs.writeFileSync(path.join(OUT, `cards/text-${f}.json`), JSON.stringify(X.text));
 const DATE = E.date > G.date ? E.date : G.date;
 fs.writeFileSync(path.join(OUT, 'cards/market.js'), `/* Built by build/build_market.mjs from each format's data/prices.js and data/prints/ (TCGplayer prices of ${DATE}). Per card: d [rarity · set] of each build's default print, rb rarity groups (bits: Common, Rare, Super, Ultra, Secret, Quarter Century, Starlight, other), i id, n name, k kind (m monster, s spell, t trap, x Extra Deck), s % of decks that run it, p [budget, tournament at $10, collector] USD, l the Mass Entry line per build, t [price, line, rarity · set] for Tournament at each cap in CAPS (5 to 30 by 5, none). */\nwindow.LR_MARKET=${JSON.stringify({ date: DATE, edison: { decks: E.decks, dl: E.dl, since: E.since, cards: E.list }, goat: { decks: G.decks, dl: G.dl, since: G.since, cards: G.list } })};\n`);
 
 // ---- page shell: the light Build & buy look (Edison's base and theme CSS) under the hub's header and footer ----
-const V = { base: 'gs', theme: 'f2', rw: 20, rwjs: 9, mon: 7, page: 45 };
+const V = { base: 'gw', theme: 'f2', rw: 20, rwjs: 9, mon: 7, page: 48 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function page({ url, title, desc, main, extraHead = '', tail = '' }) {
   return addBuy(`<!DOCTYPE html>
@@ -107,6 +114,12 @@ function page({ url, title, desc, main, extraHead = '', tail = '' }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="https://learnretro.com${url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Retro">
+<meta property="og:image" content="https://learnretro.com/img/icon-d4-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:site" content="@LearnRetro">
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Learn Retro", "/"], ["Build & buy", "/buy/"], ...(url === "/buy/cards/" ? [["Card marketplace", "/buy/cards/"]] : [])].map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: "https://learnretro.com" + u })) })}</script>
 <meta name="theme-color" content="#16110e">
 <link rel="icon" href="/img/icon-d4-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/img/icon-d4-180.png">
@@ -189,13 +202,29 @@ fs.writeFileSync(path.join(OUT, 'index.html'), page({
   main: buyMain, extraHead: `<script type="application/ld+json">${JSON.stringify(faqLD)}</script>\n`, tail: TILE_JS,
 }));
 
+// A plain, crawlable price list of each format's most played staples under the marketplace (website-dev, 2026-12-11, Zack:
+// "lets get these pages crushing on seo and search"): the shop grid is drawn in the browser, so search engines saw almost
+// no cards. Each name links to its card page (slugs made the same way as js/app.js slugify and card keys).
+const slugify = x => String(x).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function cardPaths(F, fmt) { const m = new Map(), seen = new Set(); for (const r of F.cards) { if (r.k === 'token') continue; let x = slugify(r.n) || String(r.id); if (seen.has(x)) x += '-' + r.id; seen.add(x); m.set(r.id, `/${fmt}/cards/${x}/`); } return m; }
+const SEO_N = 40;
+function topStaples(F, fmt) { const paths = cardPaths(F, fmt); return F.list.filter(c => c.s > 0 && c.p[0] != null).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n)).slice(0, SEO_N).map(c => ({ ...c, u: paths.get(c.i), lo: c.p[0] })); }
+let STAPLE_LD = null;
+function staplePrices() {
+  const fmtD = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const col = (F, fmt, name) => { const t = topStaples(F, fmt); return { t, html: `<div class="spcol"><h3>${name} staples</h3><ol class="spl">${t.map(c => `<li><a href="${c.u}">${esc(c.n)}</a><span class="sps">in ${c.s}% of decks</span><span class="spp">from <b>$${c.lo.toFixed(2)}</b></span></li>`).join('')}</ol></div>` }; };
+  const e = col(E, 'edison', 'Edison'), g = col(G, 'goat', 'Goat');
+  STAPLE_LD = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Most played Goat and Edison Yu-Gi-Oh! staples', itemListElement: [...g.t.map(c => ['Goat', c]), ...e.t.map(c => ['Edison', c])].map(([f, c], i) => ({ '@type': 'ListItem', position: i + 1, name: `${c.n} (${f})`, url: 'https://learnretro.com' + c.u })) };
+  return `<section class="spseo"><h2>Prices of the most played Goat and Edison staples</h2><p class="note">The ${SEO_N} cards each format's decks run most, with the cheapest Lightly or Moderately Played copy on TCGplayer as of ${fmtD(DATE)}. Tap a card for its text, rulings and banlist status.</p><div class="spgrid">${g.html}${e.html}</div></section>`;
+}
 // Page header C (Zack, 2026-12-08: "i like C but need to find a more sensible place for the back button"): the logo tile,
 // and the way back to Build & buy as the breadcrumb right above the title
-const mktMain = `<div class="pagehead"><div><div class="hmC"><span class="tile" aria-hidden="true"><img src="/img/icon-t4-512.png" alt=""></span><div><p class="crumb"><a class="hback" href="/buy/">&larr; Build &amp; buy</a><span>/ Card marketplace</span></p><h1>Card marketplace</h1></div></div><p class="blead">Staples and single cards for Goat and Edison at today's TCGplayer prices. Add what you need, then send your cart to TCGplayer in one tap.</p></div></div>
-<div id="mkt"><p class="note">Loading cards…</p></div>`;
+const mktMain = `<div class="pagehead"><div><div class="hmC"><span class="tile" aria-hidden="true"><img src="/img/icon-t4-512.png" alt=""></span><div><p class="crumb"><a class="hback" href="/buy/">&larr; Build &amp; buy</a><span>/ Card marketplace</span></p><h1>Goat and Edison card marketplace</h1></div></div><p class="blead">Staples and single cards for Goat and Edison at today's TCGplayer prices. Add what you need, then send your cart to TCGplayer in one tap.</p></div></div>
+<div id="mkt"><p class="note">Loading cards…</p></div>
+${staplePrices()}`;
 fs.writeFileSync(path.join(OUT, 'cards/index.html'), page({
   url: '/buy/cards/', title: 'Buy Goat and Edison Yu-Gi-Oh! Singles and Staples | Learn Retro',
   desc: "Shop Goat and Edison Yu-Gi-Oh! staples and single cards at today's TCGplayer prices, then send your whole cart to TCGplayer in one tap.",
-  main: mktMain, tail: `<script src="/buy/cards/market.js?v=${DATE}"></script>\n<script src="/buy/cards/app.js?v=${V.page}"></script>\n`,
+  main: mktMain, extraHead: `<script type="application/ld+json">${JSON.stringify(STAPLE_LD).replace(/</g, '\\u003c')}</script>\n`, tail: `<script src="/buy/cards/market.js?v=${DATE}"></script>\n<script src="/tour.js?v=1"></script>\n<script src="/buy/cards/app.js?v=${V.page}"></script>\n`,
 }));
 console.log(`build/buy-site: Buy page (Edison from $${E.from}, ${E.fromDeck}; Goat from $${G.from}, ${G.fromDeck}), marketplace ${E.list.length} Edison and ${G.list.length} Goat cards, prices of ${DATE}.`);

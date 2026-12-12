@@ -315,3 +315,14 @@ main.mz:has(#mkt),#app.mz:has(#mkt){max-width:none;padding:18px 18px 60px;margin
 .mz .it .tq b{white-space:nowrap;font-size:10.5px;letter-spacing:.02em}
 /* Count line wraps on phones (price date + Clear filters made it wider than the screen) */
 @media(max-width:860px){.mz .mrow2{flex-wrap:wrap;min-width:0}.mz .mrow2 .mcount{white-space:normal;min-width:0;flex:1 1 100%}.mz .mrow2 .mbdate{display:inline-block;margin:4px 0 0;padding:0;border:0}}
+/* Staple price list under the marketplace (website-dev, 2026-12-11: crawlable prices for search) */
+.spseo{margin:34px 0 10px;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fffdf8)}
+.spseo h2{margin:0 0 6px;font-size:24px}.spseo .note{margin:0 0 16px;max-width:820px}
+.spgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.spcol h3{margin:0 0 8px;font:700 11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.spl{margin:0;padding:0;list-style:none;counter-reset:sp}
+.spl li{counter-increment:sp;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.spl li::before{content:counter(sp);font:700 11px "Space Mono",monospace;color:var(--muted)}
+.spl a{color:var(--ink);font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spl a:hover{color:var(--accent);text-decoration:underline}
+.sps{font-size:12.5px;color:var(--muted);white-space:nowrap}.spp{font-size:13px;color:var(--muted);white-space:nowrap}.spp b{color:var(--ink)}
+@media(max-width:760px){.spgrid{grid-template-columns:1fr}.spseo{padding:16px}.spl li{grid-template-columns:24px minmax(0,1fr) auto;padding:10px 0}.sps{display:none}}

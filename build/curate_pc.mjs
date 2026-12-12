@@ -16,7 +16,7 @@ const POOL = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/raw/pc/pool.json'
 // an alternate-art number (Cyber Dragon 70095155) plays as its original card: YGOPro's data gives the alias
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'play/engine-ygo/data.js'), 'utf8'), ctx); const ALIAS = id => { const d = ctx.YGO_DATA.D[id]; return d && d[0] ? +d[0] : null; };
 // alternate prints YGOPro's data doesn't list: mapped by hand to the original (same card, same name)
-const ALT = new Map([[70828913, 70828912 /* Premature Burial */], [76922030, 76922029 /* Don Zaloog */]]);
+const ALT = new Map([[70828913, 70828912 /* Premature Burial */], [76922030, 76922029 /* Don Zaloog */], [29228530, 29228529 /* Spell Reproduction */]]);
 const ours0 = id => BYID.has(id) ? id : FLID.has(id) && BYID.has(FLID.get(id)) ? FLID.get(id) : ALIAS(id) && BYID.has(ALIAS(id)) ? ALIAS(id) : ALIAS(id) && FLID.has(ALIAS(id)) ? FLID.get(ALIAS(id)) : null;
 const ours = id => ours0(ALT.get(id) || id);
 const LIM = c => c.b === 'F' ? 0 : c.b === 'L' ? 1 : c.b === 'S' ? 2 : 3;

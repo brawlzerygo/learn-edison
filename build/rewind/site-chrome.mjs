@@ -84,8 +84,8 @@ export function hubHeader() {
 }
 
 // ---- Buy (Zack, 2026-12-02: "a drop down at the top", footer "learn, play, buy, follow", the Buy page first) ----
-// Preview only until the TCGplayer affiliate is approved: build/assemble.mjs --preview inserts these with addBuy(); the
-// live pages never carry them. To go live, call addBuy() on the live pages too (or fold these into footer()/hubHeader()).
+// Live since 2026-12-11 (Zack: "yes push it live, separate carts"): the footer and header this script writes carry them,
+// and build/assemble.mjs adds them to every page it builds (preview and live).
 export const BUY = [
   ['/buy/', 'Buy decks and cards', 'Goat and Edison, at TCGplayer prices'],
   ['/edison/buy/', 'Build &amp; buy an Edison deck', 'Any 2010 deck, in one click'],
@@ -114,18 +114,18 @@ function put(file, re, html, label) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const FOOT = /<footer[\s\S]*?<\/footer>/;
-  put('index.html', FOOT, footer('edison'), 'footer');
-  put('goat/index.html', FOOT, footer('goat'), 'footer');
-  put('hub/index.html', FOOT, footer('hub'), 'footer');
-  put('hub/index.html', /<header[\s\S]*?<\/header>/, hubHeader(), 'header');
+  put('index.html', FOOT, addBuy(footer('edison')), 'footer');
+  put('goat/index.html', FOOT, addBuy(footer('goat')), 'footer');
+  put('hub/index.html', FOOT, addBuy(footer('hub')), 'footer');
+  put('hub/index.html', /<header[\s\S]*?<\/header>/, addBuy(hubHeader()), 'header');
   // Edison and Goat carry the same main header, with their own section bar (header.top) under it (Zack, 2026-12-08:
   // "implement a consistent header across all pages... just have the goat/edison dropdowns added on their pages").
   for (const f of ['index.html', 'goat/index.html']) {
     const p = path.join(ROOT, f); let s = fs.readFileSync(p, 'utf8');
     s = s.replace(/<header class="lrhead">[\s\S]*?<\/header>\n?/, '');
-    s = s.replace('<header class="top">', () => hubHeader() + '\n<header class="top">');
+    s = s.replace('<header class="top">', () => addBuy(hubHeader()) + '\n<header class="top">');
     fs.writeFileSync(p, s); console.log(`${f}: main header`);
   }
-  fs.writeFileSync(path.join(ROOT, 'hub/tools/footer.html'), footer('hub') + '\n'); console.log('hub/tools/footer.html');
-  fs.writeFileSync(path.join(ROOT, 'hub/tools/header.html'), hubHeader() + '\n'); console.log('hub/tools/header.html');
+  fs.writeFileSync(path.join(ROOT, 'hub/tools/footer.html'), addBuy(footer('hub')) + '\n'); console.log('hub/tools/footer.html');
+  fs.writeFileSync(path.join(ROOT, 'hub/tools/header.html'), addBuy(hubHeader()) + '\n'); console.log('hub/tools/header.html');
 }

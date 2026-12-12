@@ -23,10 +23,25 @@ if (!BIN) { console.error('No headless Chrome found. Run npm install in video/, 
 
 const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const text = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// Share tags and breadcrumbs for every page (website-dev, 2026-12-11, Zack: "lets get these pages crushing on seo and search"):
+// Open Graph and X cards so links show a title, text and picture; a card page shares its own card art. BreadcrumbList
+// (Learn Retro > format > section > page) so search results show where the page sits.
+const FMT_NAME = MOUNT === '/goat' ? 'Goat' : 'Edison';
+const SECTION = { cards: 'Card search', decks: 'Decks', lessons: 'Course', rules: 'Rules', opponents: 'Know your opponent', buy: 'Build & buy', banlist: 'Banlist', course: 'Course', flashcards: 'Flashcards', glossary: 'Glossary', staples: 'Staples', rulings: 'Rulings', errata: 'Errata', builder: 'Deck Builder', simulator: 'Practice board', duel: 'Duel', starters: 'Decks', tournament: 'Decks' };
+function headExtra(p) {
+  const name = String(p.t).replace(/ \| Learn Retro$/, ''), img = p.img || SITE + '/img/icon-d4-512.png';
+  const og = `<meta property="og:type" content="website"><meta property="og:site_name" content="Learn Retro"><meta property="og:title" content="${attr(name)}"><meta property="og:description" content="${attr(p.d)}"><meta property="og:url" content="${attr(p.c)}"><meta property="og:image" content="${attr(img)}"><meta name="twitter:card" content="${p.img ? 'summary_large_image' : 'summary'}"><meta name="twitter:site" content="@LearnRetro">`;
+  const segs = new URL(p.c).pathname.replace(/^\/|\/$/g, '').split('/').filter(Boolean);
+  const crumbs = [{ n: 'Learn Retro', u: SITE + '/' }, { n: FMT_NAME, u: SITE + '/' + segs[0] + '/' }];
+  if (segs.length > 1) { const sec = SECTION[segs[1]]; if (sec && segs.length > 2) crumbs.push({ n: sec, u: SITE + '/' + segs.slice(0, 2).join('/') + '/' }); crumbs.push({ n: name.split(':')[0].trim(), u: p.c }); }
+  const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.n, item: c.u })) };
+  return og + `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` + (p.ld ? `<script type="application/ld+json">${p.ld.replace(/</g, '\\u003c')}</script>` : '');
+}
 function page(p) {
   return SHELL.replace(/<title>[^<]*<\/title>/, `<title>${text(p.t)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${attr(p.d)}">`)
     .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${attr(p.c)}">`)
+    .replace('</head>', () => headExtra(p) + '</head>')
     .replace('<main id="app"></main>', () => `<main id="app">${p.h}</main>`);
 }
 
@@ -51,6 +66,8 @@ try {
   const ev = async expr => { const r = await B.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, sessionId); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   await B.send('Page.navigate', { url: `http://127.0.0.1:${port}${MOUNT}/` }, sessionId);
   for (let i = 0; i < 100; i++) { await new Promise(r => setTimeout(r, 200)); try { if (await ev(`typeof go==='function'&&!!document.getElementById('app').innerHTML`)) break; } catch {} }
+  // Prices and print data load on demand in the app; load them once here so Build & buy's deck price list is in the page.
+  await ev(`Promise.all(['data/prices.js','data/sets.js','data/cost.js'].map(u=>new Promise(r=>{const s=document.createElement('script');s.src=u+'?pre='+Date.now();s.onload=s.onerror=r;document.head.appendChild(s)})))`);
   const keys = await ev(`[...PAGEKEYS, ...ALL.map(l=>'lesson-'+l.n), ...DECKS.map(d=>'deck-'+encodeURIComponent(d.name)), ...(typeof TDECKS!=='undefined'?TDECKS:[]).map(d=>'tdeck-'+encodeURIComponent(d.name)), ...(window.EDISON_STARTERS||[]).map(d=>'sdeck-'+encodeURIComponent(d.name)),
     ...(OPP.decks||[]).map(d=>'opponents-'+d.id), ...(window.EDISON_RULES?EDISON_RULES.sections.map(x=>'rules-'+x.id):[]),
     ...DB.filter(r=>r.k!=='token').map(r=>'card-'+r.id)]`);
@@ -60,8 +77,9 @@ try {
   const written = new Set(), urls = [];
   let n = 0;
   for (const k of keys) {
-    const p = JSON.parse(await ev(`(async()=>{window.__KEY=${JSON.stringify(k)};route();await new Promise(r=>setTimeout(r,0));
-      return JSON.stringify({p:keyToPath(window.__KEY),t:document.title,d:document.querySelector('meta[name=description]').content,c:document.querySelector('link[rel=canonical]').href,h:document.getElementById('app').innerHTML})})()`));
+    const p = JSON.parse(await ev(`(async()=>{window.__KEY=${JSON.stringify(k)};window.__PAGELD='';route();await new Promise(r=>setTimeout(r,0));
+      return JSON.stringify({p:keyToPath(window.__KEY),t:document.title,d:document.querySelector('meta[name=description]').content,c:document.querySelector('link[rel=canonical]').href,h:document.getElementById('app').innerHTML,ld:window.__PAGELD||''})})()`));
+    if (/^card-\d+$/.test(k)) p.img = SITE + MOUNT + '/img/' + k.slice(5) + '.webp';
     urls.push(SITE + p.p);
     if (MOUNT && p.p.startsWith(MOUNT + '/')) p.p = p.p.slice(MOUNT.length);
     // The home page is index.html itself, which stays the bare shell (every page above is built from it). Its render goes

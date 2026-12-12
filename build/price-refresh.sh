@@ -20,7 +20,7 @@ if [ -z "$FORCE" ] && [ -n "$NEW" ] && [ -n "$HAVE" ] && ! [ "$NEW" \> "$HAVE" ]
 python3 -I build/build_prices.py build/raw/tcgcsv edison || { echo "Stopped: the price build failed. Nothing published."; exit 1; }
 # Goat reuses the same download (2026-12-02)
 python3 -I build/build_prices.py build/raw/tcgcsv goat --no-download || { echo "Stopped: the Goat price build failed. Nothing published."; exit 1; }
-# The Buy page and card marketplace (build/buy-site/, preview only for now) use the same prices.
+# The Buy page and card marketplace (build/buy-site/) use the same prices.
 node build/build_market.mjs || { echo "Stopped: the marketplace build failed. Nothing published."; exit 1; }
 
 DATE=$(sed -n 's/.*date:"\([0-9-]*\)".*/\1/p' data/prices.js | head -1)
@@ -33,12 +33,16 @@ if [ -z "$(git -C hub ls-files edison/data/prices.js)" ] || [ -z "$(git -C hub l
   echo "Prices of $DATE are on the preview. Build & buy isn't live yet."; exit 0
 fi
 if [ -n "$(git -C hub diff --cached --name-only)" ]; then echo "Stopped: hub/ already has staged changes. Nothing published."; exit 1; fi
-# At Build & buy go-live: also rebuild /buy/ (build/buy-site) into hub/buy/ and stage it here.
+# The card marketplace and /buy/ (live since 2026-12-11) carry the same prices: rebuild hub/buy/ and stage it too.
+node build/assemble.mjs --live-buy || { echo "Stopped: the /buy/ build failed. Nothing published."; exit 1; }
+git -C hub add buy
 cp data/prices.js hub/edison/data/prices.js
+cp data/cost.js hub/edison/data/cost.js && git -C hub add edison/data/cost.js
 mkdir -p hub/edison/data/prints && cp data/prints/*.json hub/edison/data/prints/
 git -C hub add edison/data/prices.js edison/data/prints
 if [ -f hub/goat/data/prices.js ]; then
   cp goat/data/prices.js hub/goat/data/prices.js
+  cp goat/data/cost.js hub/goat/data/cost.js && git -C hub add goat/data/cost.js
   mkdir -p hub/goat/data/prints && cp goat/data/prints/*.json hub/goat/data/prints/
   git -C hub add goat/data/prices.js goat/data/prints
 fi

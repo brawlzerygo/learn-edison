@@ -13,7 +13,7 @@ import { addBuy } from './rewind/site-chrome.mjs';
 const ED = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HUB = path.join(ED, 'hub'), GOAT = path.join(ED, 'goat');
 const mode = process.argv[2];
-if (!['--preview', '--live'].includes(mode)) { console.error('Use --preview or --live'); process.exit(1); }
+if (!['--preview', '--live', '--live-buy'].includes(mode)) { console.error('Use --preview, --live or --live-buy'); process.exit(1); }
 const PREVIEW = mode === '--preview';
 const files = (root, skip) => execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' })
   .split('\n').filter(f => f && fs.existsSync(path.join(root, f)) && !skip.some(s => s.endsWith('/') ? f.startsWith(s) : f === s || f.startsWith(s)));
@@ -33,9 +33,9 @@ if (PREVIEW && !/var HASH = '[0-9a-f]{64}';/.test(fs.readFileSync(GATE_SRC, 'utf
   console.error('The preview password hash is not set in build/preview-gate/gate.js. Not building the preview.'); process.exit(1);
 }
 const gateTag = '<script src="/preview-gate.js?v=3"></script>';
-// Buy (preview only until the TCGplayer affiliate is approved, Zack 2026-12-02): the Buy menu, footer column and the
+// Build & buy (live since 2026-12-11, Zack: "yes push it live, separate carts"): the menu, footer column and the
 // marketplace link in Edison's and Goat's Decks menu are added here, and build/buy-site/ (the /buy/ pages, written by
-// build/build_market.mjs) is copied in below. Live builds get none of it.
+// build/build_market.mjs) is copied in below, for the preview and the live site alike.
 const buyHTML = s => addBuy(s).replace(/(<a href="buy\/" role="menuitem">Build &amp; buy<\/a>)(?![\s\S]{0,40}buy\/cards)/g, '$1\n    <a href="/buy/cards/" role="menuitem">Card marketplace</a>');
 const previewHTML0 = (s, rw) => (rw ? addRewind(s) : s).replace(/<meta name="robots"[^>]*>\n?/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">\n' + gateTag).replace(/<body([^>]*)>/, m => m + '\n' + badge);
 const previewHTML = (s, rw) => buyHTML(previewHTML0(s, rw));
@@ -45,13 +45,19 @@ function copyTree(root, list, outDir, rw) {
     const src = path.join(root, f), dst = path.join(outDir, f);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     if (PREVIEW && f.endsWith('.html')) { fs.writeFileSync(dst, previewHTML(fs.readFileSync(src, 'utf8'), !/^(blog|privacy)\//.test(f))); html++; }
-    else if (rw && f.endsWith('.html')) fs.writeFileSync(dst, addRewind(fs.readFileSync(src, 'utf8')));
+    else if (rw && f.endsWith('.html')) fs.writeFileSync(dst, buyHTML(addRewind(fs.readFileSync(src, 'utf8'))));
     else fs.copyFileSync(src, dst);
   }
   return html;
 }
 const clean = dir => { fs.mkdirSync(dir, { recursive: true }); for (const e of fs.readdirSync(dir)) if (e !== '.git') fs.rmSync(path.join(dir, e), { recursive: true, force: true }); };
 
+// --live-buy: only rebuild hub/buy/ from build/buy-site/ (the daily price refresh, build/price-refresh.sh).
+if (mode === '--live-buy') {
+  const src = path.join(ED, 'build/buy-site'), dst = path.join(HUB, 'buy');
+  fs.rmSync(dst, { recursive: true, force: true }); copyTree(src, files(src, []), dst, true);
+  console.log('Rebuilt hub/buy/ from build/buy-site/.'); process.exit(0);
+}
 let OUT;
 if (PREVIEW) {
   OUT = path.join(ED, 'site-preview'); clean(OUT);
@@ -85,7 +91,7 @@ for (const f of FORMATS) {
   copyTree(f.root, list, path.join(OUT, f.dir), true);
   // The pre-rendered home page (build/prerender.mjs writes it to build/home.html) replaces the bare shell as index.html.
   const home = path.join(f.root, 'build/home.html');
-  if (fs.existsSync(home)) { const h = fs.readFileSync(home, 'utf8'); fs.writeFileSync(path.join(OUT, f.dir, 'index.html'), PREVIEW ? previewHTML(h, true) : addRewind(h)); }
+  if (fs.existsSync(home)) { const h = fs.readFileSync(home, 'utf8'); fs.writeFileSync(path.join(OUT, f.dir, 'index.html'), PREVIEW ? previewHTML(h, true) : buyHTML(addRewind(h))); }
   if (keep) for (const [n, buf] of keep) { const d = path.join(OUT, f.dir, n); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, buf); }
   counts.push(`${f.dir}: ${list.length} files${keep ? `, plus ${keep.length} live game files kept as they are` : ''}`);
 }
@@ -97,9 +103,9 @@ fs.writeFileSync(path.join(OUT, '404.html'), `<!DOCTYPE html>
 fetch('/'+f+'/index.html').then(function(r){return r.text()}).then(function(h){document.open();document.write(h);document.close()})
 .catch(function(){location.replace('/'+f+'/')})}else location.replace('/')})();</script></head><body></body></html>
 `);
+const BUYSRC = path.join(ED, 'build/buy-site');
+if (fs.existsSync(BUYSRC)) { if (!PREVIEW) fs.rmSync(path.join(OUT, 'buy'), { recursive: true, force: true }); copyTree(BUYSRC, files(BUYSRC, []), path.join(OUT, 'buy'), !PREVIEW); }
 if (PREVIEW) {
-  const BUYSRC = path.join(ED, 'build/buy-site');
-  if (fs.existsSync(BUYSRC)) copyTree(BUYSRC, files(BUYSRC, []), path.join(OUT, 'buy'));
   fs.writeFileSync(path.join(OUT, 'CNAME'), 'preview.learnretro.com\n');
   fs.writeFileSync(path.join(OUT, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
   fs.copyFileSync(GATE_SRC, path.join(OUT, 'preview-gate.js'));
