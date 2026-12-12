@@ -2647,6 +2647,10 @@ function ftWire(){
 }
 function renderBuy(){
   if(!DB.length){app.innerHTML=noData();return}
+  // A deck sent from Learn Retro Play (website-dev, 2026-12-11, Zack: "find a way to get people to buy their saved decks from the game"):
+  // /<format>/buy/?deck=<ydke code without ydke://>&name=<deck name> loads that deck once, then the address goes back to plain /buy/.
+  {const q=new URLSearchParams(location.search),dk=q.get('deck');if(dk){history.replaceState(history.state,'',location.pathname);
+    BUY.items=[];BUY.edited=0;buyImport('ydke://'+dk.replace(/ /g,'+').replace(/^ydke:\/\//,''),(q.get('name')||'My deck').slice(0,60));return}}
   buyLoadSets();buyPrefetch();
   const items=buyItems();
   const parts=[['Monsters',r=>isMonR(r)&&!isExtraR(r)],['Spells',r=>r.k==='spell'],['Traps',r=>r.k==='trap']];
