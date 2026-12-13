@@ -59,6 +59,27 @@ SOURCE_MISSING = [
      'Atk': '2000', 'Def': '2400', 'Level': 5, 'Type': 'Dragon', 'Attribute': 'DARK'},
 ]
 
+# Cards whose source text is a later errata: the English text in force at the March 2010 banlist (pre-errata audit, 2026-12-13,
+# Zack: "all cards in all formats are pre errata/whatever they were at that time of the banlist"). From Yugipedia's Card Errata pages.
+PERIOD_TX = {
+    10979723: "You can only have 1 \"Amazoness Tiger\" on your side of the field. Increase the ATK of this card by 400 points for each monster on your side of the field that includes \"Amazoness\" in its name, or is named \"Amazon Archer\". As long as this card remains face-up on the field, your opponent cannot attack another monster that includes \"Amazoness\" in its name, or is named \"Amazon Archer\".",  # Amazoness Tiger; Dark Revelation Volume 1 (DR1-EN118), NA March 19, 2005
+    40737112: "When this card is Normal or Special Summoned, you can select and add 1 Spell Card from your Graveyard to your hand. Monsters this card destroys by battle are removed from play instead of going to the Graveyard. If this face-up card is destroyed or removed from the field, it is removed from play.",  # Dark Magician of Chaos; Gold Series (GLD1-EN016), NA April 2, 2008
+    32646477: "1 Tuner + 1 or more non-Tuner monsters\nYou can Tribute 1 monster to inflict damage to your opponent equal to its Level x 200.",  # Dark Strike Fighter; Crimson Crisis (CRMS-EN040), NA March 3, 2009
+    56570271: "When this card is Special Summoned from the Graveyard, draw 2 cards.",  # Destiny HERO - Disk Commander; Yu-Gi-Oh! World Championship 2007 promotional cards (WC07-EN003), March 20, 2007
+    17484499: "Activate only while there are 15 or more cards in your Graveyard. Pay 1000 Life Points. Both players swap the card(s) in their Graveyard with the card(s) in their Deck. Then, both players shuffle their Decks.",  # Exchange of the Spirit; Dark Legends (DLG1-EN100), NA November 21, 2008
+    35984222: "You cannot Summon monsters. You can only control 1 \"Ido the Supreme Magical Force\". If this card is destroyed by a card effect and sent to the Graveyard, Special Summon it from your Graveyard during the next turn's Standby Phase and destroy all other monsters you control.",  # Ido the Supreme Magical Force; Crimson Crisis (CRMS-EN096), NA March 3, 2009
+    21593977: "During the turn this card is sent to the Graveyard, the owner of this card can activate Trap Card(s) from his/her hand.",  # Makyura the Destructor; Dark Beginning 1 (DB1-EN169), NA October 12, 2004
+    83555666: "Destroy 1 face-up monster and inflict damage to both players equal to its ATK.",  # Ring of Destruction; Champion Pack: Game Two (CP02-EN008), February 6, 2007
+    36562627: "As long as this card remains face-up on the field, you can negate the effects of a card requiring a coin toss once per turn and redo the coin toss.",  # Second Coin Toss; Legacy of Darkness (LOD-EN083), English reprint December 1, 2004
+    8131171: "During your Standby Phase, if a \"Sinister Serpent\" exists in your Graveyard, you can return the \"Sinister Serpent\" to your hand.",  # Sinister Serpent; Yu-Gi-Oh! Worldwide Edition: Stairway to the Destined Duel promotional cards (SDD-002), NA April 15, 2003
+    43586926: "If this card is destroyed and sent from the field to the Graveyard, Special Summon it during the End Phase of this turn with 1000 ATK and 1000 DEF. You can only use this effect once per Duel.",  # Twin-Headed Behemoth; Rise of the Dragon Lords Structure Deck (SDRL-EN010), NA October 24, 2007
+    33776734: "You can Special Summon this card from your hand as part of a Chain of 2 or more Links. If Spell Cards are activated, remove them from play instead of sending them to the Graveyard. The ATK and DEF of this card are each equal to the number of Spell Cards in your opponent's Graveyard x 500. You can only control 1 \"Winged Kuriboh LV9\".",  # Winged Kuriboh LV9; Yu-Gi-Oh! GX manga promotional cards (YG03-EN001), pre-2010
+    78010363: "When this card is sent from the field to the Graveyard, select 1 monster with a DEF of 1500 or less from your Deck, show it to your opponent, and add it to your hand. Then shuffle your Deck.",  # Witch of the Black Forest; Starter Deck: Kaiba Evolution (SKE-020), March 1, 2004
+    41006930: "You can remove this card from play until the End Phase of this turn by removing from play 2 DARK monsters in your Graveyard. You can use this effect during either player's turn. You can only use this effect once per turn.",  # Strike Ninja; Dark Revelation Volume 2 (DR2-EN007), October 20, 2005
+    96782886: "You can pay 800 Life Points and Tribute 1 Psychic-Type monster, except \"Mind Master\", to Special Summon 1 Level 4 or lower Psychic-Type monster from your Deck in face-up Attack Position.",  # Mind Master; The Duelist Genesis (TDGS-EN016), September 2, 2008
+    25862681: "1 Tuner + 1 or more non-Tuner monsters\nOnce per turn, you can Special Summon 1 Level 4 or lower monster from your hand. You cannot conduct your Battle Phase the turn you activate this effect. Once per turn, you can destroy a Field Spell Card. If you do, gain 1000 Life Points, and you can add 1 Field Spell Card from your Deck to your hand.",  # Ancient Fairy Dragon; Collectible Tins 2009 Wave 1 (CT06-EN002), August 18, 2009
+}
+
 def check_kinds(cards):
     """Every card's kind must agree with its own text, so an Extra Deck monster can never be filed as a Main Deck one (or the
     reverse) again (2026-11-27, Gaia Knight). A Synchro's first line names a Tuner and non-Tuners; a Fusion's names its materials."""
@@ -88,6 +109,7 @@ def main():
         if c.get('Banlist') == 'Illegal':
             continue
         rec = {'id': c['id'], 'n': c['Name'], 'tx': c.get('Text', '')}
+        if c['id'] in PERIOD_TX: rec['tx'] = PERIOD_TX[c['id']]
         attr = c.get('Attribute')
         if attr in ('SPELL', 'TRAP'):
             rec['k'] = attr.lower()
