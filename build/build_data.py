@@ -53,6 +53,12 @@ def clean(s, empty_prefixes):
         return ''
     return s
 
+SOURCE_MISSING = [
+    {'id': 54343893, 'Name': 'Vice Dragon', 'Extra': 'Effect',
+     'Text': 'If your opponent controls a monster and you control no monsters, you can Special Summon this card (from your hand), but its original ATK and DEF become halved.',
+     'Atk': '2000', 'Def': '2400', 'Level': 5, 'Type': 'Dragon', 'Attribute': 'DARK'},
+]
+
 def check_kinds(cards):
     """Every card's kind must agree with its own text, so an Extra Deck monster can never be filed as a Main Deck one (or the
     reverse) again (2026-11-27, Gaia Knight). A Synchro's first line names a Tuner and non-Tuners; a Fusion's names its materials."""
@@ -72,6 +78,11 @@ def check_kinds(cards):
 
 def main():
     cards = json.load(open(os.path.join(HERE, 'raw/EdisonCards.json')))
+    # Edison-legal cards that edisonformat.net's list leaves out, by English release date (before The Shining Darkness, 2010).
+    # Vice Dragon: Duel Disk - Yusei Version, 2009-06-23 (a player's report R-1644, 2026-12-13).
+    have = {c['id'] for c in cards}
+    for c in SOURCE_MISSING:
+        if c['id'] not in have: cards.append(c)
     out = []
     for c in cards:
         if c.get('Banlist') == 'Illegal':
