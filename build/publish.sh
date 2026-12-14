@@ -153,6 +153,14 @@ if [ "$REPO" = "learn-retro-play-preview" ]; then
   echo "Published. The preview is live now: https://preview-play.learnretro.com/"
   exit 0
 fi
+# The live game moved to Cloudflare Pages too (Zack, 2026-12-13: "push now and move to cf after"): project learn-retro-play,
+# address play.learnretro.com. Unlike the preview it doesn't exit here: the ship and release steps below still run.
+if [ "$REPO" = "learn-retro-play" ]; then
+  out=$(CLOUDFLARE_API_TOKEN=$(grep '^CLOUDFLARE_API_TOKEN=' "$ROOTDIR/.env" | cut -d= -f2-) CLOUDFLARE_ACCOUNT_ID=4c4789ebe535780ad35f1d49fd31b94e \
+    npx -y wrangler@4 pages deploy . --project-name learn-retro-play --branch main --commit-dirty=true 2>&1); rc=$?
+  echo "$out" | grep -E 'Success|Deployment complete|rror' | tail -3
+  [ $rc -eq 0 ] || { echo "The Cloudflare upload of the live game failed (the git backup was pushed). Run the publish again."; exit 1; }
+fi
 
 # The live game just went out: move every In queue card on the Design Queue to Shipped (Zack, 2026-12-04: the ship step
 # must happen on every push, however a card got into the queue). notes/ is local only, so this is skipped where it isn't.
