@@ -141,7 +141,8 @@ const BRAINS = {
      Knight's mill at 15 a card: it Normal Summoned Grepher on turn 1 and held Armageddon Knight with Necro Gardna, Plaguespreader
      Zombie and Dark Armed Dragon in the Deck. With it on it Normal Summons Armageddon Knight and mills Necro Gardna. Guard AI54.
      Zack's go-ahead: Start building on the R-1339 card (2026-12-07). */
-    tournament: { habits: 1, setAfter: 1, slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
+    /* strong 1.5 (Zack, 2026-12-13: "We've been saying for weeks that we need these difficulties to be tuned"): against the same players on the same day, Tournament won about as often as Advanced. Where players rated 1250+ agree, Tournament now follows them at 1.5x weight (Advanced 1x in Goat, off in Edison): 60 duels each vs the old Tournament, Goat 63%, Edison 55%. */
+    tournament: { habits: 1, strong: 1.5, setAfter: 1, slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
       trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1, cardPlus: 1 },
   },
 }),
@@ -236,7 +237,8 @@ const BRAINS = {
      Dec 2, shipping ahead of Edison: budget 1200 -> 10000, so the time limit (twice the budget, now 20 s) is only a safety net and
      a slow phone finishes its Set-card checks instead of cutting them. Thinking stays fixed by work: 120. Zack: "if its longer but
      that means better decision making thats totally fine - players are used to playing humans and waiting much longer than that". */
-    tournament: { habits: 1, strong: 1, cardPlus: 0, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
+    /* strong 1.5 (Zack, 2026-12-13: "We've been saying for weeks that we need these difficulties to be tuned"): against the same players on the same day, Tournament won about as often as Advanced. Where players rated 1250+ agree, Tournament now follows them at 1.5x weight (Advanced 1x in Goat, off in Edison): 60 duels each vs the old Tournament, Goat 63%, Edison 55%. */
+    tournament: { habits: 1, strong: 1.5, cardPlus: 0, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
   },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
@@ -480,7 +482,7 @@ function evalCore(g, me) {
     const theirSet = (p !== me && trapLock(g, me) ? 400 : 850) * fw(1, FIT.theirSet / 850, 'theirSet');
     for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : fw(500, FIT.stUp, 'stUp') + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0) + pendingSummon(g, c);
     v += P.hand.length * (p === me ? 0 : fw(750, FIT.theirHand, 'theirHand'));
-    if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
+    if (p === me) for (const c of P.hand) v += cardValue(g, c) * HANDKEEP;
     v += Math.min(P.gy.length, 10) * fw(15, FIT.gy, 'gy');
     if (CARDPLUS) v += gyWorth(g, p, me, BRN) * KNOW;
     v += treebornWorth(g, p) + frogLock(g, p);
@@ -593,6 +595,9 @@ let TRAPRISK = 1; let SETRISK = 0; let SETSHARE = 1; let SETCAP = 0;
 /* cardPlus (edison-engine 2026-12-05): the brain's newer card terms (gyValue, gyFuel, setBonus, valuePlus) count only for a level that
  turns them on, so the locked live levels keep the values they were tuned with. On for Edison Tournament (cardPlus: 1 in js/ai/edison.js, R-1339, 2026-12-07). */
 let CARDPLUS = 0;
+/* handKeep (2026-12-13, level tuning): what a card in my hand is worth against the same card played, 0.8 by default. Tournament played its
+ hand out faster than Advanced and ended turns with fewer monsters and a worse card swing than even the weakest players, so it is a level setting. */
+let HANDKEEP = 0.8;
 /* Fitted weights (Edison Tournament rebuild step 1, Zack 2026-12-06: "Yes, start step 1"): a logistic fit of who won over 38,958
  start-of-turn positions from 3,734 Edison Tournament duels (play/tools/fit-positions.mjs, fit-eval.py). Against Life Points it
  values the opponent's hand, Set monsters, face-up Spells/Traps, the Graveyard and the strongest attacker more, and a face-up
@@ -640,7 +645,9 @@ function knownHandNames(g, p) { return g.p[p].hand.filter(knownHand).map(c => E(
 const known = c => !!(KNOWN && c && KNOWN.get(c.u) === c.id);
 function hide(h, me) {
   const o = h.p[1 - me];
-  for (const c of o.hand) if (!knownHand(c)) c.id = 'unk-mon';
+  /* cfg.peek[me] (the Gauntlet's "they Peek you" curse, v1.96): this seat sees the other's hand for the whole duel, so it keeps the real cards */
+  const peek = !!(h.cfg && Array.isArray(h.cfg.peek) && h.cfg.peek[me]);
+  if (!peek) for (const c of o.hand) if (!knownHand(c)) c.id = 'unk-mon';
   for (const c of o.m) if (c && c.pos === 'set' && !known(c)) c.id = 'unk-mon';
   o.st.forEach((c, i) => { if (c && c.pos === 'set' && !known(c)) c.id = TRAPPLAN && TRAPPLAN.zone === i ? TRAPPLAN.id : 'unk-st'; });
   for (const c of o.deck) c.id = 'unk-mon';
@@ -911,7 +918,7 @@ const cardText = d => { d = d || {}; return String(d.ps && !d.pf && !/^No Edison
 function trapLock(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && TRAPLOCK.test(cardText(E().data(c)))); }
 // whether one of my face-up Attack Position monsters could destroy this monster of theirs in battle
 function battleAnswer(g, t, me) {
-  const d = E().data(t) || {}; if (/cannot be destroyed by battle/i.test(cardText(d))) return false;
+  const d = E().data(t) || {}; if (/cannot be destroyed by battle|is not destroyed as a result of battle/i.test(cardText(d))) return false;
   const T = t.pos === 'atk' ? E().atk(g, t) : t.pos === 'set' ? 1500 : E().def(g, t);
   return g.p[me].m.some(c => c && c.pos === 'atk' && c !== t && (E().atk(g, c) || 0) + dsBoost(g, c, t) > T);
 }
@@ -1167,7 +1174,7 @@ function weakFlip(g, u) {
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
   // a low-ATK monster that can't be destroyed by battle (Spirit Reaper) is Set unless it can attack directly this turn (a player's report
   // R-1544, Goat, 2026-12-11: face-up it took damage it didn't need to; players Set it 77% of the time). Guard AI93.
-  if (A < FLIP_SET_ATK && /cannot be destroyed by battle/i.test(cardText(d)) && !(g.tp === c.owner && g.phase === 'main1' && canBattle(g) && !g.p[1 - c.owner].m.some(Boolean))) return true;
+  if (A < FLIP_SET_ATK && /cannot be destroyed by battle|is not destroyed as a result of battle/i.test(cardText(d)) && !(g.tp === c.owner && g.phase === 'main1' && canBattle(g) && !g.p[1 - c.owner].m.some(Boolean))) return true;
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
 // plain draw Spells only: they just draw (a discard or banish cost at most), so seeing the cards first is always free
@@ -1377,6 +1384,7 @@ AI._levels = LEVELS; // the level settings, for the strength tests in build/
 /* New levels on trial (brain split step 6, 2026-12-01): 'new-<level>' plays the format brain's newLevels[<level>] (keys it leaves out
  come from the old level of that name). Tests and the ladder tool use these names; players only ever see the four in AI.LEVELS. */
 const levelOf = name => {
+  if (typeof name === 'string' && name.includes('+')) { const [base, ...kv] = name.split('+'); return { ...levelOf(base), ...Object.fromEntries(kv.map(x => { const [k, v] = x.split('='); return [k, isNaN(+v) ? v : +v]; })) }; } // tests: a level with settings on top
   if (name && typeof name === 'object') return { ...LEVELS[name.base || 'tournament'], ...name }; // a test's own settings on top of a level (guards for one setting)
   if (typeof name === 'string' && name.startsWith('new-')) { const base = name.slice(4), n = (brainOf(E().format ? E().format() : 'edison').newLevels || {})[base];
     if (n && LEVELS[base]) return { ...LEVELS[base], ...n }; name = base; } // no new version yet: the old level
@@ -1504,7 +1512,7 @@ function switchLethal(g, me, cands) {
  not be worth it, but I feel like it should"). With no Spells or Traps on their side, a face-up monster that my Attack Position monster
  beats in battle is attacked, at every level: the most valuable one, by the weakest attacker that beats it. Not a monster that can't be
  destroyed by battle or that punishes being attacked (Marshmallon, Spirit Reaper). Guard AI67. */
-const NOFREE = /cannot be destroyed by battle|is attacked|when this card is targeted for an attack|battle damage .{0,40}is inflicted to (?:its|the) (?:controller|attacker)/i;
+const NOFREE = /cannot be destroyed by battle|is not destroyed as a result of battle|is attacked|when this card is targeted for an attack|battle damage .{0,40}is inflicted to (?:its|the) (?:controller|attacker)/i;
 function freeAttack(g, me, cands) {
   const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
@@ -1709,7 +1717,7 @@ function weakestFirst(g, me, opts) {
 AI.weakestFirst = weakestFirst;
 function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && STEAL.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; HANDKEEP = L.handKeep != null ? +L.handKeep : 0.8; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const w2 = L.width2 || L.width;
   /* a monster I take control of (Mind Control, Snatch Steal, Creature Swap...) is worth what I do with it this turn: its effect (Chaos
    Sorcerer's banish) comes at my next free action, which a pick scored at depth 0 never reached, so both targets tied (a player's
@@ -2286,5 +2294,6 @@ AI.features = (g, me) => { const k = KNOW, x = EXPOSE; EVAL_ME = me; KNOW = 1; E
 // the review judged card advantage only by cards in hand, so Dark Grepher's discard read as "keeps one more card in your hand")
 AI.gyWorth = (g, p) => { try { return gyWorth(g, p, p, brainOf(brainKey())); } catch (e) { return 0; } };
 AI.evaluate = (g, me) => { const k = KNOW, t = TRAPRISK, x = EXPOSE; EVAL_ME = me; KNOW = 1; TRAPRISK = 1; EXPOSE = 1; try { return evaluate(g, me); } finally { KNOW = k; TRAPRISK = t; EXPOSE = x; } };
+AI._hide = (h, me) => { setupUnknown(); hide(h, me); };   // tests only (gauntlet-twists.mjs)
 root.EdisonAI = AI;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -142,6 +142,18 @@ fi
 # checks above still apply.
 if [ "$REWRITE" = "1" ]; then push --force-with-lease -u "$REMOTE" main; else push -u "$REMOTE" main; fi
 
+# The game preview is served by Cloudflare Pages since 2026-12-13 (Zack: "yes we can move it"): GitHub Pages republished all ~360 MB on
+# every push (5 to 6 minutes, and it sometimes failed); Cloudflare uploads only the files that changed. The git push above stays as the
+# backup copy. Key: CLOUDFLARE_API_TOKEN in .env (Pages edit only). Project learn-retro-play-preview, address preview-play.learnretro.com.
+if [ "$REPO" = "learn-retro-play-preview" ]; then
+  out=$(CLOUDFLARE_API_TOKEN=$(grep '^CLOUDFLARE_API_TOKEN=' "$ROOTDIR/.env" | cut -d= -f2-) CLOUDFLARE_ACCOUNT_ID=4c4789ebe535780ad35f1d49fd31b94e \
+    npx -y wrangler@4 pages deploy . --project-name learn-retro-play-preview --branch main --commit-dirty=true 2>&1); rc=$?
+  echo "$out" | grep -E 'Success|Deployment complete|rror' | tail -3
+  [ $rc -eq 0 ] || { echo "The Cloudflare upload failed (the git backup was pushed)."; exit 1; }
+  echo "Published. The preview is live now: https://preview-play.learnretro.com/"
+  exit 0
+fi
+
 # The live game just went out: move every In queue card on the Design Queue to Shipped (Zack, 2026-12-04: the ship step
 # must happen on every push, however a card got into the queue). notes/ is local only, so this is skipped where it isn't.
 if [ "$REPO" = "learn-retro-play" ] && [ -f "$ROOTDIR/notes/sessions/game-design/design-queue/app/ship.mjs" ]; then
