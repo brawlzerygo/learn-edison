@@ -164,8 +164,10 @@ for (const p of posts) {
     const it = { at: new Date().toISOString(), check: 'live', from: 'duel-simulator', build: 'v' + BUILD, ask: `Game build v${BUILD} just went live (${where}). Send Scout's "it's live" or "fixed" Discord replies now to every player whose request or bug report shipped in it, bug reports included (the Shipped cards for this push, What's new and Bug fixes lines). Then wait.mjs feature-requests --done.` };
     fs.appendFileSync(path.join(ROOT, 'notes/sessions/checks/pending/feature-requests.jsonl'), JSON.stringify(it) + '\n');
     // bug reporters too: bug-fixes answers the bug reports that shipped (v781's phase-trigger reporters were missed, Dec 9)
-    fs.appendFileSync(path.join(ROOT, 'notes/sessions/checks/pending/bug-fixes.jsonl'), JSON.stringify({ ...it, ask: `Game build v${BUILD} just went live (${where}). Send the "fixed in version 1.92 v${BUILD}, refresh the game" replies now in My reports in the game (feature-requests posts every Discord reply) to every player whose bug report shipped in it (Shipped cards and Bug fixes lines for this push). Then wait.mjs bug-fixes --done.` }) + '\n');
+    fs.appendFileSync(path.join(ROOT, 'notes/sessions/checks/pending/bug-fixes.jsonl'), JSON.stringify({ ...it, ask: `Game build v${BUILD} just went live (${where}). Send the "fixed in version ${verLabel(NOTES[0].v).slice(1)} v${BUILD}, refresh the game" replies now in My reports in the game (feature-requests posts every Discord reply) to every player whose bug report shipped in it (Shipped cards and Bug fixes lines for this push). Then wait.mjs bug-fixes --done.` }) + '\n');
     console.log('feature-requests and bug-fixes woken for player follow-ups');
+    // an agent on Idle never wakes for this: its replies go straight to duel-simulator (Zack, 2026-12-18, after v842's replies sat unsent)
+    try { const { replyGuard } = await import(pathToFileURL(path.join(ROOT, 'notes/sessions/checks/replyguard.mjs')).href); const m = replyGuard(); if (m.length) console.log('replies handed to duel-simulator (agent idle): ' + m.join(', ')); } catch (e) { console.log('reply guard failed: ' + e.message); }
   } catch (e) { console.log('could not wake feature-requests: ' + e.message); }
   if (!E.DISCORD_TEST_WEBHOOK) {
     const n = NOTES.find(x => x.v === p.v);
